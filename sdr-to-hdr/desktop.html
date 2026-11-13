@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="comfy-min-version" content="0.41.0">
+<title>SDR to HDR · Comfy</title>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/lib/outputs.js"></script>
+<script type="module" src="/apps/lib/examples.js"></script>
+<style>
+  .drop { position: relative; display: grid; place-items: center; min-height: 180px; border-radius: var(--radius-card); overflow: hidden;
+          background: var(--secondary); border: 1.5px dashed var(--border-strong); cursor: pointer; text-align: center; color: var(--muted-foreground); }
+  .drop.over { border-color: var(--foreground); background: var(--accent); }
+  .drop.has { border-style: solid; border-color: var(--border); }
+  .drop img, .drop video { display: block; width: 100%; max-height: 300px; object-fit: contain; background: var(--secondary); }
+  .drop .ask b { display: block; color: var(--foreground); font-size: 15px; margin-bottom: 4px; }
+  .drop .ask span { font-size: 12px; }
+  .src-info { display: flex; gap: 8px; align-items: baseline; margin-top: 6px; font-size: 12px; color: var(--muted-foreground); }
+  .src-info b { color: var(--foreground); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .src-info button { margin-left: auto; flex: none; height: 26px; padding: 0 10px; border-radius: 8px; background: var(--secondary); color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+  .src-note { margin: 4px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .screen { margin: 0 0 12px; color: var(--subtle-foreground); font-size: 12px; }
+  .screen b { color: var(--foreground); font-weight: 600; }
+  .card { overflow: hidden; margin: 0; }
+  .shot { position: relative; }
+  .cap .fmt { color: var(--subtle-foreground); font-size: 12px; }
+  .cap .warn { color: var(--muted-foreground); font-size: 12px; white-space: normal; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--subtle-foreground); font-size: 12px; }
+  .acts span { margin-right: auto; }
+  .acts a, .acts button { height: 26px; padding: 0 10px; border-radius: 8px; background: var(--secondary); color: var(--muted-foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
+  .acts a.main-dl { background: var(--foreground); color: var(--window); }
+  .how h2:first-child { margin-top: 0; }
+  .how b { color: var(--foreground); }
+  .cmp { position: relative; width: 100%; overflow: hidden; background: var(--window); user-select: none; --x: 50%; }
+  .cmp img, .cmp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cmp .before { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  .cmp .line { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 6px var(--media-overlay); pointer-events: none; z-index: 2; }
+  .cmp .line::after { content: '⟷'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%;
+                      background: var(--foreground); color: var(--window); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+  .cmp .side { position: absolute; bottom: 8px; padding: 2px 8px; border-radius: 7px; background: var(--media-overlay); font-size: 11px; font-weight: 700; pointer-events: none; z-index: 2; }
+  .cmp .side.l { left: 8px; }
+  .cmp .side.r { right: 8px; color: var(--foreground); }
+  .cmp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; z-index: 3; }
+  .cmp .play { position: absolute; right: 8px; top: 8px; z-index: 4; width: 30px; height: 30px; border-radius: 8px; background: var(--media-overlay); color: var(--foreground); font-size: 12px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/apps/"><i></i>Comfy Apps</a>
+  <div class="spacer"></div>
+  <span class="who" id="who"></span>
+</header>
+
+<div class="wrap">
+  <aside class="panel">
+    <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>SDR to HDR</b><span>Give a normal picture or video brighter, HDR highlights.</span></div></div>
+
+    <div>
+      <div class="label">Run on</div>
+      <div class="seg" id="where">
+        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
+        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+      </div>
+    </div>
+
+    <div class="local" id="localBox" hidden>
+      <div class="label" style="margin:0">Your ComfyUI</div>
+      <div class="addr"><input id="addr" spellcheck="false"><button id="connect">Connect</button></div>
+      <p class="conn" id="conn"></p>
+      <div class="help" id="help" hidden></div>
+    </div>
+
+    <div>
+      <div class="label">Your picture or video</div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Pick a picture or video">
+        <div class="ask" id="ask"><b>Drop a picture or video here</b><span>or click to pick one. PNG, JPG, WebP, MP4, MOV or WebM.</span></div>
+      </div>
+      <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
+      <div class="src-info" id="srcInfo" hidden><b id="srcName"></b><span id="srcMeta"></span><button id="change">Change</button></div>
+      <p class="src-note" id="srcNote" hidden></p>
+    </div>
+
+    <div>
+      <div class="label">How bright the brightest parts get</div>
+      <div class="seg" id="bright">
+        <button data-bright="gentle">Gentle<small>400 nits</small></button>
+        <button class="on" data-bright="normal">Normal<small>650 nits</small></button>
+        <button data-bright="strong">Strong<small>1000 nits</small></button>
+      </div>
+    </div>
+
+    <button class="go" id="go">Make HDR <small id="goPrice"></small></button>
+    <p class="status" id="status"></p>
+  </aside>
+
+  <main class="main">
+    <div class="tabs">
+      <button class="on" data-tab="history">My generations</button>
+      <button data-tab="examples">Examples</button>
+      <button data-tab="how">How it works</button>
+    </div>
+    <p class="screen" id="screen"></p>
+    <section id="history"></section>
+    <section id="examples" hidden></section>
+    <section id="how" class="how" hidden>
+      <h2>What it does</h2>
+      <p>A normal (SDR) picture or video tops out at plain white. This app works out how bright the lights, sky and shiny bits would be on an HDR screen and gives you a file that holds that extra brightness. It is a careful guess: detail that was already lost to pure white in the original can't come back.</p>
+      <h2>Where it runs</h2>
+      <ol>
+        <li><b>Comfy Cloud</b> uses NVIDIA RTX TrueHDR on a Comfy Cloud GPU, with its banding cleanup on. It uses a few credits from your Comfy account; the price shows on Make HDR.</li>
+        <li><b>This computer</b> uses ComfyUI's built-in Convert SDR to HDR node. There is nothing to download, it is free, and nothing leaves your computer. It needs ComfyUI 0.41 or newer.</li>
+        <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, it just works.</li>
+      </ol>
+      <h2>The files you get</h2>
+      <ul>
+        <li><b>HDR picture:</b> AVIF, 10-bit, Rec.2020 color with the HLG curve (BT.2100). Chrome and Edge show it as HDR on an HDR screen.</li>
+        <li><b>HDR master:</b> OpenEXR, 16-bit float, linear light with Rec.709 colors. 1.0 is normal white and the brightest parts go above it, up to about 3 to 5. For editing and compositing apps.</li>
+        <li><b>HDR video:</b> MP4, AV1 10-bit, Rec.2020 HLG, with the sound kept. Videos use the first 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920.</li>
+        <li>On a normal (SDR) screen, your browser tones the HDR side down to fit, so the two sides look much alike. Look at it on an HDR screen to see the difference.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import { copyReady, goSignIn, inHubPage, webAuth } from '/apps/lib/hub-session.js'
+import { openLive, readMessage } from '/apps/lib/live.js'
+import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
+import { deskRun, track } from '/apps/lib/track.js'
+import { cancelStart, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
+import { whereLabel } from '/apps/lib/where.js'
+await copyReady()
+const $ = (id) => document.getElementById(id)
+const h = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
+  n.append(...kids.filter((k) => k != null))
+  return n
+}
+const say = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('err', bad) }
+
+const APP = 'sdr-to-hdr'
+const bridge = window.comfyDesktopApps
+const desk = typeof bridge?.localFetch === 'function' ? bridge : null
+if (bridge) {
+  document.body.classList.add('in-desktop')
+  document.querySelector('.top .mark').lastChild.textContent = '← All apps'
+}
+else if (inHubPage()) document.body.classList.add('in-hub')
+
+const NITS = { gentle: 400, normal: 650, strong: 1000 }
+const MAX_SIDE = 3840
+const VIDEO_SIDE = 1920
+const MAX_SECONDS = 10
+const MAX_BYTES = 50e6
+const ENGINE = { cloud: 'NVIDIA RTX TrueHDR', local: 'ComfyUI SDR to HDR' }
+const FORMAT = {
+  avif: 'AVIF · 10-bit · Rec.2020 HLG',
+  exr: 'EXR · 16-bit float · linear Rec.709',
+  video: 'MP4 · AV1 10-bit · Rec.2020 HLG'
+}
+const OUT = ['avif', 'exr', 'save']
+const TYPES = { avif: 'image/avif', exr: 'image/x-exr', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' }
+const extOf = (name) => (name.split('.').pop() ?? '').toLowerCase()
+const typed = (blob, name) => (TYPES[extOf(name)] && blob.type !== TYPES[extOf(name)] ? new Blob([blob], { type: TYPES[extOf(name)] }) : blob)
+const hdrScreen = matchMedia('(dynamic-range: high)').matches
+
+function graph({ where, kind, file, nits, fit }) {
+  const g = {}
+  let frames
+  if (kind === 'video') {
+    g.load = { class_type: 'LoadVideo', inputs: { file } }
+    g.cut = { class_type: 'Video Slice', inputs: { video: ['load', 0], start_time: 0, duration: MAX_SECONDS, strict_duration: false } }
+    g.parts = { class_type: 'GetVideoComponents', inputs: { video: ['cut', 0] } }
+    frames = ['parts', 0]
+    if (fit) {
+      g.fit = { class_type: 'ImageScaleToMaxDimension', inputs: { image: frames, upscale_method: 'area', largest_size: VIDEO_SIDE } }
+      frames = ['fit', 0]
+    }
+  } else {
+    g.load = { class_type: 'LoadImage', inputs: { image: file } }
+    frames = ['load', 0]
+  }
+  g.hdr = where === 'cloud'
+    ? { class_type: 'RTXTrueHDR', inputs: { images: frames, contrast: 100, saturation: 100, middle_gray: 50, luminance: nits, debanding: true, output_colorspace: 'HDR' } }
+    : { class_type: 'ImageSDRToHDR', inputs: { image: frames, algorithm: 'lottes', 'algorithm.target_luminance': nits } }
+  if (kind === 'video') {
+    g.mk = { class_type: 'CreateVideo', inputs: { images: ['hdr', 0], fps: ['parts', 2], audio: ['parts', 1], bit_depth: 10, color_space: 'HDR' } }
+    g.save = { class_type: 'SaveVideo', inputs: { video: ['mk', 0], filename_prefix: `apps/${APP}/hdr-video`, format: 'mp4', 'format.codec': 'av1', 'format.codec.encoding': 're-encode', 'format.codec.encoding.crf': 30 } }
+    return g
+  }
+  g.avif = { class_type: 'SaveImageAdvanced', inputs: { images: ['hdr', 0], filename_prefix: `apps/${APP}/hdr`, format: 'avif', 'format.bit_depth': '10-bit YUV420', 'format.input_color_space': 'HDR', 'format.crf': 20, 'format.save_mode': 'still images' } }
+  g.lin = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'linear' } }
+  g.exr = { class_type: 'SaveImageAdvanced', inputs: { images: ['lin', 0], filename_prefix: `apps/${APP}/hdr`, format: 'exr', 'format.bit_depth': '16-bit float', 'format.input_color_space': 'linear' } }
+  g.tm = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'sRGB' } }
+  g.save = { class_type: 'SaveImage', inputs: { images: ['tm', 0], filename_prefix: `apps/${APP}/preview` } }
+  return g
+}
+
+const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t ?? '').trim()
+function filesOf(outputs) {
+  const out = []
+  for (const [node, o] of Object.entries(outputs ?? {}))
+    for (const list of Object.values(o ?? {}))
+      if (Array.isArray(list)) for (const f of list) if (f?.filename && f.type === 'output') out.push({ ...f, node })
+  return out
+}
+async function readBlob(res, onProgress) {
+  const total = Number(res.headers.get('content-length')) || 0
+  const type = res.headers.get('content-type') ?? 'application/octet-stream'
+  if (!res.body || !onProgress) return await res.blob()
+  const reader = res.body.getReader()
+  const parts = []
+  let got = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    parts.push(value)
+    got += value.length
+    onProgress(got, total)
+  }
+  return new Blob(parts, { type })
+}
+
+async function web(path, init = {}) {
+  const auth = await webAuth()
+  if (auth.kind === 'none') throw new Error('Sign in first.')
+  const res = await fetch(`${auth.cloud}/api${path}`, { ...init, credentials: 'omit', headers: { ...(init.headers ?? {}), ...auth.headers } })
+  if (res.status === 401 || res.status === 403) throw new Error('Comfy Cloud did not take your sign-in. Sign in again.')
+  if (res.status === 402) throw new Error('Your Comfy account is out of credits.')
+  if (!res.ok && res.status !== 404) throw new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  return res
+}
+
+const LABELS = { preview: 'preview', avif: 'HDR picture', exr: 'HDR master', video: 'HDR video' }
+const cloud = bridge
+  ? {
+      live: false,
+      signedIn: async () => !!(await bridge.getAuthState()).signedIn,
+      signIn: () => bridge.signIn(),
+      upload: async (blob, name) => (await bridge.uploadFile(new Uint8Array(await blob.arrayBuffer()), name)).name,
+      run: async (g) => (await deskRun(bridge, g)).runId,
+      async status(id) {
+        const r = await bridge.getRun(id)
+        if (r.state !== 'waiting' || r.createdAt == null) return null
+        return { status: r.running ? 'in_progress' : 'pending', createdAt: r.createdAt, startedAt: r.startedAt ?? null }
+      },
+      poll: async (id) => {
+        const r = await bridge.getRun(id)
+        return { state: r.state, error: r.error, files: (r.outputs ?? []).filter((f) => f.type === 'output') }
+      },
+      fetch: async (f, _progress, role) => {
+        const got = await bridge.getOutput({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        return new Blob([got.bytes], { type: got.type })
+      }
+    }
+  : {
+      live: true,
+      signedIn: async () => (await webAuth()).kind !== 'none',
+      async signIn() {
+        const auth = await webAuth()
+        if (auth.kind === 'none' && auth.canSignIn) goSignIn()
+      },
+      async upload(blob, name) {
+        const form = new FormData()
+        form.append('image', blob, name)
+        form.append('overwrite', 'true')
+        const res = await web('/upload/image', { method: 'POST', body: form })
+        const got = await res.json()
+        if (!got.name) throw new Error('Comfy Cloud gave no name for your file.')
+        return got.name
+      },
+      async run(g, clientId) {
+        const res = await web('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: (await webAuth()).extra }) })
+        const body = await res.json()
+        const bad = Object.values(body.node_errors ?? {})[0]
+        if (bad) throw new Error(`Comfy Cloud would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`)
+        if (!body.prompt_id) throw new Error('Comfy Cloud did not start the run.')
+        return body.prompt_id
+      },
+      async status(id) {
+        const res = await web(`/jobs/${id}`)
+        if (!res.ok) return null
+        const j = await res.json()
+        return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
+      },
+      async poll(id) {
+        const res = await web(`/history_v2/${id}`)
+        if (res.status === 404) {
+          const j = await web(`/jobs/${id}`)
+          if (!j.ok) return { state: 'waiting' }
+          const rec = await j.json()
+          if (rec.status === 'failed' || rec.status === 'cancelled') return { state: 'failed', error: readable(rec.execution_error?.exception_message) || `The run ${rec.status}.` }
+          return { state: 'waiting' }
+        }
+        const entry = (await res.json())[id]
+        const st = entry?.status ?? {}
+        if (st.status_str === 'error') return { state: 'failed', error: readable(st.messages?.find((m) => m[0] === 'execution_error')?.[1]?.exception_message) || 'The run failed on Comfy Cloud.' }
+        if (!st.completed) return { state: 'waiting' }
+        return { state: 'done', files: filesOf(entry.outputs) }
+      },
+      async fetch(f, onProgress) {
+        const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        return readBlob(await web(`/view?${q}`), onProgress)
+      }
+    }
+
+const ADDR_KEY = `${APP}:comfyui`
+const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
+let localReady = false
+let localLive = null
+async function local(path, init = {}) {
+  if (desk) {
+    let got
+    try {
+      got = await desk.localFetch({ method: init.method ?? 'GET', path, body: init.body, fileName: init.fileName })
+    } catch {
+      throw Object.assign(new Error('Comfy Desktop could not reach your ComfyUI.'), { off: true })
+    }
+    const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
+    if (!res.ok) throw new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+    return res
+  }
+  let res
+  try {
+    res = await fetch(`${localUrl()}${path}`, { ...init, credentials: 'omit' })
+  } catch {
+    const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
+    throw up
+      ? Object.assign(new Error(`ComfyUI is running at ${localUrl()}, but it blocks this website.`), { blocked: true })
+      : Object.assign(new Error(`Nothing answered at ${localUrl()}.`), { off: true })
+  }
+  if (res.status === 403) throw Object.assign(new Error('Your ComfyUI turned this website away.'), { blocked: true })
+  if (!res.ok) throw new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  return res
+}
+const here = {
+  live: true,
+  async upload(blob, name) {
+    let init
+    if (desk) init = { method: 'POST', body: new Uint8Array(await blob.arrayBuffer()), fileName: name }
+    else {
+      const form = new FormData()
+      form.append('image', blob, name)
+      form.append('overwrite', 'true')
+      init = { method: 'POST', body: form }
+    }
+    const got = await (await local('/upload/image', init)).json()
+    return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
+  },
+  async run(g, clientId, tag) {
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+    const body = await res.json()
+    const bad = Object.values(body.node_errors ?? {})[0]
+    if (bad) throw new Error(`Your ComfyUI would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`)
+    return body.prompt_id
+  },
+  status: async () => null,
+  async poll(id) {
+    const entry = (await (await local(`/history/${id}`)).json())[id]
+    if (!entry) return { state: 'waiting' }
+    const st = entry.status ?? {}
+    if (st.status_str === 'error') return { state: 'failed', error: readable(st.messages?.find((m) => m[0] === 'execution_error')?.[1]?.exception_message) || 'The run failed on your ComfyUI.' }
+    if (!st.completed) return { state: 'waiting' }
+    return { state: 'done', files: filesOf(entry.outputs) }
+  },
+  async fetch(f, onProgress) {
+    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+    return readBlob(await local(`/view?${q}`), onProgress)
+  }
+}
+
+function showHelp(err) {
+  const site = location.origin
+  $('help').hidden = false
+  $('help').replaceChildren(
+    h('b', {}, err.message), h('br'),
+    ...(err.off
+      ? ['Start ComfyUI or Comfy Desktop on this computer, then press Connect. ComfyUI usually listens at ', h('b', {}, 'http://127.0.0.1:8188'), ' and Comfy Desktop at ', h('b', {}, 'http://127.0.0.1:8000'), '. If Chrome asks to let this site reach devices on your network, allow it.']
+      : []),
+    ...(err.blocked
+      ? ['Allow this website, then restart ComfyUI. Start it with:', h('code', {}, `--enable-cors-header ${site}`),
+         h('p', { style: 'margin:8px 0 0' }, 'In Comfy Desktop: Settings, Server-Config, Network, Enable CORS header, put ', h('b', {}, site), ', then restart.')]
+      : [])
+  )
+}
+const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+const optionsOf = (spec) => (Array.isArray(spec?.[0]) ? spec[0] : spec?.[1]?.options ?? [])
+async function checkNodes() {
+  const read = async (node) => (await (await local(`/object_info/${node}`)).json())[node]
+  const [sdr, space, save, make] = await Promise.all(['ImageSDRToHDR', 'ImageColorSpace', 'SaveImageAdvanced', 'CreateVideo'].map(read))
+  const formats = optionsOf(save?.input?.required?.format).map((o) => o?.key ?? o)
+  return !!sdr && !!space && formats.includes('avif') && formats.includes('exr') && optionsOf(make?.input?.optional?.color_space).includes('HDR')
+}
+function deskLive(clientId) {
+  const off = desk.onLocalEvent((msg) => readMessage(msg, onLive))
+  return { clientId, close: off }
+}
+async function openDesk(started) {
+  if (!(await checkNodes())) throw new Error("ComfyUI for apps can't make HDR files yet. Update it in Comfy Desktop to 0.41 or newer.")
+  localReady = true
+  localLive?.close()
+  localLive = deskLive(started.clientId)
+}
+async function connect(tried = []) {
+  localStorage.setItem(ADDR_KEY, localUrl())
+  $('conn').className = 'conn'
+  $('conn').textContent = 'Connecting…'
+  $('help').hidden = true
+  localReady = false
+  try {
+    const stats = await (await local('/system_stats')).json()
+    const version = stats.system?.comfyui_version ?? ''
+    if (!(await checkNodes())) {
+      $('conn').className = 'conn bad'
+      $('conn').textContent = `Connected, but ComfyUI ${version} can't make HDR files yet.`
+      $('help').hidden = false
+      $('help').replaceChildren(h('b', {}, 'Update ComfyUI to 0.41 or newer, restart it, then press Connect.'))
+      return
+    }
+    const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
+    $('conn').className = 'conn ok'
+    $('conn').textContent = `Connected: ComfyUI ${version}${gpu ? ` on ${gpu}` : ''}. Nothing to download.`
+    localReady = true
+    localLive?.close()
+    localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
+  } catch (err) {
+    const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
+    if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
+    if (err.off && tried.length) { $('addr').value = tried[0]; err.message = `Nothing answered at ${[...tried, KNOWN.find((u) => !tried.includes(u))].join(' or ')}.` }
+    $('conn').className = 'conn bad'
+    $('conn').textContent = 'Not connected.'
+    showHelp(err)
+  } finally {
+    drawPrice()
+  }
+}
+
+const state = { where: 'cloud', bright: 'normal' }
+let source = null
+let srcUrl = null
+function pick(seg, key, value) {
+  for (const b of $(seg).children) b.classList.toggle('on', b.dataset[key] === String(value))
+}
+const WHERE_KEY = `${APP}:where`
+$('where').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  state.where = b.dataset.where
+  localStorage.setItem(WHERE_KEY, state.where)
+  pick('where', 'where', state.where)
+  $('localBox').hidden = state.where !== 'local' || !!desk
+  drawPrice()
+  if (state.where === 'local' && !localReady && !desk) connect()
+})
+$('bright').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.bright = b.dataset.bright; pick('bright', 'bright', state.bright) })
+$('connect').addEventListener('click', () => connect())
+$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
+
+const mb = (n) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`)
+const kindOf = (file) => (/^video\//.test(file.type) || /\.(mp4|mov|webm)$/i.test(file.name) ? 'video' : /^image\//.test(file.type) ? 'image' : null)
+function videoMeta(blob) {
+  return new Promise((ok) => {
+    const v = document.createElement('video')
+    const url = URL.createObjectURL(blob)
+    let settled = false
+    const done = (x) => { if (settled) return; settled = true; URL.revokeObjectURL(url); ok(x) }
+    v.preload = 'metadata'
+    v.muted = true
+    v.onloadedmetadata = () => done({ w: v.videoWidth || null, h: v.videoHeight || null, duration: Number.isFinite(v.duration) ? v.duration : null })
+    v.onerror = () => done(null)
+    setTimeout(() => done(null), 10000)
+    v.src = url
+  })
+}
+async function takeFile(file) {
+  const kind = kindOf(file)
+  if (!kind) return say('Pick a picture (PNG, JPG, WebP) or a video (MP4, MOV, WebM).', true)
+  say('')
+  if (kind === 'image') {
+    let bmp
+    try { bmp = await createImageBitmap(file) } catch { return say("That picture didn't open here. Try a PNG or JPG.", true) }
+    let w = bmp.width
+    let hgt = bmp.height
+    let blob = file
+    let note = ''
+    const k = Math.min(1, MAX_SIDE / Math.max(w, hgt))
+    if (k < 1 || !/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > MAX_BYTES) {
+      w = Math.round(w * k)
+      hgt = Math.round(hgt * k)
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = hgt
+      c.getContext('2d').drawImage(bmp, 0, 0, w, hgt)
+      blob = await new Promise((ok) => c.toBlob(ok, 'image/png'))
+      if (k < 1) note = `It is bigger than ${MAX_SIDE} pixels, so it is made at ${w} × ${hgt}.`
+    }
+    bmp.close?.()
+    if (blob.size > MAX_BYTES) return say('That picture is too big. Pick one under 50 MB.', true)
+    source = { kind, blob, name: file.name || 'picture.png', w, h: hgt, note }
+  } else {
+    if (!/\.(mp4|mov|webm)$/i.test(file.name) && !/^video\/(mp4|quicktime|webm)$/.test(file.type)) return say('Pick an MP4, MOV or WebM video.', true)
+    if (file.size > MAX_BYTES) return say('Pick a video under 50 MB.', true)
+    const meta = await videoMeta(file)
+    const notes = []
+    if (meta?.duration > MAX_SECONDS + 0.05) notes.push(`Only the first ${MAX_SECONDS} seconds are used.`)
+    if (meta?.w && Math.max(meta.w, meta.h) > VIDEO_SIDE) notes.push(`It is made at ${VIDEO_SIDE} pixels on the long side.`)
+    if (!meta) notes.push(`This browser can't play it, so there is no preview. It can still be made, at ${VIDEO_SIDE} pixels on the long side.`)
+    source = { kind, blob: file, name: file.name || 'video.mp4', w: meta?.w ?? null, h: meta?.h ?? null, duration: meta?.duration ?? null, note: notes.join(' ') }
+  }
+  drawSource()
+  drawPrice()
+}
+function drawSource() {
+  const drop = $('drop')
+  drop.classList.toggle('has', !!source)
+  $('srcInfo').hidden = !source
+  $('srcNote').hidden = !source?.note
+  if (srcUrl) URL.revokeObjectURL(srcUrl)
+  srcUrl = null
+  if (!source) { drop.replaceChildren($('ask')); return }
+  const url = (srcUrl = URL.createObjectURL(source.blob))
+  const media = source.kind === 'video' ? h('video', { src: url, controls: '', playsinline: '', preload: 'metadata' }) : h('img', { src: url, alt: 'Your picture' })
+  if (source.kind === 'video') media.muted = true
+  drop.replaceChildren(media)
+  $('srcName').textContent = source.name
+  const dims = source.w ? `${source.w} × ${source.h}` : ''
+  const secs = source.duration ? `${source.duration.toFixed(1)} s` : ''
+  $('srcMeta').textContent = [source.kind === 'video' ? 'video' : 'picture', dims, secs, mb(source.blob.size)].filter(Boolean).join(' · ')
+  $('srcNote').textContent = source.note ?? ''
+}
+const pickFile = () => $('file').click()
+$('drop').addEventListener('click', (e) => { if (!source || e.target === $('drop') || e.target.tagName === 'IMG') pickFile() })
+$('drop').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickFile() } })
+$('change').addEventListener('click', pickFile)
+$('file').addEventListener('change', async () => {
+  const f = $('file').files?.[0]
+  if (f) await takeFile(f)
+  $('file').value = ''
+})
+for (const ev of ['dragenter', 'dragover']) $('drop').addEventListener(ev, (e) => { e.preventDefault(); $('drop').classList.add('over') })
+for (const ev of ['dragleave', 'drop']) $('drop').addEventListener(ev, () => $('drop').classList.remove('over'))
+$('drop').addEventListener('drop', (e) => {
+  e.preventDefault()
+  const f = e.dataTransfer?.files?.[0]
+  if (f) takeFile(f)
+})
+
+const gpuOf = (kind, seconds) => (kind === 'video' ? 4 + 1.2 * Math.min(MAX_SECONDS, seconds ?? MAX_SECONDS) : 4)
+let priceTurn = 0
+async function drawPrice() {
+  const turn = ++priceTurn
+  if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
+  const kind = source?.kind ?? 'image'
+  const est = await priceRun([{ workflow: graph({ where: 'cloud', kind, file: '', nits: NITS[state.bright], fit: false }), gpu: gpuOf(kind, source?.duration) }]).catch(() => null)
+  if (turn !== priceTurn) return
+  $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
+  $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
+}
+
+const db = new Promise((ok, no) => {
+  const r = indexedDB.open(APP, 1)
+  r.onupgradeneeded = () => r.result.createObjectStore('takes', { keyPath: 'id' })
+  r.onsuccess = () => ok(r.result)
+  r.onerror = () => no(r.error)
+})
+const tx = async (mode, fn) => {
+  const d = await db
+  return new Promise((ok, no) => {
+    const t = d.transaction('takes', mode)
+    const req = fn(t.objectStore('takes'))
+    t.oncomplete = () => ok(req?.result)
+    t.onerror = () => no(t.error)
+  })
+}
+const saveTake = (t) => tx('readwrite', (s) => s.put({ ...t }))
+const allTakes = () => tx('readonly', (s) => s.getAll())
+
+const noun = (t) => (t.kind === 'video' ? 'video' : 'picture')
+function stagesOf(t) {
+  return [
+    ...startStages(t),
+    { id: 'send', label: `Sending your ${noun(t)}` },
+    { id: 'queue', label: t.where === 'cloud' ? 'Waiting for a Comfy Cloud machine' : 'Waiting for your computer' },
+    { id: 'load', label: `Opening your ${noun(t)}` },
+    { id: 'hdr', label: 'Making it HDR' },
+    { id: 'save', label: t.kind === 'video' ? 'Saving the HDR video' : 'Saving the HDR files' },
+    { id: 'fetch', label: 'Bringing it to this page' }
+  ]
+}
+const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
+const active = new Map()
+const wakes = new Map()
+function move(t, stage, at = Date.now()) {
+  if (order(t, stage) <= order(t, t.stage)) return
+  t.times ??= {}
+  for (const x of stagesOf(t).slice(order(t, t.stage) + 1, order(t, stage))) t.times[x.id] ??= at
+  t.times[stage] = at
+  t.stage = stage
+  t.note = ''
+  t.real = null
+  if (stage !== 'fetch') t.bytes = null
+  saveTake(t)
+}
+function cloudTimes(t, s) {
+  t.times ??= {}
+  if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
+  if (s.startedAt && order(t, t.stage) >= order(t, 'load')) t.times.load = s.startedAt
+}
+function fail(t, error) {
+  Object.assign(t, { state: 'failed', error, failedAt: t.stage })
+  finish(t)
+}
+async function finish(t) {
+  active.delete(t.id)
+  wakes.get(t.id)?.()
+  await saveTake(t)
+  drawBusy()
+  drawHistory()
+}
+
+const cloudLive = cloud.live
+  ? openLive(async () => {
+      const auth = await webAuth()
+      return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
+    }, onLive)
+  : null
+const STAGE_OF = { load: 'load', cut: 'load', parts: 'load', fit: 'load', hdr: 'hdr', mk: 'save', avif: 'save', lin: 'save', exr: 'save', tm: 'save', save: 'save' }
+function onLive(runId, e) {
+  const t = [...active.values()].find((x) => x.runId === runId)
+  if (!t || t.state !== 'waiting') return
+  if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
+  if (e.kind === 'start') move(t, 'load')
+  if (e.kind === 'node' && e.node && STAGE_OF[e.node]) move(t, STAGE_OF[e.node])
+  if (e.kind === 'progress' && e.node === 'hdr' && e.max > 1) {
+    move(t, 'hdr')
+    t.real = e.value / e.max
+    t.note = `frame ${e.value} of ${e.max}`
+  }
+  if (e.kind === 'success') wakes.get(t.id)?.()
+  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.')
+  drawLive(t)
+}
+
+async function stopRun(t) {
+  if (!t.runId) return
+  try {
+    if (t.where === 'cloud') {
+      if (bridge) await bridge.cancelRun?.(t.runId)
+      else await web(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    } else {
+      await local('/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [t.runId] }) })
+      await local('/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: t.runId }) })
+    }
+  } catch {}
+}
+async function stopTake(t) {
+  if (t.state !== 'waiting') return
+  t.stopping = true
+  cancelStart(desk, t)
+  await stopRun(t)
+  if (t.state === 'waiting') fail(t, 'You stopped it.')
+}
+
+function drawBusy() {
+  const busy = active.size > 0
+  const panel = document.querySelector('.panel')
+  panel.classList.toggle('busy', busy)
+  for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
+  $('go').classList.toggle('working', busy)
+  $('go').firstChild.textContent = busy ? 'Making HDR ' : 'Make HDR '
+  $('goPrice').hidden = busy
+}
+
+const uploadName = (t) => {
+  const ext = t.kind === 'video' ? (extOf(t.name).match(/^(mp4|mov|webm)$/)?.[0] ?? 'mp4') : ({ 'image/jpeg': 'jpg', 'image/webp': 'webp' }[t.source.type] ?? 'png')
+  return `${APP}-${t.id}.${ext}`
+}
+$('go').addEventListener('click', async () => {
+  if (active.size) return showTab('history')
+  if (!source) return say('Pick a picture or a video first.', true)
+  let plan = null
+  if (state.where === 'local' && desk) {
+    try {
+      plan = await startPlan(desk)
+      if (!plan.boot && !localReady) await openDesk(plan.local)
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (state.where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Make HDR once it says Connected.', true) }
+  if (state.where === 'cloud' && !(await cloud.signedIn())) { await cloud.signIn(); await drawAuth(); if (!(await cloud.signedIn())) return }
+  say('')
+  const runner = state.where === 'cloud' ? cloud : here
+  const take = {
+    id: `take-${Date.now().toString(36)}`, created: Date.now(), where: state.where, kind: source.kind, name: source.name,
+    source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null, bright: state.bright, nits: NITS[state.bright],
+    engine: ENGINE[state.where], boot: !!plan?.boot, setup: !!plan?.setup, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: state.where === 'local' ? localUrl() : null
+  }
+  take.stage = stagesOf(take)[0].id
+  take.times = { [take.stage]: Date.now() }
+  const fit = take.kind === 'video' && (!take.w || Math.max(take.w, take.h) > VIDEO_SIDE)
+  active.set(take.id, take)
+  await saveTake(take)
+  drawBusy()
+  showTab('history')
+  await drawHistory()
+  try {
+    if (take.boot) {
+      const started = await startDesk(desk, {
+        onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
+        onStart: () => { if (take.state === 'waiting') move(take, 'start') }
+      })
+      if (take.stopping) return
+      await openDesk(started)
+      if (take.stopping) return
+      move(take, 'send')
+    }
+    const name = await runner.upload(take.source, uploadName(take))
+    if (take.stopping) return
+    move(take, 'queue')
+    const live = take.where === 'cloud' ? cloudLive : localLive
+    take.graph = graph({ where: take.where, kind: take.kind, file: name, nits: take.nits, fit })
+    track('run_started', { where: take.where, seconds: take.duration })
+    take.runId = await runner.run(take.graph, live?.clientId, queueTag('SDR to HDR', comfySeconds(stagesOf(take), expectOf(take))))
+    if (take.stopping) return stopRun(take)
+    await saveTake(take)
+    watch(take)
+  } catch (err) {
+    if (take.stopping) return
+    fail(take, err.message)
+    say(err.message, true)
+    if (!desk && (err.blocked || err.off)) showHelp(err)
+  }
+})
+
+function roleOf(f, kind) {
+  if (f.node === 'avif') return 'avif'
+  if (f.node === 'exr') return 'exr'
+  return kind === 'video' ? 'video' : 'preview'
+}
+const FETCH_ORDER = ['video', 'preview', 'avif', 'exr']
+const watching = new Set()
+const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
+async function watch(take) {
+  if (watching.has(take.id) || !take.runId) return
+  watching.add(take.id)
+  active.set(take.id, take)
+  drawBusy()
+  const runner = take.where === 'cloud' ? cloud : here
+  while (take.state === 'waiting') {
+    if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, noun(take))
+    await nap(take, 2000)
+    if (take.state !== 'waiting') break
+    try {
+      const s = await runner.status(take.runId)
+      if (s?.startedAt && order(take, take.stage) < order(take, 'load')) move(take, 'load', s.startedAt)
+      if (s) cloudTimes(take, s)
+      const r = await runner.poll(take.runId)
+      if (r.state === 'failed') { fail(take, r.error); break }
+      if (r.state === 'done') {
+        const files = (r.files ?? []).filter((f) => OUT.includes(f.node)).map((f) => ({ ...f, role: roleOf(f, take.kind) })).sort((a, b) => FETCH_ORDER.indexOf(a.role) - FETCH_ORDER.indexOf(b.role))
+        if (!files.some((f) => f.role === 'video' || f.role === 'preview')) { fail(take, `The run finished with no ${noun(take)}.`); break }
+        move(take, 'fetch')
+        const sizes = files.map(() => ({ done: 0, total: 0 }))
+        const got = {}
+        for (const [i, f] of files.entries()) {
+          try {
+            const blob = await runner.fetch(f, (done, total) => {
+              sizes[i] = { done, total }
+              take.bytes = { done: sizes.reduce((n, x) => n + x.done, 0), total: sizes.reduce((n, x) => n + (x.total || x.done), 0) }
+              drawLive(take)
+            }, f.role)
+            got[f.role] = typed(blob, f.filename)
+          } catch (err) {
+            if (bridge && take.where === 'cloud' && (f.role === 'avif' || f.role === 'exr')) { take.missing = true; continue }
+            throw err
+          }
+        }
+        Object.assign(take, got, { state: 'done', finished: Date.now() })
+        if (take.where === 'cloud') keepInAccount(take.runId)
+      }
+    } catch (err) {
+      if (/Sign in/.test(err.message) || err.blocked || err.off) { fail(take, err.message); break }
+    }
+  }
+  watching.delete(take.id)
+  if (take.state !== 'waiting' && active.has(take.id)) await finish(take)
+}
+
+async function keepInAccount(runId) {
+  if (bridge) return
+  try {
+    const res = await web(`/jobs/${runId}/assets?limit=10`)
+    for (const a of (await res.json()).assets ?? [])
+      await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: [`app:${APP}`] }) })
+  } catch {}
+}
+
+const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
+function expectOf(t) {
+  const onCloud = t.where === 'cloud'
+  const secs = Math.min(MAX_SECONDS, t.duration ?? 5)
+  const mp = t.w && t.h ? (t.w * t.h) / 1e6 : 2
+  const video = t.kind === 'video'
+  return {
+    ...startExpect(t),
+    send: Math.max(1, (t.source?.size ?? 2e6) / 5e6),
+    queue: onCloud ? 10 : 1,
+    load: onCloud ? 6 : 2,
+    hdr: video ? (onCloud ? 1 + 0.4 * secs : 1 + 1.5 * secs) : (onCloud ? 1 : 0.5 + 0.4 * mp),
+    save: video ? (onCloud ? 1 + 0.5 * secs : 2 + 2 * secs) : (onCloud ? 1.5 : 0.5 + 0.5 * mp),
+    fetch: video ? 1 + 0.3 * secs : 1 + mp
+  }
+}
+function progressOf(t, now = Date.now()) {
+  const stages = stagesOf(t)
+  const since = (now - (t.times?.[t.stage] ?? now)) / 1000
+  const expect = expectOf(t)
+  expect.queue = queueExpect(t, expect.queue, now)
+  const rows = stages.map((x, i) => {
+    const cur = order(t, t.stage)
+    if (i < cur) {
+      const from = t.times?.[x.id], to = t.times?.[stages[i + 1].id]
+      return { ...x, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
+    }
+    if (i > cur) return { ...x, state: 'todo', frac: 0 }
+    if (x.id === 'fetch' && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, detail: `${mb(t.bytes.done)} of ${mb(t.bytes.total)}` }
+    if ((x.id === 'hdr' || x.id === 'setup') && t.real != null) return { ...x, state: 'on', frac: t.real, detail: t.note }
+    const q = x.id === 'queue' && queueRow(t, expect.queue, now)
+    if (q) return { ...x, ...q }
+    const e = expect[x.id]
+    const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 30))
+    const detail = [t.note, since < e ? `usually ${mmss(e)}` : `${mmss(since)} so far`].filter(Boolean).join(' · ')
+    return { ...x, state: 'on', frac, estimate: true, detail }
+  })
+  const weights = stages.map((x) => expect[x.id])
+  const all = weights.reduce((a, b) => a + b, 0)
+  return {
+    rows,
+    frac: rows.reduce((n, r, i) => n + r.frac * weights[i], 0) / all,
+    left: rows.reduce((n, r, i) => n + (1 - r.frac) * weights[i], 0),
+    elapsed: (now - t.created) / 1000
+  }
+}
+const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
+const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
+  h('span', { class: 'dot' }), h('span', {}, x.label), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
+const liveCards = new Map()
+function liveCard(t) {
+  let card = liveCards.get(t.id)
+  if (card) return card
+  card = h('figure', { class: 'card live' },
+    h('div', { class: 'live-head' }, h('b', {}, t.where === 'cloud' ? 'Making it HDR on Comfy Cloud' : 'Making it HDR on your computer'), h('span', { class: 'live-left' }), h('button', { class: 'live-stop', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
+    h('p', { class: 'live-prompt' }, t.name),
+    h('div', { class: 'live-total' }, h('i')),
+    h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, `${noun(t)} · ${t.nits} nits · ${t.engine}`), h('span', { class: 'live-elapsed' })),
+    stageList(t))
+  liveCards.set(t.id, card)
+  drawLive(t)
+  return card
+}
+function drawLive(t) {
+  const card = liveCards.get(t.id)
+  if (!card || t.state !== 'waiting') return
+  const list = card.querySelector('.stages')
+  if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
+  const p = progressOf(t)
+  drawQueueLine(card, t)
+  card.querySelector('.live-total i').style.width = `${(p.frac * 100).toFixed(1)}%`
+  card.querySelector('.live-pct').textContent = `${Math.floor(p.frac * 100)}%`
+  card.querySelector('.live-left').textContent = p.left > 3 ? `about ${mmss(p.left)} left` : 'almost done'
+  card.querySelector('.live-elapsed').textContent = `${mmss(p.elapsed)} so far`
+  for (const r of p.rows) {
+    const li = card.querySelector(`[data-stage="${r.id}"]`)
+    li.className = [r.state, r.estimate ? 'est' : ''].join(' ')
+    li.querySelector('.bar i').style.width = `${(r.frac * 100).toFixed(1)}%`
+    li.querySelector('.dt').textContent = r.state === 'done' ? (r.took == null ? '✓' : `✓ ${mmss(r.took)}`) : r.state === 'on' ? r.detail ?? '' : ''
+  }
+}
+setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
+
+function compare({ before, after, fallback, kind, w, hgt, poster }) {
+  const make = (src, cls) => {
+    if (kind !== 'video') {
+      const img = h('img', { class: cls, src, alt: cls === 'before' ? 'Before' : 'HDR', draggable: 'false' })
+      if (cls === 'after' && fallback && fallback !== src) img.addEventListener('error', () => { img.src = fallback }, { once: true })
+      return img
+    }
+    const v = h('video', { class: cls, src, loop: '', playsinline: '', autoplay: '', preload: 'auto', ...(poster ? { poster } : {}) })
+    v.muted = true
+    return v
+  }
+  const a = make(after, 'after')
+  const b = make(before, 'before')
+  const slider = h('input', { type: 'range', min: '0', max: '100', value: '50', step: '0.1', 'aria-label': 'Slide between before and HDR' })
+  const box = h('div', { class: 'cmp', style: `aspect-ratio: ${w && hgt ? `${w} / ${hgt}` : kind === 'video' ? '16 / 9' : '4 / 3'}` },
+    a, b, h('div', { class: 'line' }), h('span', { class: 'side l' }, 'Before'), h('span', { class: 'side r' }, 'HDR'), slider)
+  slider.addEventListener('input', () => box.style.setProperty('--x', `${slider.value}%`))
+  if (kind === 'video') {
+    const sync = () => {
+      if (Math.abs(b.currentTime - a.currentTime) > 0.12) b.currentTime = a.currentTime
+      if (a.paused && !b.paused) b.pause()
+      if (!a.paused && b.paused) b.play().catch(() => {})
+    }
+    for (const ev of ['timeupdate', 'play', 'pause', 'seeked']) a.addEventListener(ev, sync)
+    const play = h('button', { class: 'play', title: 'Play or pause', 'aria-label': 'Play or pause' }, '❚❚')
+    play.addEventListener('click', () => { a.paused ? a.play().catch(() => {}) : a.pause() })
+    a.addEventListener('play', () => { play.textContent = '❚❚' })
+    a.addEventListener('pause', () => { play.textContent = '▶' })
+    box.append(play)
+  }
+  return box
+}
+
+const urls = new Map()
+const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
+const ago = (t) => {
+  const s = Math.round((Date.now() - t) / 1000)
+  return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString()
+}
+const baseName = (name) => (name ?? 'file').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '-').slice(0, 60) || 'file'
+async function drawHistory() {
+  const takes = (await allTakes()).sort((a, b) => b.created - a.created)
+  if (!takes.length) {
+    $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {}, h('h1', {}, 'Normal in,', h('br'), 'HDR out'), h('p', {}, 'Drop in a normal picture or video and get an HDR version back, with brighter lights and highlights. On Comfy Cloud with credits, or free on your own computer with your ComfyUI.'))))
+    return
+  }
+  const cards = []
+  for (const stored of takes) {
+    const t = active.get(stored.id) ?? stored
+    if (t.state === 'waiting') {
+      if (t.runId && (t.where === 'cloud' || localReady)) watch(t)
+      else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
+    }
+    if (t.state === 'waiting') { cards.push(liveCard(t)); continue }
+    const tag = () => whereLabel(t, 'tag')
+    if (t.state === 'failed') {
+      const where = stagesOf(t).find((x) => x.id === t.failedAt)
+      cards.push(h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${where.label}`) : null, t.error || 'It failed.')), tag()),
+        h('figcaption', { class: 'cap' }, h('p', {}, t.name), h('div', { class: 'acts' }, h('span', {}, ago(t.created)), t.source ? h('button', { onclick: () => again(t) }, 'Try again') : null))))
+      continue
+    }
+    const before = urlOf(`${t.id}-src`, t.source)
+    const base = baseName(t.name)
+    const video = t.kind === 'video'
+    const after = video ? urlOf(`${t.id}-video`, t.video) : t.avif ? urlOf(`${t.id}-avif`, t.avif) : urlOf(`${t.id}-prev`, t.preview)
+    const fallback = !video && t.preview ? urlOf(`${t.id}-prev`, t.preview) : null
+    const downloads = video
+      ? [h('a', { class: 'main-dl', href: after, download: `${base}-hdr.mp4` }, 'HDR video')]
+      : [
+          t.avif ? h('a', { class: 'main-dl', href: urlOf(`${t.id}-avif`, t.avif), download: `${base}-hdr.avif` }, 'HDR picture') : null,
+          t.exr ? h('a', { href: urlOf(`${t.id}-exr`, t.exr), download: `${base}-hdr.exr` }, 'EXR') : null,
+          t.preview ? h('a', { href: fallback, download: `${base}-preview.png` }, 'Preview') : null
+        ]
+    const formats = video ? FORMAT.video : [t.avif ? FORMAT.avif : null, t.exr ? FORMAT.exr : null].filter(Boolean).join('  ·  ')
+    cards.push(h('figure', { class: 'card' },
+      h('div', { class: 'shot' }, compare({ before, after, fallback, kind: t.kind, w: t.w, hgt: t.h }), tag()),
+      h('figcaption', { class: 'cap' },
+        h('p', {}, t.name),
+        formats ? h('div', { class: 'fmt' }, formats) : null,
+        t.missing ? h('div', { class: 'warn' }, 'This shows a toned-down preview. Update Comfy Desktop to bring the HDR picture and EXR into the app.') : null,
+        h('div', { class: 'acts' }, h('span', {}, `${ago(t.created)} · ${t.nits} nits · ${t.engine ?? ''}`), h('button', { onclick: () => again(t) }, 'Again'), openButton(t), ...downloads))))
+  }
+  $('history').replaceChildren(h('div', { class: 'grid' }, ...cards))
+}
+
+const openButton = (t) => t.graph ? h('button', { onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+
+let examples = []
+async function readExamples() {
+  try {
+    const apps = await (await fetch('/apps/apps.json')).json()
+    examples = apps.find((a) => a.id === APP)?.examples ?? []
+  } catch {}
+}
+function drawExamples() {
+  if (!examples.length) { $('examples').replaceChildren(h('p', { style: 'color:#71717a' }, 'No examples yet.')); return }
+  $('examples').replaceChildren(h('div', { class: 'grid' }, ...examples.map((ex) => h('figure', { class: 'card' },
+    h('div', { class: 'shot' }, compare({ before: ex.before, after: ex.hdr ?? ex.src, fallback: ex.src, kind: ex.kind, w: ex.width, hgt: ex.height, poster: ex.poster }), h('span', { class: 'tag' }, ex.kind === 'video' ? 'Video' : 'Picture')),
+    h('figcaption', { class: 'cap' }, h('p', {}, ex.title), ex.format ? h('div', { class: 'fmt' }, ex.format) : null,
+      h('div', { class: 'acts' }, h('span', {}, ex.made ?? ''), ex.hdr ? h('a', { href: ex.hdr, download: '' }, 'HDR file') : null, h('button', { onclick: () => recreate(ex) }, 'Recreate')))))))
+}
+async function recreate(ex) {
+  const r = ex.remix ?? {}
+  if (r.bright && NITS[r.bright]) { state.bright = r.bright; pick('bright', 'bright', r.bright) }
+  if (r.file) {
+    try {
+      const blob = await (await fetch(r.file)).blob()
+      await takeFile(new File([blob], r.file.split('/').pop(), { type: blob.type || TYPES[extOf(r.file)] || '' }))
+    } catch { return say("Couldn't load that example. Try again.", true) }
+  }
+  say(`Loaded "${ex.title}". Press Make HDR to make it yourself.`)
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+}
+async function again(t) {
+  if (t.bright && NITS[t.bright]) { state.bright = t.bright; pick('bright', 'bright', t.bright) }
+  await takeFile(new File([t.source], t.name, { type: t.source.type }))
+  say(`Your ${noun(t)} is back. Change anything, then Make HDR.`)
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('button')?.dataset.tab
+  if (tab) showTab(tab)
+})
+function showTab(tab) {
+  for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
+  $('history').hidden = tab !== 'history'
+  $('examples').hidden = tab !== 'examples'
+  $('how').hidden = tab !== 'how'
+  $('screen').hidden = tab === 'how'
+}
+$('screen').replaceChildren(...(hdrScreen
+  ? [h('b', {}, 'Your screen shows HDR.'), document.body.classList.contains('outputs-modal') ? '' : ' Slide across a picture to see the brighter highlights.']
+  : ['This screen shows normal range, so the HDR side is toned down to fit and looks much like the original. On an HDR screen the bright parts glow.']))
+
+async function drawAuth() {
+  const on = await cloud.signedIn()
+  $('who').textContent = on ? (bridge ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
+}
+
+if (localStorage.getItem(WHERE_KEY) === 'local') document.querySelector('#where [data-where="local"]').click()
+markLocalOff(desk)
+drawAuth()
+drawPrice()
+await drawHistory()
+await readExamples()
+drawExamples()
+const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
+if (asked) recreate(asked)
+else if (!(await allTakes()).length) showTab('examples')
+</script>
+</body>
+</html>

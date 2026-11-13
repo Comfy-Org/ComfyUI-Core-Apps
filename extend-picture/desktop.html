@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="comfy-min-version" content="0.37.0">
+<title>Extend the Picture · Comfy</title>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/lib/outputs.js"></script>
+<script type="module" src="/apps/lib/examples.js"></script>
+<style>
+  .label .r { margin-left: auto; color: var(--subtle-foreground); font-weight: 500; }
+  .seg button:disabled { opacity: .4; cursor: default; }
+  .shapes { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+  .drop { display: block; position: relative; border-radius: var(--radius-card); border: 1.5px dashed var(--border-strong); background: var(--secondary); cursor: pointer; overflow: hidden; }
+  .drop.over { border-color: var(--foreground); background: var(--accent); }
+  .drop-empty { display: grid; place-items: center; text-align: center; gap: 4px; padding: 40px 18px; color: var(--muted-foreground); font-size: 12px; }
+  .drop-empty b { color: var(--foreground); font-size: 14px; }
+  .stage { position: relative; display: grid; place-items: center; border-radius: 14px; overflow: hidden; background: var(--window); touch-action: none; padding: 8px; }
+  .stage canvas { display: block; max-width: 100%; max-height: 420px; }
+  .stage.move canvas { cursor: grab; }
+  .stage.move.dragging canvas { cursor: grabbing; }
+  .stage .hint { position: absolute; left: 14px; bottom: 14px; padding: 3px 9px; border-radius: 7px; background: var(--media-overlay); font-size: 11px; font-weight: 600; pointer-events: none; }
+  .chainbar { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--muted-foreground); font-size: 12px; }
+  .chainbar span { margin-right: auto; }
+  .chainbar button, .chainbar label { height: 28px; padding: 0 10px; border-radius: 8px; background: var(--secondary); color: var(--muted-foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; }
+  .chainbar button:disabled { opacity: .4; cursor: default; }
+  .card { overflow: hidden; margin: 0; }
+  .shot { position: relative; }
+  .tag.r { left: auto; right: 8px; }
+  .tag.b { top: auto; bottom: 8px; }
+  .cap .first { margin-left: auto; }
+  .cap .keep { background: var(--foreground); color: var(--window); }
+  .cap .lined.on { background: var(--foreground); color: var(--window); }
+  .cmp { position: relative; user-select: none; touch-action: pan-y; cursor: ew-resize; --at: 50%; }
+  .cmp img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .cmp .cmp-before { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+  .cmp .cmp-line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: var(--foreground); pointer-events: none; box-shadow: 0 0 6px var(--media-overlay); }
+  .cmp .cmp-line i { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--foreground); box-shadow: 0 2px 8px var(--media-overlay); }
+  .cmp .outline { position: absolute; border: 2px dashed var(--foreground); box-shadow: 0 0 0 1px var(--media-overlay); pointer-events: none; }
+  .cmp.plain .outline { display: none; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/apps/"><i></i>Comfy Apps</a>
+  <div class="spacer"></div>
+  <span class="who" id="who"></span>
+</header>
+
+<div class="wrap">
+  <aside class="panel">
+    <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>Extend the Picture</b><span>Give a picture a new shape and fill in the rest. Your picture stays as it was.</span></div></div>
+
+    <div>
+      <div class="label">Run on</div>
+      <div class="seg" id="where">
+        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
+        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+      </div>
+    </div>
+
+    <div class="local" id="localBox" hidden>
+      <div class="label" style="margin:0">Your ComfyUI</div>
+      <div class="addr"><input id="addr" spellcheck="false"><button id="connect">Connect</button></div>
+      <p class="conn" id="conn"></p>
+      <div class="help" id="help" hidden></div>
+    </div>
+
+    <div>
+      <div class="label">Your picture</div>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <label class="drop" id="drop" for="file"><div class="drop-empty"><b>Pick a picture</b><span>or drop it here. PNG, JPG or WebP, up to 50 MB.</span></div></label>
+      <div id="editor" hidden>
+        <div class="stage" id="stage"><canvas id="pic"></canvas><span class="hint" id="stageHint" hidden></span></div>
+        <div class="chainbar"><span id="picMeta"></span><button id="center">Center</button><label for="file">Change</label></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="label">New shape</div>
+      <div class="seg shapes" id="shape">
+        <button class="on" data-shape="16:9">16:9<small>wide</small></button>
+        <button data-shape="9:16">9:16<small>tall</small></button>
+        <button data-shape="4:5">4:5<small>portrait</small></button>
+        <button data-shape="1:1">1:1<small>square</small></button>
+        <button data-shape="21:9">21:9<small>cinema</small></button>
+        <button data-shape="sides">Every side<small>add room</small></button>
+      </div>
+      <div class="seg" id="pad" style="margin-top:6px" hidden>
+        <button data-pad="10">10%</button>
+        <button class="on" data-pad="25">25%</button>
+        <button data-pad="50">50%</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="label">What goes in the new area <span class="r">optional</span></div>
+      <textarea id="prompt" placeholder="Leave it empty to carry on what is there, or say what to add: more beach, a pier on the left"></textarea>
+    </div>
+
+    <div>
+      <div class="label">Quality</div>
+      <div class="seg" id="quality">
+        <button class="on" data-quality="fast">Fast<small></small></button>
+        <button data-quality="best">Best<small></small></button>
+      </div>
+    </div>
+
+    <div>
+      <div class="label">Pictures</div>
+      <div class="seg" id="count">
+        <button class="on" data-count="1">1</button>
+        <button data-count="2">2</button>
+        <button data-count="4">4</button>
+      </div>
+    </div>
+
+    <button class="go" id="go">Extend <small id="goPrice"></small></button>
+    <p class="status" id="status"></p>
+  </aside>
+
+  <main class="main">
+    <div class="tabs">
+      <button class="on" data-tab="history">My generations</button>
+      <button data-tab="examples">Examples</button>
+      <button data-tab="how">How it works</button>
+    </div>
+    <section id="history"></section>
+    <section id="examples" hidden></section>
+    <section id="how" class="how" hidden>
+      <h2>How it works</h2>
+      <ol>
+        <li>Pick a picture and a new shape: wide, tall, portrait, square, cinema, or some room on every side.</li>
+        <li>Drag your picture to where it should sit in the new frame. Put it at one edge to add everything on the other side, or press Center.</li>
+        <li>If you like, say what should be in the new area. Leave it empty and the scene just carries on past the edges.</li>
+        <li>Only the new area is made. Your picture is put back on top at full size. A thin strip along the edges that meet the new area is blended so no line shows where they meet; the rest of your picture keeps every pixel. The dashed line on a result shows where it sits; Outline turns it off.</li>
+        <li><b>Fast</b> makes the new area at a smaller size and scales it up. <b>Best</b> makes it bigger, in more steps, for sharper detail. The new area is made at a working size and scaled up either way, so on a big frame it can look a little softer than your picture. Best makes that less likely.</li>
+        <li><b>Comfy Cloud</b> runs Qwen-Image-Edit 2511 on a Comfy Cloud GPU and uses credits from your Comfy account. The price shows on Extend.</li>
+        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer, with Qwen Image 2.1 Turbo. In Comfy Desktop, the first run downloads it for you (about 17 GB, the same files Edit Image and Text to Image use). It is free and nothing leaves your computer.</li>
+        <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import { copyReady, goSignIn, inHubPage, webAuth } from '/apps/lib/hub-session.js'
+import { openLive, readMessage } from '/apps/lib/live.js'
+import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
+import { deskRun, track } from '/apps/lib/track.js'
+import { cancelStart, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
+import { qualityPicker } from '/apps/lib/quality.js'
+import { whereText } from '/apps/lib/where.js'
+await copyReady()
+const APP = 'extend-picture'
+const $ = (id) => document.getElementById(id)
+const h = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
+  n.append(...kids.filter((k) => k != null))
+  return n
+}
+const say = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('err', bad) }
+
+const bridge = window.comfyDesktopApps
+const desk = typeof bridge?.localFetch === 'function' ? bridge : null
+if (bridge) {
+  document.body.classList.add('in-desktop')
+  document.querySelector('.top .mark').lastChild.textContent = '← All apps'
+}
+else if (inHubPage()) document.body.classList.add('in-hub')
+
+const SHAPES = { '16:9': [16, 9], '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '21:9': [21, 9] }
+const RECIPE = {
+  cloud: {
+    name: 'Qwen-Image-Edit 2511',
+    fast: { pixels: 1024 * 1024, steps: 4, lora: 'Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors' },
+    best: { pixels: 1328 * 1328, steps: 8, lora: 'Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors' }
+  },
+  local: {
+    name: 'Qwen Image 2.1 Turbo',
+    fast: { pixels: 640 * 640, sigmas: '1, 0.926626, 0.704534, 0.414568, 0' },
+    best: { pixels: 768 * 768, sigmas: '1, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0' }
+  }
+}
+const TIMES = { cloud: { fast: 14, best: 26 }, local: { fast: 45, best: 95 } }
+const LOAD_LOCAL = 12
+const DRAW = { cloud: { fast: 3, best: 9 }, local: { fast: 28, best: 72 } }
+const SIDES = [['left', 'to the left'], ['right', 'to the right'], ['top', 'upward'], ['bottom', 'downward']]
+const MAX_BYTES = 50_000_000
+const MAX_SIDE = 4096
+const MAX_FRAME = 6144
+const TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
+
+const r16 = (n) => Math.round(n / 16) * 16
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
+function frameOf(w, hgt, { shape, pad, fx, fy }) {
+  let fw, fh
+  if (shape === 'sides') {
+    fw = w + 2 * Math.round((w * pad) / 100)
+    fh = hgt + 2 * Math.round((hgt * pad) / 100)
+    fx = fy = 0.5
+  } else {
+    const [a, b] = SHAPES[shape]
+    if (w / hgt < a / b) { fh = hgt; fw = Math.round((hgt * a) / b) } else { fw = w; fh = Math.round((w * b) / a) }
+  }
+  const k = Math.min(1, MAX_FRAME / Math.max(fw, fh))
+  const ow = Math.round(w * k), oh = Math.round(hgt * k)
+  fw = Math.max(ow, Math.round(fw * k))
+  fh = Math.max(oh, Math.round(fh * k))
+  return { w: fw, h: fh, ow, oh, x: Math.round((fw - ow) * fx), y: Math.round((fh - oh) * fy), scale: k }
+}
+const sameShape = (f) => f.w - f.ow < 8 && f.h - f.oh < 8
+function workOf(f, pixels) {
+  const k = Math.min(1, Math.sqrt(pixels / (f.w * f.h)))
+  const sw = Math.max(16, r16(f.ow * k)), sh = Math.max(16, r16(f.oh * k))
+  const sx = f.ow / sw, sy = f.oh / sh
+  const out = (n, s) => (n > 0 ? Math.ceil((n / s + 2) / 16) * 16 : 0)
+  const left = out(f.x, sx), top = out(f.y, sy), right = out(f.w - f.x - f.ow, sx), bottom = out(f.h - f.y - f.oh, sy)
+  const ww = left + sw + right, wh = top + sh + bottom
+  const feather = Math.round(clamp(Math.min(sw, sh) * 0.08, 8, 64))
+  return { ww, wh, sw, sh, left, top, right, bottom, outW: Math.round(ww * sx), outH: Math.round(wh * sy), cropX: Math.round(left * sx) - f.x, cropY: Math.round(top * sy) - f.y, feather: feather * 2 < Math.min(sw, sh) ? feather : 0 }
+}
+function cloudSigmas(steps, shift = 3.1) {
+  const out = []
+  for (let i = 0; i <= steps; i++) {
+    const t = (steps - i) / steps
+    out.push((shift * t) / (1 + (shift - 1) * t))
+  }
+  return out.map((x) => x.toFixed(6)).join(', ')
+}
+const listOf = (xs) => (xs.length < 3 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
+function promptOf(text, w) {
+  const open = SIDES.filter(([side]) => w[side] > 0)
+  const all = open.length === 4
+  const fill = `Outpaint this picture. The flat gray ${all ? 'border all around it is' : 'bands are'} empty canvas, not part of the scene: paint over ${all ? 'it' : 'them'} completely, extending the scene ${all ? 'outward on every side' : listOf(open.map(([, dir]) => dir))}, with the same light, colors, style and perspective. No gray, no borders, no frames.`
+  return text ? `${fill} In the new area: ${text.replace(/[.\s]+$/, '')}.` : fill
+}
+
+function base(where, quality) {
+  if (where === 'cloud')
+    return {
+      unet: { class_type: 'UNETLoader', inputs: { unet_name: 'qwen_image_edit_2511_fp8mixed.safetensors', weight_dtype: 'default' } },
+      shift: { class_type: 'ModelSamplingAuraFlow', inputs: { model: ['unet', 0], shift: 3.1 } },
+      norm: { class_type: 'CFGNorm', inputs: { model: ['shift', 0], strength: 1 } },
+      model: { class_type: 'LoraLoaderModelOnly', inputs: { model: ['norm', 0], lora_name: RECIPE.cloud[quality].lora, strength_model: 1 } },
+      clip: { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen_2.5_vl_7b_fp8_scaled.safetensors', type: 'qwen_image', device: 'default' } },
+      vae: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_vae.safetensors' } },
+      pick: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } }
+    }
+  return {
+    unet: { class_type: 'UNETLoader', inputs: { unet_name: 'qwen_image_2.1_turbo_int8_convrot.safetensors', weight_dtype: 'default' } },
+    model: { class_type: 'QwenImage21Cache', inputs: { model: ['unet', 0], device: 'auto', dtype: 'default' } },
+    clip: { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen3vl_8b_int8_convrot.safetensors', type: 'qwen_image', device: 'default' } },
+    vae: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_2.1_vae_bf16.safetensors' } },
+    pick: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } }
+  }
+}
+function condition(g, where, text, image) {
+  if (where === 'cloud') {
+    g.tp = { class_type: 'TextEncodeQwenImageEditPlus', inputs: { clip: ['clip', 0], prompt: text, vae: ['vae', 0], image1: image } }
+    g.tn = { class_type: 'TextEncodeQwenImageEditPlus', inputs: { clip: ['clip', 0], prompt: '', vae: ['vae', 0], image1: image } }
+    g.pos = { class_type: 'FluxKontextMultiReferenceLatentMethod', inputs: { conditioning: ['tp', 0], reference_latents_method: 'index_timestep_zero' } }
+    g.neg = { class_type: 'FluxKontextMultiReferenceLatentMethod', inputs: { conditioning: ['tn', 0], reference_latents_method: 'index_timestep_zero' } }
+    return [['pos', 0], ['neg', 0]]
+  }
+  g.text = { class_type: 'TextEncodeQwenImage21', inputs: { clip: ['clip', 0], prompt: text, negative_prompt: '', vae: ['vae', 0], resolution: 0, 'images.image_1': image } }
+  return [['text', 0], ['text', 1]]
+}
+
+function graph({ where, quality, file, frame: f, prompt, count, seed }) {
+  const q = RECIPE[where][quality]
+  const w = workOf(f, q.pixels)
+  const g = base(where, quality)
+  g.load = { class_type: 'LoadImage', inputs: { image: file } }
+  g.small = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: w.sw, height: w.sh, crop: 'disabled' } }
+  g.pad = { class_type: 'ImagePadForOutpaint', inputs: { image: ['small', 0], left: w.left, top: w.top, right: w.right, bottom: w.bottom, feathering: w.feather } }
+  const [pos, neg] = condition(g, where, promptOf(prompt, w), ['pad', 0])
+  g.encode = { class_type: 'VAEEncode', inputs: { pixels: ['pad', 0], vae: ['vae', 0] } }
+  let latent = ['encode', 0]
+  if (count > 1) {
+    g.many = { class_type: 'RepeatLatentBatch', inputs: { samples: latent, amount: count } }
+    latent = ['many', 0]
+  }
+  g.inside = { class_type: 'SetLatentNoiseMask', inputs: { samples: latent, mask: ['pad', 1] } }
+  g.noise = { class_type: 'RandomNoise', inputs: { noise_seed: seed } }
+  g.guide = { class_type: 'CFGGuider', inputs: { model: ['model', 0], positive: pos, negative: neg, cfg: 1 } }
+  g.sigmas = { class_type: 'ManualSigmas', inputs: { sigmas: where === 'cloud' ? cloudSigmas(q.steps) : q.sigmas } }
+  g.sample = { class_type: 'SamplerCustomAdvanced', inputs: { noise: ['noise', 0], guider: ['guide', 0], sampler: ['pick', 0], sigmas: ['sigmas', 0], latent_image: ['inside', 0] } }
+  g.decode = { class_type: 'VAEDecode', inputs: { samples: ['sample', 0], vae: ['vae', 0] } }
+  g.size = { class_type: 'ImageScale', inputs: { image: ['decode', 0], upscale_method: 'lanczos', width: w.outW, height: w.outH, crop: 'disabled' } }
+  g.fit = { class_type: 'ImageCrop', inputs: { image: ['size', 0], width: f.w, height: f.h, x: w.cropX, y: w.cropY } }
+  if (w.feather) {
+    g.keep = { class_type: 'InvertMask', inputs: { mask: ['pad', 1] } }
+    g.edge = { class_type: 'CropMask', inputs: { mask: ['keep', 0], x: w.left, y: w.top, width: w.sw, height: w.sh } }
+  }
+  g.put = { class_type: 'ImageCompositeMasked', inputs: { destination: ['fit', 0], source: ['load', 0], x: f.x, y: f.y, resize_source: false, ...(w.feather ? { mask: ['edge', 0] } : {}) } }
+  g.save = { class_type: 'SaveImage', inputs: { images: ['put', 0], filename_prefix: `apps/${APP}/picture` } }
+  return g
+}
+
+const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t ?? '').trim()
+function imagesOf(outputs) {
+  return (outputs?.save?.images ?? []).filter((f) => f?.filename && f.type !== 'temp')
+}
+async function readBlob(res, onProgress) {
+  const total = Number(res.headers.get('content-length')) || 0
+  const type = res.headers.get('content-type') ?? 'image/png'
+  if (!res.body || !onProgress) return await res.blob()
+  const reader = res.body.getReader()
+  const parts = []
+  let got = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    parts.push(value)
+    got += value.length
+    onProgress(got, total)
+  }
+  return new Blob(parts, { type })
+}
+
+async function web(path, init = {}) {
+  const auth = await webAuth()
+  if (auth.kind === 'none') throw new Error('Sign in first.')
+  const res = await fetch(`${auth.cloud}/api${path}`, { ...init, credentials: 'omit', headers: { ...(init.headers ?? {}), ...auth.headers } })
+  if (res.status === 401 || res.status === 403) throw new Error('Comfy Cloud did not take your sign-in. Sign in again.')
+  if (res.status === 402) throw new Error('Your Comfy account is out of credits.')
+  if (res.status === 413) throw new Error('Comfy Cloud said the picture is too big.')
+  if (!res.ok && res.status !== 404) throw new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  return res
+}
+
+const cloud = bridge
+  ? {
+      live: false,
+      signedIn: async () => !!(await bridge.getAuthState()).signedIn,
+      signIn: () => bridge.signIn(),
+      upload: async (blob, name) => (await bridge.uploadFile(new Uint8Array(await blob.arrayBuffer()), name)).name,
+      run: async (g) => (await deskRun(bridge, g)).runId,
+      async status(id) {
+        const r = await bridge.getRun(id)
+        if (r.state !== 'waiting' || r.createdAt == null) return null
+        return { status: r.running ? 'in_progress' : 'pending', createdAt: r.createdAt, startedAt: r.startedAt ?? null }
+      },
+      poll: async (id) => {
+        const r = await bridge.getRun(id)
+        return { state: r.state, error: r.error, files: (r.outputs ?? []).filter((f) => !f.node || f.node === 'save') }
+      },
+      fetch: async (f) => {
+        const got = await bridge.getOutput({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        return new Blob([got.bytes], { type: got.type })
+      }
+    }
+  : {
+      live: true,
+      signedIn: async () => (await webAuth()).kind !== 'none',
+      async signIn() {
+        const auth = await webAuth()
+        if (auth.kind === 'none' && auth.canSignIn) goSignIn()
+      },
+      async upload(blob, name) {
+        const form = new FormData()
+        form.append('image', blob, name)
+        form.append('overwrite', 'true')
+        const res = await web('/upload/image', { method: 'POST', body: form })
+        const got = await res.json()
+        if (!got.name) throw new Error('Comfy Cloud gave no name for the picture.')
+        return got.name
+      },
+      async run(g, clientId) {
+        const res = await web('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: (await webAuth()).extra }) })
+        const body = await res.json()
+        const bad = Object.values(body.node_errors ?? {})[0]
+        if (bad) throw new Error(`Comfy Cloud would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`)
+        if (!body.prompt_id) throw new Error('Comfy Cloud did not start the run.')
+        return body.prompt_id
+      },
+      async status(id) {
+        const res = await web(`/jobs/${id}`)
+        if (!res.ok) return null
+        const j = await res.json()
+        return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
+      },
+      async poll(id) {
+        const res = await web(`/history_v2/${id}`)
+        if (res.status === 404) {
+          const j = await web(`/jobs/${id}`)
+          if (!j.ok) return { state: 'waiting' }
+          const rec = await j.json()
+          if (rec.status === 'failed' || rec.status === 'cancelled') return { state: 'failed', error: readable(rec.execution_error?.exception_message) || `The run ${rec.status}.` }
+          return { state: 'waiting' }
+        }
+        const entry = (await res.json())[id]
+        const st = entry?.status ?? {}
+        if (st.status_str === 'error') return { state: 'failed', error: readable(st.messages?.find((m) => m[0] === 'execution_error')?.[1]?.exception_message) || 'The run failed on Comfy Cloud.' }
+        if (!st.completed) return { state: 'waiting' }
+        return { state: 'done', files: imagesOf(entry.outputs) }
+      },
+      async fetch(f, onProgress) {
+        const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        return readBlob(await web(`/view?${q}`), onProgress)
+      }
+    }
+
+const LOCAL = [
+  { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'qwen_image_2.1_turbo_int8_convrot.safetensors', label: 'Qwen Image 2.1 Turbo', size: 7256787829, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors' },
+  { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_8b_int8_convrot.safetensors', label: 'its text encoder', size: 9350798360, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors' },
+  { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'qwen_image_2.1_vae_bf16.safetensors', label: 'its VAE', size: 675509688, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors' }
+]
+const ADDR_KEY = `${APP}:comfyui`
+const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
+let localFiles = {}
+let localReady = false
+let localLive = null
+async function local(path, init = {}) {
+  if (desk) {
+    let got
+    try {
+      got = await desk.localFetch({ method: init.method ?? 'GET', path, body: init.body, fileName: init.fileName })
+    } catch {
+      throw Object.assign(new Error('Comfy Desktop could not reach your ComfyUI.'), { off: true })
+    }
+    const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
+    if (!res.ok) throw new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+    return res
+  }
+  let res
+  try {
+    res = await fetch(`${localUrl()}${path}`, { ...init, credentials: 'omit' })
+  } catch {
+    const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
+    throw up
+      ? Object.assign(new Error(`ComfyUI is running at ${localUrl()}, but it blocks this website.`), { blocked: true })
+      : Object.assign(new Error(`Nothing answered at ${localUrl()}.`), { off: true })
+  }
+  if (res.status === 403) throw Object.assign(new Error('Your ComfyUI turned this website away.'), { blocked: true })
+  if (!res.ok) throw new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  return res
+}
+const here = {
+  live: true,
+  async upload(blob, name) {
+    let init
+    if (desk) init = { method: 'POST', body: new Uint8Array(await blob.arrayBuffer()), fileName: name }
+    else {
+      const form = new FormData()
+      form.append('image', blob, name)
+      form.append('overwrite', 'true')
+      init = { method: 'POST', body: form }
+    }
+    const got = await (await local('/upload/image', init)).json()
+    return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
+  },
+  async run(g, clientId, tag) {
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+    const body = await res.json()
+    const bad = Object.values(body.node_errors ?? {})[0]
+    if (bad) throw new Error(`Your ComfyUI would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`)
+    return body.prompt_id
+  },
+  status: async () => null,
+  async poll(id) {
+    const entry = (await (await local(`/history/${id}`)).json())[id]
+    if (!entry) return { state: 'waiting' }
+    const st = entry.status ?? {}
+    if (st.status_str === 'error') return { state: 'failed', error: readable(st.messages?.find((m) => m[0] === 'execution_error')?.[1]?.exception_message) || 'The run failed on your ComfyUI.' }
+    if (!st.completed) return { state: 'waiting' }
+    return { state: 'done', files: imagesOf(entry.outputs) }
+  },
+  async fetch(f, onProgress) {
+    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+    return readBlob(await local(`/view?${q}`), onProgress)
+  }
+}
+
+function showHelp(err) {
+  const site = location.origin
+  $('help').hidden = false
+  $('help').replaceChildren(
+    h('b', {}, err.message), h('br'),
+    ...(err.off
+      ? ['Start ComfyUI or Comfy Desktop on this computer, then press Connect. ComfyUI usually listens at ', h('b', {}, 'http://127.0.0.1:8188'), ' and Comfy Desktop at ', h('b', {}, 'http://127.0.0.1:8000'), '. If Chrome asks to let this site reach devices on your network, allow it.']
+      : []),
+    ...(err.blocked
+      ? ['Allow this website, then restart ComfyUI. Start it with:', h('code', {}, `--enable-cors-header ${site}`),
+         h('p', { style: 'margin:8px 0 0' }, 'In Comfy Desktop: Settings, Server-Config, Network, Enable CORS header, put ', h('b', {}, site), ', then restart.')]
+      : [])
+  )
+}
+const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+function missingModels() {
+  return LOCAL.filter((m) => !(localFiles[m.node] ?? []).includes(m.name))
+}
+async function readLocalFiles() {
+  localFiles = {}
+  for (const m of LOCAL) {
+    const info = await (await local(`/object_info/${m.node}`)).json()
+    const list = info[m.node]?.input?.required?.[m.field]?.[0]
+    localFiles[m.node] = Array.isArray(list) ? list : info[m.node]?.input?.required?.[m.field]?.[1]?.options ?? []
+  }
+}
+function onDownload(d) {
+  const t = [...active.values()].find((x) => x.stage === 'models' && x.needs?.some((m) => m.name === d.name))
+  if (!t) return
+  t.got ??= {}
+  t.got[d.name] = { done: d.done ?? 0, total: d.total || t.needs.find((m) => m.name === d.name).size }
+  const all = t.needs.map((m) => t.got[m.name] ?? { done: 0, total: m.size })
+  t.bytes = { done: all.reduce((n, x) => n + x.done, 0), total: all.reduce((n, x) => n + x.total, 0) }
+  const now = t.needs.find((m) => (t.got[m.name]?.done ?? 0) < (t.got[m.name]?.total ?? m.size))
+  t.note = now ? `downloading ${now.label}` : ''
+  drawLive(t)
+}
+async function getModels(t) {
+  for (const m of t.needs) {
+    const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
+    if (r?.state !== 'done') throw new Error(r?.error || `Couldn't download ${m.label}.`)
+  }
+  await readLocalFiles()
+}
+function deskLive(clientId) {
+  const off = desk.onLocalEvent((msg) => (msg?.type === 'download' ? onDownload(msg.data ?? {}) : readMessage(msg, onLive)))
+  return { clientId, close: off }
+}
+async function openDesk(started) {
+  await readLocalFiles()
+  localReady = true
+  localLive?.close()
+  localLive = deskLive(started.clientId)
+}
+async function connect(tried = []) {
+  localStorage.setItem(ADDR_KEY, localUrl())
+  $('conn').className = 'conn'
+  $('conn').textContent = 'Connecting…'
+  $('help').hidden = true
+  localFiles = {}
+  localReady = false
+  try {
+    const stats = await (await local('/system_stats')).json()
+    await readLocalFiles()
+    const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
+    $('conn').className = 'conn ok'
+    $('conn').textContent = `Connected: ComfyUI ${stats.system?.comfyui_version ?? ''}${gpu ? ` on ${gpu}` : ''}`
+    localReady = true
+    const missing = missingModels()
+    if (missing.length) {
+      $('conn').className = 'conn bad'
+      $('conn').textContent = `Connected, but your ComfyUI is missing ${missing.map((m) => m.name).join(' and ')}.`
+      $('help').hidden = false
+      $('help').replaceChildren(h('b', {}, 'Download, then press Connect:'), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, h('a', { href: m.url, style: 'text-decoration:underline' }, m.name), ` into models/${m.folder}`)))
+    }
+    localLive?.close()
+    localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
+  } catch (err) {
+    const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
+    if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
+    if (err.off && tried.length) { $('addr').value = tried[0]; err.message = `Nothing answered at ${[...tried, KNOWN.find((u) => !tried.includes(u))].join(' or ')}.` }
+    $('conn').className = 'conn bad'
+    $('conn').textContent = 'Not connected.'
+    showHelp(err)
+  }
+  drawPrice()
+}
+
+const state = { where: 'cloud', shape: '16:9', pad: 25, fx: 0.5, fy: 0.5, count: 1 }
+let picture = null
+const layout = () => ({ shape: state.shape, pad: state.pad, fx: state.fx, fy: state.fy })
+const frameNow = () => (picture ? frameOf(picture.w, picture.h, layout()) : null)
+function pick(seg, key, value) {
+  for (const b of $(seg).children) b.classList.toggle('on', b.dataset[key] === String(value))
+}
+const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
+const quality = qualityPicker($('quality'), APP, () => drawPrice())
+const drawHints = () => quality.hint({ fast: `about ${mmss(TIMES[state.where].fast)}`, best: `about ${mmss(TIMES[state.where].best)}` })
+const WHERE_KEY = `${APP}:where`
+$('where').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b || b.disabled) return
+  state.where = b.dataset.where
+  localStorage.setItem(WHERE_KEY, state.where)
+  pick('where', 'where', state.where)
+  $('localBox').hidden = state.where !== 'local' || !!desk
+  drawHints()
+  drawPrice()
+  if (state.where === 'local' && !localReady && !desk) connect()
+})
+function setShape(shape) {
+  state.shape = shape
+  pick('shape', 'shape', shape)
+  $('pad').hidden = shape !== 'sides'
+  drawPicture()
+}
+$('shape').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setShape(b.dataset.shape) })
+function setPad(n) { state.pad = n; pick('pad', 'pad', n); drawPicture() }
+$('pad').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPad(Number(b.dataset.pad)) })
+function setCount(n) { state.count = n; pick('count', 'count', n); drawPrice() }
+$('count').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setCount(Number(b.dataset.count)) })
+function setQuality(q) { $('quality').querySelector(`[data-quality="${q}"]`)?.click() }
+$('center').addEventListener('click', () => { state.fx = state.fy = 0.5; drawPicture() })
+$('connect').addEventListener('click', () => connect())
+$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
+
+function extOf(file) {
+  const named = file.name?.split('.').pop()?.toLowerCase()
+  if (named === 'jpeg') return 'jpg'
+  if (['png', 'jpg', 'webp'].includes(named)) return named
+  return TYPES[file.type] ?? null
+}
+async function readPicture(file) {
+  const ext = extOf(file)
+  if (!ext) throw new Error('Pick a PNG, JPG or WebP picture.')
+  if (file.size > MAX_BYTES) throw new Error('Pick a picture under 50 MB.')
+  let bmp
+  try {
+    bmp = await createImageBitmap(file)
+  } catch {
+    throw new Error("Couldn't open that picture.")
+  }
+  if (Math.min(bmp.width, bmp.height) < 64) { bmp.close(); throw new Error('Pick a picture at least 64 pixels on each side.') }
+  const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height))
+  if (k === 1) return { blob: file, ext, w: bmp.width, h: bmp.height, bmp, scaled: false }
+  const blob = await resized(bmp, Math.round(bmp.width * k), Math.round(bmp.height * k))
+  bmp.close()
+  const b2 = await createImageBitmap(blob)
+  return { blob, ext: 'png', w: b2.width, h: b2.height, bmp: b2, scaled: true }
+}
+async function resized(bmp, w, hgt) {
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = hgt
+  const ctx = c.getContext('2d')
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bmp, 0, 0, w, hgt)
+  return new Promise((ok) => c.toBlob(ok, 'image/png'))
+}
+async function sendable(p, f) {
+  if (f.scale === 1 && p.ext === 'png') return p.blob
+  const bmp = await createImageBitmap(p.blob, { colorSpaceConversion: 'none' })
+  const blob = await resized(bmp, f.ow, f.oh)
+  bmp.close()
+  return blob.size <= MAX_BYTES || f.scale < 1 ? blob : p.blob
+}
+async function setPicture(file) {
+  let p
+  try {
+    p = await readPicture(file)
+  } catch (err) {
+    say(err.message, true)
+    return false
+  }
+  picture?.bmp?.close()
+  picture = { ...p, name: file.name || `picture.${p.ext}` }
+  say(p.scaled ? `This picture is big, so it is scaled to ${p.w} × ${p.h}.` : '')
+  drawPicture()
+  return true
+}
+function drawPicture() {
+  $('drop').hidden = !!picture
+  $('editor').hidden = !picture
+  if (picture) {
+    const f = frameNow()
+    $('picMeta').textContent = `${picture.w} × ${picture.h} → ${f.w} × ${f.h}${f.scale < 1 ? ` (yours scaled to ${f.ow} × ${f.oh} to fit)` : ''}`
+    $('center').disabled = state.shape === 'sides' || (state.fx === 0.5 && state.fy === 0.5)
+    stage.fit()
+  }
+  drawPrice()
+}
+$('file').addEventListener('change', async () => {
+  const f = $('file').files?.[0]
+  if (f) await setPicture(f)
+  $('file').value = ''
+})
+for (const zone of [$('drop'), $('stage')]) {
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over') })
+  zone.addEventListener('dragleave', () => $('drop').classList.remove('over'))
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault()
+    $('drop').classList.remove('over')
+    const f = e.dataTransfer?.files?.[0]
+    if (f) setPicture(f)
+  })
+}
+
+function paintEmpty(ctx, W, H, k) {
+  ctx.fillStyle = '#26262b'
+  ctx.fillRect(0, 0, W, H)
+  ctx.strokeStyle = '#ffffff14'
+  ctx.lineWidth = 6 * k
+  ctx.beginPath()
+  for (let d = -H; d < W; d += 22 * k) { ctx.moveTo(d, H); ctx.lineTo(d + H, 0) }
+  ctx.stroke()
+}
+function paintFrame(ctx, img, f, W, H, k) {
+  paintEmpty(ctx, W, H, k)
+  const s = W / f.w
+  ctx.drawImage(img, f.x * s, f.y * s, f.ow * s, f.oh * s)
+  ctx.strokeStyle = '#d7fd52'
+  ctx.lineWidth = 2 * k
+  ctx.setLineDash([6 * k, 4 * k])
+  ctx.strokeRect(f.x * s + k, f.y * s + k, f.ow * s - 2 * k, f.oh * s - 2 * k)
+  ctx.setLineDash([])
+}
+
+const stage = (() => {
+  const canvas = $('pic')
+  const ctx = canvas.getContext('2d')
+  let drag = null
+  const ratio = () => canvas.width / (canvas.getBoundingClientRect().width || canvas.width)
+  function draw() {
+    if (!picture) return
+    const f = frameNow()
+    const W = canvas.width, H = canvas.height
+    ctx.clearRect(0, 0, W, H)
+    paintFrame(ctx, picture.bmp, f, W, H, ratio())
+    const same = sameShape(f)
+    const movable = state.shape !== 'sides' && !same
+    $('stage').classList.toggle('move', movable)
+    $('stageHint').hidden = !same && !movable
+    $('stageHint').textContent = same ? 'Your picture is already this shape. Pick another.' : 'Drag your picture to move it'
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!picture || state.shape === 'sides') return
+    const f = frameNow()
+    if (sameShape(f)) return
+    canvas.setPointerCapture(e.pointerId)
+    drag = { x: e.clientX, y: e.clientY, fx: state.fx, fy: state.fy, f, k: canvas.getBoundingClientRect().width / f.w }
+    $('stage').classList.add('dragging')
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    const { f } = drag
+    const snap = (v) => ([0, 0.5, 1].find((s) => Math.abs(v - s) < 0.04) ?? v)
+    if (f.w > f.ow) state.fx = snap(clamp(drag.fx + (e.clientX - drag.x) / drag.k / (f.w - f.ow), 0, 1))
+    if (f.h > f.oh) state.fy = snap(clamp(drag.fy + (e.clientY - drag.y) / drag.k / (f.h - f.oh), 0, 1))
+    draw()
+  })
+  const end = () => {
+    if (!drag) return
+    drag = null
+    $('stage').classList.remove('dragging')
+    drawPicture()
+  }
+  canvas.addEventListener('pointerup', end)
+  canvas.addEventListener('pointercancel', end)
+  return {
+    draw,
+    fit() {
+      const f = frameNow()
+      if (!f) return
+      const k = Math.min(1, 1024 / Math.max(f.w, f.h))
+      const W = Math.round(f.w * k), H = Math.round(f.h * k)
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H }
+      draw()
+    }
+  }
+})()
+
+const gpuOf = (q, count) => (q === 'best' ? 6 + 3.5 * count : 3 + 1.5 * count)
+let priceTurn = 0
+async function drawPrice() {
+  const turn = ++priceTurn
+  $('goPrice').title = ''
+  if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
+  const f = frameNow()
+  if (!f) { $('goPrice').textContent = ''; return }
+  const workflow = graph({ where: 'cloud', quality: quality.get(), file: '', frame: f, prompt: '', count: state.count, seed: 0 })
+  const est = await priceRun([{ workflow, gpu: gpuOf(quality.get(), state.count) }]).catch(() => null)
+  if (turn !== priceTurn) return
+  $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
+  $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
+}
+
+const db = new Promise((ok, no) => {
+  const r = indexedDB.open(APP, 1)
+  r.onupgradeneeded = () => r.result.createObjectStore('takes', { keyPath: 'id' })
+  r.onsuccess = () => ok(r.result)
+  r.onerror = () => no(r.error)
+})
+const tx = async (mode, fn) => {
+  const d = await db
+  return new Promise((ok, no) => {
+    const t = d.transaction('takes', mode)
+    const req = fn(t.objectStore('takes'))
+    t.oncomplete = () => ok(req?.result)
+    t.onerror = () => no(t.error)
+  })
+}
+const saveTake = (t) => tx('readwrite', (s) => s.put({ ...t }))
+const allTakes = () => tx('readonly', (s) => s.getAll())
+
+function stagesOf(t) {
+  const cloudRun = t.where === 'cloud'
+  return [
+    ...startStages(t),
+    t.needs?.length ? { id: 'models', label: 'Getting the models (one time)' } : null,
+    { id: 'send', label: 'Sending your picture' },
+    { id: 'queue', label: cloudRun ? 'Waiting for a Comfy Cloud machine' : 'Waiting for your computer' },
+    { id: 'load', label: 'Loading the model' },
+    { id: 'draw', label: 'Filling in the new area' },
+    { id: 'save', label: 'Putting your picture back on top' },
+    { id: 'fetch', label: 'Bringing it to this page' }
+  ].filter(Boolean)
+}
+const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
+const active = new Map()
+const wakes = new Map()
+function move(t, stage, at = Date.now()) {
+  if (order(t, stage) <= order(t, t.stage)) return
+  t.times ??= {}
+  for (const x of stagesOf(t).slice(order(t, t.stage) + 1, order(t, stage))) t.times[x.id] ??= at
+  t.times[stage] = at
+  t.stage = stage
+  t.note = ''
+  t.real = null
+  if (stage !== 'fetch' && stage !== 'models') t.bytes = null
+  saveTake(t)
+}
+function cloudTimes(t, s) {
+  t.times ??= {}
+  if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
+  if (s.startedAt && order(t, t.stage) >= order(t, 'load')) t.times.load = s.startedAt
+}
+function fail(t, error) {
+  Object.assign(t, { state: 'failed', error, failedAt: t.stage })
+  finish(t)
+}
+async function finish(t) {
+  active.delete(t.id)
+  wakes.get(t.id)?.()
+  await saveTake(t)
+  drawBusy()
+  drawHistory()
+}
+
+const cloudLive = cloud.live
+  ? openLive(async () => {
+      const auth = await webAuth()
+      return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
+    }, onLive)
+  : null
+function onLive(runId, e) {
+  const t = [...active.values()].find((x) => x.runId === runId)
+  if (!t || t.state !== 'waiting') return
+  if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
+  if (e.kind === 'start') move(t, 'load')
+  if (e.kind === 'node' && e.node) move(t, e.node === 'sample' ? 'draw' : ['decode', 'size', 'put', 'save'].includes(e.node) ? 'save' : 'load')
+  if (e.kind === 'progress' && e.node === 'sample' && e.max > 1) {
+    move(t, 'draw')
+    t.real = e.value / e.max
+    t.note = `step ${e.value} of ${e.max}`
+  }
+  if (e.kind === 'success') wakes.get(t.id)?.()
+  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.')
+  drawLive(t)
+}
+
+async function stopRun(t) {
+  if (!t.runId) return
+  try {
+    if (t.where === 'cloud') {
+      if (bridge) await bridge.cancelRun?.(t.runId)
+      else await web(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    } else {
+      await local('/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [t.runId] }) })
+      await local('/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: t.runId }) })
+    }
+  } catch {}
+}
+async function stopTake(t) {
+  if (t.state !== 'waiting') return
+  t.stopping = true
+  cancelStart(desk, t)
+  await stopRun(t)
+  if (t.state === 'waiting') fail(t, 'You stopped it.')
+}
+
+function drawBusy() {
+  const busy = active.size > 0
+  const panel = document.querySelector('.panel')
+  panel.classList.toggle('busy', busy)
+  for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
+  $('go').classList.toggle('working', busy)
+  $('go').firstChild.textContent = busy ? 'Extending ' : 'Extend '
+  $('goPrice').hidden = busy
+}
+
+const shapeText = (t) => (t.shape === 'sides' ? `${t.pad}% on every side` : t.shape)
+const summaryOf = (t) => [shapeText(t), t.prompt || 'carry on the scene', t.quality === 'best' ? 'Best' : 'Fast'].join(' · ')
+function checkInputs() {
+  if (!picture) return 'Pick a picture first.'
+  if (sameShape(frameNow())) return 'Your picture is already this shape. Pick another, or Every side.'
+  return null
+}
+
+$('go').addEventListener('click', async () => {
+  if (active.size) return showTab('history')
+  const bad = checkInputs()
+  if (bad) return say(bad, true)
+  let plan = null
+  if (state.where === 'local' && desk) {
+    try {
+      plan = await startPlan(desk)
+      if (!plan.boot && !localReady) await openDesk(plan.local)
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (state.where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Extend once it says Connected.', true) }
+  const needs = state.where !== 'local' || plan?.boot ? [] : missingModels()
+  if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(' and ')}.`, true)
+  if (state.where === 'cloud' && !(await cloud.signedIn())) { await cloud.signIn(); await drawAuth(); if (!(await cloud.signedIn())) return }
+  say('')
+  const runner = state.where === 'cloud' ? cloud : here
+  const frame = frameNow()
+  const input = await sendable(picture, frame)
+  const take = {
+    id: `take-${Date.now().toString(36)}`, created: Date.now(), where: state.where, quality: quality.get(),
+    ...layout(), prompt: $('prompt').value.trim(), frame,
+    count: state.count, seed: Math.floor(Math.random() * 2 ** 31),
+    model: RECIPE[state.where].name, input, inExt: input.type === 'image/png' ? 'png' : picture.ext, src: { w: picture.w, h: picture.h },
+    needs, boot: !!plan?.boot, setup: !!plan?.setup, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: state.where === 'local' ? localUrl() : null
+  }
+  take.stage = stagesOf(take)[0].id
+  take.times = { [take.stage]: Date.now() }
+  active.set(take.id, take)
+  await saveTake(take)
+  drawBusy()
+  showTab('history')
+  await drawHistory()
+  try {
+    if (take.boot) {
+      const started = await startDesk(desk, {
+        onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
+        onStart: () => { if (take.state === 'waiting') move(take, 'start') }
+      })
+      if (take.stopping) return
+      await openDesk(started)
+      if (take.stopping) return
+      take.needs = missingModels()
+      move(take, take.needs.length ? 'models' : 'send')
+    }
+    if (take.needs.length) {
+      if (typeof desk.localDownload !== 'function') throw new Error('Update Comfy Desktop so it can download the models for you.')
+      await getModels(take)
+      if (take.stopping) return
+      move(take, 'send')
+    }
+    const file = await runner.upload(take.input, `${APP}-${take.id}.${take.inExt}`)
+    if (take.stopping) return
+    const g = graph({ where: take.where, quality: take.quality, file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed })
+    move(take, 'queue')
+    const live = take.where === 'cloud' ? cloudLive : localLive
+    take.graph = g
+    track('run_started', { where: take.where, quality: take.quality })
+    take.runId = await runner.run(g, live?.clientId, queueTag('Extend the Picture', comfySeconds(stagesOf(take), expectOf(take))))
+    if (take.stopping) return stopRun(take)
+    await saveTake(take)
+    watch(take)
+  } catch (err) {
+    if (take.stopping) return
+    fail(take, err.message)
+    say(err.message, true)
+    if (!desk && (err.blocked || err.off)) showHelp(err)
+  }
+})
+
+const watching = new Set()
+const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
+async function watch(take) {
+  if (watching.has(take.id) || !take.runId) return
+  watching.add(take.id)
+  active.set(take.id, take)
+  drawBusy()
+  const runner = take.where === 'cloud' ? cloud : here
+  while (take.state === 'waiting') {
+    if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, 'picture')
+    await nap(take, 2500)
+    if (take.state !== 'waiting') break
+    try {
+      const s = await runner.status(take.runId)
+      if (s?.startedAt && order(take, take.stage) < order(take, 'load')) move(take, 'load', s.startedAt)
+      if (s) cloudTimes(take, s)
+      const r = await runner.poll(take.runId)
+      if (r.state === 'failed') { fail(take, r.error); break }
+      if (r.state === 'done') {
+        if (!r.files.length) { fail(take, 'The run finished with no picture.'); break }
+        move(take, 'fetch')
+        const pictures = []
+        const sizes = r.files.map(() => ({ done: 0, total: 0 }))
+        for (const [i, f] of r.files.entries()) {
+          pictures.push(await runner.fetch(f, (done, total) => {
+            sizes[i] = { done, total }
+            take.bytes = { done: sizes.reduce((n, x) => n + x.done, 0), total: sizes.reduce((n, x) => n + (x.total || x.done), 0) }
+            drawLive(take)
+          }))
+        }
+        Object.assign(take, { state: 'done', pictures, finished: Date.now() })
+        if (take.where === 'cloud') keepInAccount(take.runId)
+      }
+    } catch (err) {
+      if (/Sign in/.test(err.message) || err.blocked || err.off) { fail(take, err.message); break }
+    }
+  }
+  watching.delete(take.id)
+  if (take.state !== 'waiting' && active.has(take.id)) await finish(take)
+}
+
+async function keepInAccount(runId) {
+  if (bridge) return
+  try {
+    const res = await web(`/jobs/${runId}/assets?limit=10`)
+    for (const a of (await res.json()).assets ?? [])
+      await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: [`app:${APP}`] }) })
+  } catch {}
+}
+
+const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`
+function expectOf(t) {
+  const onCloud = t.where === 'cloud'
+  const q = t.quality === 'best' ? 'best' : 'fast'
+  const drawSecs = DRAW[t.where][q] * (onCloud ? 1 + 0.5 * (t.count - 1) : t.count)
+  return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1.5, queue: onCloud ? 6 : 2, load: onCloud ? 8 : LOAD_LOCAL, draw: drawSecs, save: onCloud ? 2 : 4, fetch: 2 * t.count }
+}
+function progressOf(t, now = Date.now()) {
+  const stages = stagesOf(t)
+  const since = (now - (t.times?.[t.stage] ?? now)) / 1000
+  const expect = expectOf(t)
+  expect.queue = queueExpect(t, expect.queue, now)
+  const rows = stages.map((x, i) => {
+    const cur = order(t, t.stage)
+    if (i < cur) {
+      const from = t.times?.[x.id], to = t.times?.[stages[i + 1].id]
+      return { ...x, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
+    }
+    if (i > cur) return { ...x, state: 'todo', frac: 0 }
+    if ((x.id === 'fetch' || x.id === 'models') && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, detail: [t.note, `${kb(t.bytes.done)} of ${kb(t.bytes.total)}`].filter(Boolean).join(' · ') }
+    if ((x.id === 'draw' || x.id === 'setup') && t.real != null) return { ...x, state: 'on', frac: t.real, detail: t.note }
+    const q = x.id === 'queue' && queueRow(t, expect.queue, now)
+    if (q) return { ...x, ...q }
+    const e = expect[x.id]
+    const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 30))
+    const detail = [t.note, since < e ? `usually ${mmss(e)}` : `${mmss(since)} so far`].filter(Boolean).join(' · ')
+    return { ...x, state: 'on', frac, estimate: true, detail }
+  })
+  const weights = stages.map((x) => expect[x.id])
+  const all = weights.reduce((a, b) => a + b, 0)
+  return {
+    rows,
+    frac: rows.reduce((n, r, i) => n + r.frac * weights[i], 0) / all,
+    left: rows.reduce((n, r, i) => n + (1 - r.frac) * weights[i], 0),
+    elapsed: (now - t.created) / 1000
+  }
+}
+const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
+const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
+  h('span', { class: 'dot' }), h('span', {}, x.label), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
+const liveCards = new Map()
+function liveCard(t) {
+  let card = liveCards.get(t.id)
+  if (card) return card
+  card = h('figure', { class: 'card live' },
+    h('div', { class: 'live-head' }, h('b', {}, t.where === 'cloud' ? 'Extending on Comfy Cloud' : 'Extending on your computer'), h('span', { class: 'live-left' }), h('button', { class: 'live-stop', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
+    h('p', { class: 'live-prompt' }, summaryOf(t)),
+    h('div', { class: 'live-total' }, h('i')),
+    h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, `${t.count} ${t.count > 1 ? 'pictures' : 'picture'}`), h('span', {}, t.model), h('span', { class: 'live-elapsed' })),
+    stageList(t))
+  liveCards.set(t.id, card)
+  drawLive(t)
+  return card
+}
+function drawLive(t) {
+  const card = liveCards.get(t.id)
+  if (!card || t.state !== 'waiting') return
+  const list = card.querySelector('.stages')
+  if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
+  const p = progressOf(t)
+  drawQueueLine(card, t)
+  card.querySelector('.live-total i').style.width = `${(p.frac * 100).toFixed(1)}%`
+  card.querySelector('.live-pct').textContent = `${Math.floor(p.frac * 100)}%`
+  card.querySelector('.live-left').textContent = p.left > 3 ? `about ${mmss(p.left)} left` : 'almost done'
+  card.querySelector('.live-elapsed').textContent = `${mmss(p.elapsed)} so far`
+  for (const r of p.rows) {
+    const li = card.querySelector(`[data-stage="${r.id}"]`)
+    li.className = [r.state, r.estimate ? 'est' : ''].join(' ')
+    li.querySelector('.bar i').style.width = `${(r.frac * 100).toFixed(1)}%`
+    li.querySelector('.dt').textContent = r.state === 'done' ? (r.took == null ? '✓' : `✓ ${mmss(r.took)}`) : r.state === 'on' ? r.detail ?? '' : ''
+  }
+}
+setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
+
+async function beforeOf(source, f) {
+  const bmp = await createImageBitmap(source)
+  const k = Math.min(1, 1280 / Math.max(f.w, f.h))
+  const c = document.createElement('canvas')
+  c.width = Math.round(f.w * k)
+  c.height = Math.round(f.h * k)
+  const ctx = c.getContext('2d')
+  paintEmpty(ctx, c.width, c.height, c.width / 600)
+  ctx.drawImage(bmp, f.x * k, f.y * k, f.ow * k, f.oh * k)
+  bmp.close()
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9))
+}
+function compare(before, after, alt, f) {
+  const old = h('img', { class: 'cmp-before', alt: 'Before', draggable: 'false' })
+  before.then((src) => { old.src = src }, () => old.remove())
+  const pct = (a, b) => `${((a / b) * 100).toFixed(3)}%`
+  const box = h('div', { class: 'cmp' },
+    h('img', { src: after, alt, draggable: 'false' }),
+    old,
+    h('div', { class: 'outline', style: `left:${pct(f.x, f.w)};top:${pct(f.y, f.h)};width:${pct(f.ow, f.w)};height:${pct(f.oh, f.h)}` }),
+    h('div', { class: 'cmp-line' }, h('i')))
+  const set = (v) => box.style.setProperty('--at', `${(Math.min(1, Math.max(0, v)) * 100).toFixed(2)}%`)
+  const follow = (e) => { const r = box.getBoundingClientRect(); set((e.clientX - r.left) / r.width) }
+  box.addEventListener('pointermove', follow)
+  box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); follow(e) })
+  return box
+}
+function shotOf(before, after, alt, f, where) {
+  const cmp = compare(before, after, alt, f)
+  return { cmp, shot: h('div', { class: 'shot' }, cmp, h('span', { class: 'tag' }, 'Before'), h('span', { class: 'tag r' }, 'After'), where ? h('span', { class: 'tag b' }, where) : null) }
+}
+function outlineButton(cmp) {
+  const b = h('button', { class: 'lined on', title: 'Show where your picture sits' }, 'Outline')
+  b.addEventListener('click', () => { cmp.classList.toggle('plain'); b.classList.toggle('on', !cmp.classList.contains('plain')) })
+  return b
+}
+
+const urls = new Map()
+const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
+const befores = new Map()
+const beforeUrl = (t) => {
+  if (!befores.has(t.id)) befores.set(t.id, beforeOf(t.input, t.frame).then((b) => URL.createObjectURL(b)))
+  return befores.get(t.id)
+}
+const ago = (t) => {
+  const s = Math.round((Date.now() - t) / 1000)
+  return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString()
+}
+async function drawHistory() {
+  const takes = (await allTakes()).sort((a, b) => b.created - a.created)
+  if (!takes.length) {
+    $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {}, h('h1', {}, 'More room', h('br'), 'around it'), h('p', {}, 'Pick a picture and a new shape. The rest gets filled in, and your picture stays as it was. On Comfy Cloud with credits, or free on your own computer with your ComfyUI.'))))
+    return
+  }
+  const cards = []
+  for (const stored of takes) {
+    const t = active.get(stored.id) ?? stored
+    if (t.state === 'waiting') {
+      if (t.runId && (t.where === 'cloud' || localReady)) watch(t)
+      else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
+    }
+    if (t.state === 'waiting') { cards.push(liveCard(t)); continue }
+    const where = whereText(t)
+    const meta = [h('span', {}, ago(t.created)), h('span', {}, t.model ?? '')]
+    if (t.state === 'failed' || !t.pictures?.length) {
+      const stage = stagesOf(t).find((x) => x.id === t.failedAt)
+      cards.push(h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.')), where ? h('span', { class: 'tag' }, where) : null),
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input ? h('button', { class: 'first', onclick: () => again(t, false) }, 'Set it up again') : null))))
+      continue
+    }
+    for (const [i, result] of t.pictures.entries()) {
+      const after = urlOf(`${t.id}-${i}`, result)
+      const { cmp, shot } = shotOf(beforeUrl(t), after, summaryOf(t), t.frame, where)
+      cards.push(h('figure', { class: 'card' }, shot,
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta,
+          outlineButton(cmp),
+          h('a', { class: 'first keep', href: after, download: `extended-${t.id}-${i + 1}.png` }, 'Download'),
+          h('button', { onclick: () => again(t, true) }, 'Try again'),
+          h('button', { title: 'Make this result your picture, to extend it again', onclick: () => useResult(t, i) }, 'Extend this'),
+          openButton(t)))))
+    }
+  }
+  $('history').replaceChildren(h('div', { class: 'grid' }, ...cards))
+}
+
+const openButton = (t) => t.graph ? h('button', { onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+
+async function useResult(t, i) {
+  const blob = t.pictures[i]
+  if (!(await setPicture(new File([blob], `extended-${t.id}-${i + 1}.png`, { type: blob.type || 'image/png' })))) return
+  state.fx = state.fy = 0.5
+  drawPicture()
+  say('This result is your picture now. Pick the next shape.')
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+}
+function restore(t) {
+  $('prompt').value = t.prompt ?? ''
+  state.fx = t.fx ?? 0.5
+  state.fy = t.fy ?? 0.5
+  if (t.pad) setPad(t.pad)
+  if (t.quality) setQuality(t.quality)
+  setCount(t.count ?? 1)
+  setShape(t.shape ?? '16:9')
+}
+async function again(t, run) {
+  if (picture?.blob !== t.input) {
+    const ok = await setPicture(new File([t.input], `picture.${t.inExt ?? 'png'}`, { type: t.input.type || 'image/png' }))
+    if (!ok) return
+  }
+  restore(t)
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+  if (run) $('go').click()
+  else say('Your picture and settings are back. Change anything, then Extend.')
+}
+
+let examples = []
+async function readExamples() {
+  try {
+    const apps = await (await fetch('/apps/apps.json')).json()
+    examples = apps.find((a) => a.id === APP)?.examples ?? []
+  } catch {}
+}
+async function exampleBefore(r) {
+  const blob = await (await fetch(r.before)).blob()
+  const bmp = await createImageBitmap(blob)
+  const f = frameOf(bmp.width, bmp.height, { shape: r.shape, pad: r.pad ?? 25, fx: r.fx ?? 0.5, fy: r.fy ?? 0.5 })
+  bmp.close()
+  return { f, url: URL.createObjectURL(await beforeOf(blob, f)) }
+}
+function exampleCard(ex) {
+  const r = ex.remix ?? {}
+  const shot = h('div', { class: 'shot' }, h('img', { src: ex.src, alt: ex.title, loading: 'lazy', style: 'display:block;width:100%' }))
+  const tools = h('div', {}, h('span', {}, ex.made ?? ''), h('button', { class: 'first', onclick: () => recreate(ex) }, 'Recreate'))
+  if (r.before)
+    exampleBefore(r).then(({ f, url }) => {
+      const made = shotOf(Promise.resolve(url), ex.src, ex.title, f, null)
+      shot.replaceWith(made.shot)
+      tools.insertBefore(outlineButton(made.cmp), tools.lastChild)
+    }, () => {})
+  return h('figure', { class: 'card' }, shot, h('figcaption', { class: 'cap' }, h('p', {}, ex.title), tools))
+}
+function drawExamples() {
+  if (!examples.length) { $('examples').replaceChildren(h('p', { style: 'color:#71717a' }, 'No examples yet.')); return }
+  $('examples').replaceChildren(h('div', { class: 'grid' }, ...examples.map(exampleCard)))
+}
+async function recreate(ex) {
+  const r = ex.remix ?? {}
+  if (!r.before) return
+  try {
+    const blob = await (await fetch(r.before)).blob()
+    const ok = await setPicture(new File([blob], r.before.split('/').pop(), { type: blob.type }))
+    if (!ok) return
+  } catch {
+    return say("Couldn't load that example.", true)
+  }
+  restore({ shape: r.shape, pad: r.pad, fx: r.fx, fy: r.fy, prompt: r.prompt, count: 1 })
+  say(`Recreating "${ex.title}". Pick where to run it, then Extend.`)
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('button')?.dataset.tab
+  if (tab) showTab(tab)
+})
+function showTab(tab) {
+  for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
+  $('history').hidden = tab !== 'history'
+  $('examples').hidden = tab !== 'examples'
+  $('how').hidden = tab !== 'how'
+}
+
+async function drawAuth() {
+  const on = await cloud.signedIn()
+  $('who').textContent = on ? (bridge ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
+}
+addEventListener('resize', () => stage.draw())
+
+if (localStorage.getItem(WHERE_KEY) === 'local') document.querySelector('#where [data-where="local"]').click()
+markLocalOff(desk)
+drawHints()
+drawPicture()
+drawAuth()
+await drawHistory()
+await readExamples()
+drawExamples()
+const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
+if (asked) recreate(asked)
+else if (!(await allTakes()).length) showTab('examples')
+</script>
+</body>
+</html>

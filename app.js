@@ -15,6 +15,7 @@ import {
 } from './lib/estimate.js'
 import { evaluatePrice } from './lib/hub-session.js'
 import { t } from './lib/copy.js'
+import { track } from './lib/track.js'
 
 const FORMAT = 1
 const GIVE_UP_MS = 24 * 60 * 60 * 1000
@@ -577,6 +578,7 @@ async function renderApp(app, exampleId) {
     shut(t('historyUnreadable'))
     return () => {}
   }
+  track('app_opened', { app: app.id })
   const multi = app.steps.length > 1
   const drafts = {}
   const views = {}
@@ -1744,6 +1746,7 @@ async function renderApp(app, exampleId) {
       } catch {
         throw new Error(t('notSavedNoRun'))
       }
+      track('run_started', { app: app.id, where: 'cloud' })
       await drive(step, p)
       for (const input of step.inputs ?? []) picked[input.id]?.clear?.()
     } catch (err) {
@@ -1892,7 +1895,7 @@ async function renderApp(app, exampleId) {
             }
             let sent
             try {
-              sent = await runner.run(workflow, mine)
+              sent = await runner.run(workflow, mine, { app: app.id })
             } catch (err) {
               if (err.moved) {
                 delete p.asking[i]

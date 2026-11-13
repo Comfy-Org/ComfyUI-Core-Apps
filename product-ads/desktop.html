@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Product Ads · Comfy</title>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/lib/outputs.js"></script>
+<script type="module" src="/apps/lib/examples.js"></script>
+<style>
+  .note { margin: -4px 2px 0; color: var(--muted-foreground); font-size: 12px; }
+  .block label.head { display: block; color: var(--muted-foreground); font-size: 12px; margin: 0 2px 6px; }
+  .ref.add:hover { border-color: var(--ring); }
+  .prompt { background: var(--secondary); border-radius: 14px; padding: 10px 12px; }
+  .prompt label { display: block; color: var(--muted-foreground); font-size: 12px; margin-bottom: 4px; }
+  .prompt input { width: 100%; border: 0; outline: 0; background: none; line-height: 1.5; }
+  .prompt input::placeholder, .prompt textarea::placeholder { color: var(--subtle-foreground); }
+  .opt b { font-weight: 600; }
+  .hear { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: var(--muted-foreground); font-size: 11px; }
+  .card { overflow: hidden; }
+  .shot { position: relative; aspect-ratio: 9 / 16; }
+  .shot > video { width: 100%; object-fit: cover; display: block; }
+  .fail p { margin: 0; }
+  .live-pic { position: relative; background: var(--window); min-height: 260px; }
+  .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+  .live-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .plan { list-style: none; margin: 8px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .plan h4 { margin: 0; font-size: 13px; color: var(--foreground); }
+  .plan li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; }
+  .plan .thumb { position: relative; width: 54px; aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; background: var(--secondary); }
+  .plan .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .plan .thumb.making { background: linear-gradient(110deg, var(--surface) 30%, var(--accent) 50%, var(--surface) 70%) 0 0 / 200% 100%; animation: shine 1.6s linear infinite; }
+  .plan p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
+  .plan small { display: block; color: var(--subtle-foreground); font-size: 11px; }
+  .cap > div { display: flex; align-items: center; gap: 8px; color: var(--subtle-foreground); font-size: 12px; }
+  .cap details { margin: 0 0 8px; color: var(--muted-foreground); font-size: 12px; }
+  .cap summary { cursor: pointer; color: var(--muted-foreground); }
+  .cap ol { margin: 6px 0 0; padding-left: 18px; }
+  .how ol { padding-left: 20px; }
+  .cost { margin: -4px 0 0; color: var(--muted-foreground); font-size: 12px; }
+  .cost b { color: var(--foreground); font-weight: 600; }
+  .cost ul { margin: 4px 0 0; padding: 0; list-style: none; }
+  .cost li { display: flex; justify-content: space-between; gap: 10px; }
+  .montage { columns: 3 220px; column-gap: 12px; }
+  .montage .ex { break-inside: avoid; }
+  .ex .recreate { opacity: 0; transition: opacity .15s; }
+  .ex:hover .recreate, .recreate:focus-visible { opacity: 1; }
+  @media (hover: none) { .ex .recreate { opacity: 1; } }
+  .ex .made { color: var(--subtle-foreground); font-size: 12px; }
+  .recreate { position: absolute; right: 8px; bottom: 8px; height: 32px; padding: 0 12px; border-radius: 9px; background: var(--foreground); color: var(--window); font-weight: 700; font-size: 12px; }
+  .acct { margin-top: 22px; }
+  .acct h3 { margin: 0 0 10px; font-size: 14px; color: var(--muted-foreground); font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="/apps/"><i></i>Comfy</a>
+  <nav class="nav">
+    <a href="/apps/">Apps</a>
+    <a class="on" href="./desktop.html">Product Ads<span class="badge">Proof</span></a>
+  </nav>
+  <div class="spacer"></div>
+  <span class="who" id="who"></span>
+</header>
+
+<div class="wrap">
+  <aside class="panel">
+    <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a>
+      <div><b>Product Ads</b><span>A video ad from a product photo.</span></div>
+    </div>
+
+    <div class="block">
+      <label class="head">Photos of your product, 1 to 3</label>
+      <div class="refs" id="photos"></div>
+      <div class="samples" style="margin-top:8px">Samples:
+        <button class="chip" data-sample="serum">Serum</button>
+        <button class="chip" data-sample="candle">Candle</button>
+        <button class="chip" data-sample="bottle">Bottle</button>
+        <button class="chip" data-sample="dripper">Dripper</button>
+      </div>
+    </div>
+
+    <div class="prompt">
+      <label for="name">Product name</label>
+      <input id="name" maxlength="60" placeholder="Dewberry Glow Serum">
+    </div>
+    <div class="prompt">
+      <label for="about">What it is, in one line</label>
+      <textarea id="about" maxlength="200" placeholder="A light face serum that makes dry skin look dewy."></textarea>
+    </div>
+
+    <div class="seg" id="style">
+      <button class="on" data-style="talk">Talking</button>
+      <button data-style="studio">Studio</button>
+      <button data-style="lifestyle">Lifestyle</button>
+    </div>
+    <p class="note" id="styleNote"></p>
+
+    <div class="opts">
+      <label class="opt"><span>Length</span><select id="length"><option value="10">10 s</option><option value="12">12 s</option><option value="15">15 s</option></select></label>
+      <label class="opt"><span>Voice</span><select id="voice"></select><button class="hear" id="hear" title="Hear this voice">▶</button></label>
+      <div class="opt"><span>Shots</span><b id="shots"></b></div>
+    </div>
+    <div class="cost" id="cost"></div>
+
+    <button class="go" id="go">Generate <small id="goPrice"></small></button>
+    <p class="status" id="status"></p>
+  </aside>
+
+  <main class="main">
+    <div class="tabs">
+      <button class="on" data-tab="history">My generations</button>
+      <button data-tab="examples">Examples</button>
+      <button data-tab="how">How it works</button>
+    </div>
+    <section id="history"></section>
+    <section id="examples" hidden></section>
+    <section id="how" class="how" hidden>
+      <h2>What happens when you press Generate</h2>
+      <ol>
+        <li>Your photos upload to your Comfy Cloud account.</li>
+        <li>Claude looks at them and writes the ad: a line for the voice in each shot, and what each shot shows.</li>
+        <li>Nano Banana 2.1 makes the first shot with your product in it, and ElevenLabs reads the lines. The other shots follow, matched to the first.</li>
+        <li>Each shot comes to life. Talking: Kling makes the person say their line. Studio and Lifestyle: Seedance 1.5 Pro moves the shot, and each shot lasts as long as its line.</li>
+        <li>Comfy Cloud joins the shots and the voice into one vertical video.</li>
+        <li>My generations shows each step as it happens: the script and the shots as they are made, real bars for the uploads and the download, Comfy Cloud's own status while a machine is found, and an estimate for the steps that do not report how far along they are.</li>
+        <li>The ad lands here, newest first, with Download. It is also kept in your Comfy account, so another computer shows it under My generations too.</li>
+      </ol>
+      <p>It takes about 2 minutes for Studio and Lifestyle, about 4 for Talking. Generate shows the price before you press it: Comfy Cloud's price for each model at the length you picked, plus a few seconds of Comfy Cloud GPU time.</p>
+      <p>It works from photos only; it cannot read a product page link.</p>
+    </section>
+  </main>
+</div>
+
+<script type="module">
+import { copyReady, goSignIn, inHubPage, webAuth } from '/apps/lib/hub-session.js'
+import { openLive } from '/apps/lib/live.js'
+import { priceRun, priceNode, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
+import { deskRun, track } from '/apps/lib/track.js'
+import { whereLabel } from '/apps/lib/where.js'
+await copyReady()
+const $ = (id) => document.getElementById(id)
+const h = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
+  n.append(...kids.filter((k) => k != null))
+  return n
+}
+
+const bridge = window.comfyDesktopApps
+if (bridge) {
+  document.body.classList.add('in-desktop')
+  document.querySelector('.top .mark').lastChild.textContent = '← All apps'
+}
+else if (inHubPage()) document.body.classList.add('in-hub')
+const signedInHere = async () => (await webAuth()).kind !== 'none'
+
+async function web(path, init = {}) {
+  const auth = await webAuth()
+  if (auth.kind === 'none') throw new Error('Sign in first.')
+  const res = await fetch(`${auth.cloud}/api${path}`, { ...init, credentials: 'omit', headers: { ...(init.headers ?? {}), ...auth.headers } })
+  if (res.status === 401 || res.status === 403) throw new Error('Comfy Cloud did not take your sign-in. Sign in again.')
+  if (res.status === 402) throw new Error('Your Comfy account is out of credits.')
+  if (res.status === 413) throw new Error('That file is too big (20 MB at most).')
+  if (!res.ok && res.status !== 404) throw new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  return res
+}
+
+function filesOf(outputs) {
+  const files = []
+  for (const [node, out] of Object.entries(outputs ?? {}))
+    for (const list of Object.values(out ?? {}))
+      if (Array.isArray(list)) for (const f of list) if (f?.filename && f.type !== 'input') files.push({ ...f, node })
+  return files
+}
+function textsOf(outputs) {
+  const text = {}
+  for (const [node, out] of Object.entries(outputs ?? {})) if (Array.isArray(out?.text)) text[node] = out.text.filter((x) => typeof x === 'string')
+  return text
+}
+const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t ?? '').trim()
+
+const cloud = bridge
+  ? {
+      signedIn: async () => !!(await bridge.getAuthState()).signedIn,
+      signIn: () => bridge.signIn(),
+      upload: async (blob, name) => (await bridge.uploadFile(new Uint8Array(await blob.arrayBuffer()), name)).name,
+      live: false,
+      run: async (graph) => (await deskRun(bridge, graph)).runId,
+      poll: async (id) => {
+        const r = await bridge.getRun(id)
+        return { state: r.state, error: r.error, files: r.outputs ?? [], text: r.text ?? {} }
+      },
+      fetch: async (f) => {
+        const got = await bridge.getOutput({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        return new Blob([got.bytes], { type: got.type })
+      }
+    }
+  : {
+      signedIn: signedInHere,
+      async signIn() {
+        const auth = await webAuth()
+        if (auth.kind === 'none' && auth.canSignIn) goSignIn()
+      },
+      live: true,
+      async upload(blob, name, onProgress) {
+        const auth = await webAuth()
+        if (auth.kind === 'none') throw new Error('Sign in first.')
+        const form = new FormData()
+        form.append('image', blob, name.replace(/[^A-Za-z0-9._-]/g, '_'))
+        form.append('overwrite', 'true')
+        return await new Promise((ok, no) => {
+          const x = new XMLHttpRequest()
+          x.open('POST', `${auth.cloud}/api/upload/image`)
+          for (const [k, v] of Object.entries(auth.headers)) x.setRequestHeader(k, v)
+          x.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded, e.total)
+          x.onload = () => {
+            if (x.status === 401 || x.status === 403) return no(new Error('Comfy Cloud did not take your sign-in. Sign in again.'))
+            if (x.status === 413) return no(new Error('That photo is too big for Comfy Cloud.'))
+            if (x.status >= 300) return no(new Error(`Comfy Cloud answered ${x.status} to the upload.`))
+            try { ok(JSON.parse(x.responseText).name) } catch { no(new Error('Comfy Cloud gave no name for the upload.')) }
+          }
+          x.onerror = () => no(new Error('The upload stopped. Check your connection and try again.'))
+          x.send(form)
+        })
+      },
+      async status(id) {
+        const res = await web(`/jobs/${id}`)
+        if (!res.ok) return null
+        const j = await res.json()
+        return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
+      },
+      async run(graph, clientId) {
+        const res = await web('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: graph, client_id: clientId, extra_data: (await webAuth()).extra }) })
+        const body = await res.json()
+        const bad = Object.entries(body.node_errors ?? {})[0]
+        if (bad) throw new Error(`Comfy Cloud would not run ${bad[1]?.class_type}: ${bad[1]?.errors?.[0]?.details || bad[1]?.errors?.[0]?.message}`)
+        if (!body.prompt_id) throw new Error('Comfy Cloud did not start the run.')
+        return body.prompt_id
+      },
+      async poll(id) {
+        const res = await web(`/history_v2/${id}`)
+        if (res.status === 404) {
+          const j = await web(`/jobs/${id}`)
+          if (!j.ok) return { state: 'waiting' }
+          const rec = await j.json()
+          if (rec.status === 'failed' || rec.status === 'cancelled') return { state: 'failed', error: readable(rec.execution_error?.exception_message) || `The run ${rec.status}.` }
+          return { state: 'waiting' }
+        }
+        const entry = (await res.json())[id]
+        const st = entry?.status ?? {}
+        if (st.status_str === 'error') return { state: 'failed', error: readable(st.messages?.find((m) => m[0] === 'execution_error')?.[1]?.exception_message) || 'The run failed on Comfy Cloud.' }
+        if (!st.completed) return { state: 'waiting' }
+        return { state: 'done', files: filesOf(entry.outputs), text: textsOf(entry.outputs) }
+      },
+      async fetch(f, onProgress) {
+        const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        const res = await web(`/view?${q}`)
+        const total = Number(res.headers.get('content-length')) || 0
+        const type = res.headers.get('content-type') ?? 'application/octet-stream'
+        if (!res.body || !onProgress) return await res.blob()
+        const reader = res.body.getReader()
+        const parts = []
+        let got = 0
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          parts.push(value)
+          got += value.length
+          onProgress(got, total)
+        }
+        return new Blob(parts, { type })
+      }
+    }
+
+const db = new Promise((ok, no) => {
+  const r = indexedDB.open('product-ads', 1)
+  r.onupgradeneeded = () => r.result.createObjectStore('ads', { keyPath: 'id' })
+  r.onsuccess = () => ok(r.result)
+  r.onerror = () => no(r.error)
+})
+const tx = async (mode, fn) => {
+  const store = (await db).transaction('ads', mode).objectStore('ads')
+  return new Promise((ok, no) => { const r = fn(store); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
+}
+const saveAd = (a) => tx('readwrite', (s) => s.put(a))
+const allAds = () => tx('readonly', (s) => s.getAll())
+
+const SAMPLES = {
+  serum: { photo: '/apps/product-ads/serum.jpg', name: 'Dewberry Glow Serum', about: 'A light face serum that makes dry skin look dewy in the morning.' },
+  candle: { photo: '/apps/product-ads/candle.jpg', name: 'Hearth & Pine Candle', about: 'A soy candle in a ribbed amber jar that smells like a pine forest after rain.' },
+  bottle: { photo: '/apps/product-ads/bottle.jpg', name: 'Tidewell Glass Bottle', about: 'A sea-glass water bottle with a cork top that keeps water cold and tasting clean.' },
+  dripper: { photo: '/apps/product-ads/dripper.jpg', name: 'Loam Pour-Over Set', about: 'A stoneware coffee dripper and mug for a slow, clean morning cup.' }
+}
+const STYLES = {
+  talk: {
+    label: 'Talking',
+    note: 'A made-up person holds it and talks to the camera.',
+    brief: 'Style: one person talks to the camera about the product, like a real customer filming themself on a phone. In every shot the person holds or uses the product, looks into the camera and says the line. Change the framing or the spot between shots.'
+  },
+  studio: {
+    label: 'Studio',
+    note: 'The product alone, turning under studio light.',
+    brief: 'Style: a clean studio ad. The product alone on a seamless backdrop in colors that suit it, soft studio light, a slow turn, close-ups of its details. No people and no hands.'
+  },
+  lifestyle: {
+    label: 'Lifestyle',
+    note: 'The product in use, in a real place.',
+    brief: 'Style: a lifestyle ad. The product in use in a real place that suits it, natural light. Hands or a person can be in the scene, but the product is the hero of every shot.'
+  }
+}
+const VOICES = [
+  { id: 'Sarah (female, american)', label: 'Sarah', sample: '/apps/faceless/voice-sarah.mp3' },
+  { id: 'Matilda (female, american)', label: 'Matilda', sample: '/apps/faceless/voice-matilda.mp3' },
+  { id: 'Alice (female, british)', label: 'Alice', sample: '/apps/faceless/voice-alice.mp3' },
+  { id: 'Brian (male, american)', label: 'Brian', sample: '/apps/faceless/voice-brian.mp3' },
+  { id: 'George (male, british)', label: 'George', sample: '/apps/faceless/voice-george.mp3' },
+  { id: 'Charlie (male, australian)', label: 'Charlie', sample: '/apps/faceless/voice-charlie.mp3' }
+]
+const voiceWho = (id) => id.match(/\(([^)]+)\)/)?.[1] ?? ''
+const shotsFor = (length, style) => length <= 10 ? 2 : length >= 15 && style === 'talk' ? 4 : 3
+const wordsFor = (length) => Math.round(length * 2.2)
+const seed = () => Math.floor(Math.random() * 2 ** 31)
+
+const SYSTEM = `You write short vertical video ads (9:16) for one product, for TikTok, Reels and Shorts. The attached pictures show the exact product.
+Answer with JSON only, no other words:
+{"title": "...", "product": "...", "person": "...", "shots": [{"line": "...", "picture": "...", "motion": "..."}]}
+- "title": a short name for this ad, under 50 characters.
+- "product": what the product looks like in the pictures, in one sentence: shape, material, colors and any words printed on it, so a picture maker can draw it the same every time.
+- "person": one sentence describing one made-up adult (age, look, hair, clothes) when the style has a person, so they look the same in every shot; "" when it has none. Never a real or famous person.
+- "shots": exactly the number of shots asked for, in order.
+- "line": what the voice says during that shot, in plain spoken words, with no stage directions, emoji or hashtags. Keep to the word limit. The first line hooks in two seconds; the last line says the product name and one reason to get it.
+- "picture": the first frame of the shot as a still photo: the product (always in the shot, clearly visible, the same as in the pictures), the place, the light and the framing, vertical 9:16. No captions, and no text or logos other than what is printed on the product.
+- "motion": one short sentence on what moves in the shot and how the camera moves.`
+
+function scriptGraph({ photoNames, name, about, style, length, voice }) {
+  const shots = shotsFor(length, style)
+  const words = wordsFor(length)
+  const prompt = [
+    `Product: ${name}`,
+    `About it: ${about}`,
+    STYLES[style].brief,
+    `The voice is ${voiceWho(voice)}.`,
+    `Length: about ${length} seconds in ${shots} shots. Each line is at most ${Math.round(words / shots)} words; all lines together at most ${words} words.`
+  ].join('\n')
+  const g = {
+    claude: { class_type: 'ClaudeNode', inputs: { prompt, model: 'Sonnet 5.5', 'model.max_tokens': 2048, 'model.reasoning_effort': 'off', seed: seed(), system_prompt: SYSTEM } },
+    answer: { class_type: 'PreviewAny', inputs: { source: ['claude', 0] } }
+  }
+  photoNames.forEach((n, i) => {
+    g[`p${i + 1}`] = { class_type: 'LoadImage', inputs: { image: n } }
+    g.claude.inputs[`images.image_${i + 1}`] = [`p${i + 1}`, 0]
+  })
+  return g
+}
+
+function readPlan(text, shots) {
+  let plan
+  try { plan = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? '') } catch { plan = null }
+  const list = Array.isArray(plan?.shots) ? plan.shots.filter((s) => s?.line && s?.picture).slice(0, shots) : []
+  if (!list.length) throw new Error('Claude did not write a usable script. Try again.')
+  return { title: String(plan.title ?? ''), product: String(plan.product ?? ''), person: String(plan.person ?? ''), shots: list.map((s) => ({ line: String(s.line), picture: String(s.picture), motion: String(s.motion ?? '') })) }
+}
+
+function stillPrompt(plan, k) {
+  const s = plan.shots[k]
+  return [
+    `Make this photo: ${s.picture}`,
+    `The product is exactly the one in the product photos: ${plan.product} Keep its shape, colors, label and printed words exactly as in the photos.`,
+    plan.person ? `The person: ${plan.person}` : '',
+    k ? `The last picture is the first shot of the same ad: keep the same look and light${plan.person ? ', and the same person' : ''}.` : '',
+    'Photoreal, vertical 9:16. No added text, captions or logos.'
+  ].filter(Boolean).join('\n')
+}
+function still(plan, k, refs) {
+  const node = { class_type: 'GeminiNanoBanana2V2', inputs: { prompt: stillPrompt(plan, k), model: 'Gemini Nano Banana 2.1', 'model.aspect_ratio': '9:16', 'model.resolution': '1K', 'model.thinking_level': 'MINIMAL', seed: seed(), response_modalities: 'IMAGE' } }
+  refs.forEach((r, i) => { node.inputs[`model.images.image_${i + 1}`] = [r, 0] })
+  return node
+}
+function loadPhotos(g, photoNames) {
+  photoNames.forEach((n, i) => { g[`p${i + 1}`] = { class_type: 'LoadImage', inputs: { image: n } } })
+  return photoNames.map((_, i) => `p${i + 1}`)
+}
+
+function firstGraph({ photoNames, plan, voice }) {
+  const g = {}
+  const refs = loadPhotos(g, photoNames)
+  g.s1 = still(plan, 0, refs)
+  g.s1_save = { class_type: 'SaveImage', inputs: { images: ['s1', 0], filename_prefix: 'apps/product-ads/shot' } }
+  g.pick = { class_type: 'ElevenLabsVoiceSelector', inputs: { voice } }
+  plan.shots.forEach((s, i) => {
+    g[`l${i + 1}`] = { class_type: 'ElevenLabsTextToSpeech', inputs: { voice: ['pick', 0], text: s.line, stability: 0.5, apply_text_normalization: 'auto', model: 'eleven_v4', 'model.similarity_boost': 0.75, language_code: '', seed: 1, output_format: 'mp3_44100_192' } }
+    g[`l${i + 1}_save`] = { class_type: 'SaveAudioMP3', inputs: { audio: [`l${i + 1}`, 0], filename_prefix: 'apps/product-ads/line', quality: '128k' } }
+  })
+  return g
+}
+
+function restGraph({ photoNames, plan, firstName }) {
+  const g = {}
+  const refs = loadPhotos(g, photoNames)
+  g.first = { class_type: 'LoadImage', inputs: { image: firstName } }
+  for (let k = 1; k < plan.shots.length; k++) {
+    g[`s${k + 1}`] = still(plan, k, [...refs, 'first'])
+    g[`s${k + 1}_save`] = { class_type: 'SaveImage', inputs: { images: [`s${k + 1}`, 0], filename_prefix: 'apps/product-ads/shot' } }
+  }
+  return g
+}
+
+const KEEP = ' Keep the product exactly as it is in the picture: same shape, colors, label and printed words. No text or captions.'
+const clipSeconds = (line) => Math.min(12, Math.max(3, Math.ceil(line + 0.15)))
+const talkPad = (line) => Math.max(0.3, 2.05 - line)
+function videoGraph({ style, plan, stillNames, lineNames, lineSeconds }) {
+  const g = {}
+  const n = plan.shots.length
+  plan.shots.forEach((s, i) => {
+    const k = i + 1
+    g[`st${k}`] = { class_type: 'LoadImage', inputs: { image: stillNames[i] } }
+    g[`a${k}`] = { class_type: 'LoadAudio', inputs: { audio: lineNames[i] } }
+    const pad = style === 'talk' ? talkPad(lineSeconds[i]) : clipSeconds(lineSeconds[i]) - lineSeconds[i]
+    g[`z${k}`] = { class_type: 'EmptyAudio', inputs: { duration: Number(Math.max(0.01, pad).toFixed(2)), sample_rate: 44100, channels: 2 } }
+    g[`m${k}`] = { class_type: 'AudioConcat', inputs: { audio1: [`a${k}`, 0], audio2: [`z${k}`, 0], direction: 'after' } }
+    if (style === 'talk') {
+      g[`fit${k}`] = { class_type: 'ImageScale', inputs: { image: [`st${k}`, 0], upscale_method: 'lanczos', width: 720, height: 1280, crop: 'center' } }
+      g[`c${k}`] = { class_type: 'KlingAvatarNode', inputs: { image: [`fit${k}`, 0], sound_file: [`m${k}`, 0], mode: 'std', seed: seed(), prompt: `${s.motion} The person talks to the camera and keeps the product in view.` } }
+    } else {
+      g[`c${k}`] = { class_type: 'ByteDanceImageToVideoNode', inputs: { model: 'seedance-1-5-pro-251215', prompt: s.motion + KEEP, image: [`st${k}`, 0], resolution: '720p', aspect_ratio: '9:16', duration: clipSeconds(lineSeconds[i]), seed: seed(), camera_fixed: false, watermark: false, generate_audio: false } }
+      if (k > 1) g[`v${k}`] = { class_type: 'AudioConcat', inputs: { audio1: [k === 2 ? 'm1' : `v${k - 1}`, 0], audio2: [`m${k}`, 0], direction: 'after' } }
+    }
+  })
+  g.join = { class_type: 'ConcatenateVideo', inputs: { codec: 'auto' } }
+  for (let k = 1; k <= n; k++) g.join.inputs[`videos.video${k - 1}`] = [`c${k}`, 0]
+  if (style !== 'talk') g.join.inputs.complete_audio = [n === 1 ? 'm1' : `v${n}`, 0]
+  g.save = { class_type: 'SaveVideo', inputs: { video: ['join', 0], filename_prefix: 'apps/product-ads/ad', format: 'auto', 'format.codec': 'auto' } }
+  return g
+}
+
+const OWN_PRICES = {
+  GeminiNanoBanana2V2: (n) => ({ usd: ({ '1K': 0.048048, '2K': 0.072072, '4K': 0.162162 }[n.inputs['model.resolution']] ?? 0.048048) + ({ MEDIUM: 0.010725, HIGH: 0.01769625 }[n.inputs['model.thinking_level']] ?? 0), label: 'Nano Banana 2.1' }),
+  ByteDanceImageToVideoNode: (n) => ({ usd: ({ '480p': 0.12, '720p': 0.26, '1080p': 0.585 }[n.inputs.resolution] ?? 0.26) * n.inputs.duration / 10 * (n.inputs.generate_audio ? 2 : 1), label: `Seedance 1.5 Pro, ${n.inputs.resolution}` }),
+  KlingAvatarNode: (n, hint) => ({ usd: (n.inputs.mode === 'pro' ? 0.112 : 0.056) * (hint?.seconds ?? 5), label: 'Kling Avatar' })
+}
+
+const STAGES = [
+  { id: 'upload', label: 'Uploading your photos' },
+  { id: 'script', label: 'Claude is writing the script' },
+  { id: 'first', label: 'Making the first shot and the voice' },
+  { id: 'shots', label: 'Making the other shots' },
+  { id: 'video', label: 'Bringing each shot to life' },
+  { id: 'join', label: 'Joining the shots and the voice' },
+  { id: 'fetch', label: 'Bringing it to this page' }
+]
+const RUNS = { script: 'script', first: 'first', shots: 'shots', video: 'video', join: 'video' }
+const order = (id) => STAGES.findIndex((x) => x.id === id)
+const stageLabel = (t, x) => x.id === 'video' ? (t.style === 'talk' ? 'Kling is making the person talk' : 'Seedance is bringing each shot to life') : x.label
+const SPEED_KEY = 'product-ads:seconds-per-second'
+const SPEED_START = { talk: 16, studio: 5, lifestyle: 5 }
+const speeds = () => { try { return { ...SPEED_START, ...JSON.parse(localStorage.getItem(SPEED_KEY) ?? '{}') } } catch { return { ...SPEED_START } } }
+const videoExpect = (t) => Math.max(40, (speeds()[t.style] ?? 16) * t.length)
+function learnSpeed(t) {
+  const began = t.started?.video ?? t.times?.video, ended = t.times?.join ?? t.times?.fetch
+  if (!began || !ended || ended <= began) return
+  const rate = (ended - began) / 1000 / t.length
+  const all = speeds()
+  all[t.style] = Math.round(((all[t.style] ?? rate) + rate) / 2)
+  localStorage.setItem(SPEED_KEY, JSON.stringify(all))
+}
+
+const state = { photos: [], style: 'talk', length: 12, voice: VOICES[0].id }
+for (const v of VOICES) $('voice').append(h('option', { value: v.id }, v.label))
+$('length').value = String(state.length)
+$('length').addEventListener('change', (e) => { state.length = Number(e.target.value); drawOpts(); drawPrice() })
+$('voice').addEventListener('change', (e) => { state.voice = e.target.value; drawPrice() })
+let hearing = null
+$('hear').addEventListener('click', (e) => {
+  e.preventDefault()
+  hearing?.pause()
+  hearing = new Audio(VOICES.find((v) => v.id === state.voice)?.sample)
+  hearing.play().catch(() => {})
+})
+const say = (text, bad) => { $('status').textContent = text; $('status').className = bad ? 'status err' : 'status' }
+
+function drawOpts() {
+  for (const b of $('style').children) b.classList.toggle('on', b.dataset.style === state.style)
+  $('styleNote').textContent = STYLES[state.style].note
+  $('shots').textContent = String(shotsFor(state.length, state.style))
+}
+$('style').addEventListener('click', (e) => {
+  const s = e.target.closest('button')?.dataset.style
+  if (!s) return
+  state.style = s
+  drawOpts()
+  drawPrice()
+})
+
+function addPhoto(blob, name) {
+  if (state.photos.length >= 3) return say('Three photos at most.', true)
+  state.photos.push({ blob, name, url: URL.createObjectURL(blob), uploaded: null })
+  drawPhotos()
+  drawPrice()
+}
+function drawPhotos() {
+  const tiles = state.photos.map((p, i) =>
+    h('div', { class: 'ref' }, h('img', { src: p.url, alt: '' }),
+      h('button', { class: 'x', title: 'Remove', onclick: () => { state.photos.splice(i, 1); drawPhotos(); drawPrice() } }, '×')))
+  if (state.photos.length < 3) {
+    const file = h('input', { type: 'file', accept: 'image/*', multiple: '' })
+    file.addEventListener('change', () => { for (const f of file.files) addPhoto(f, f.name) })
+    tiles.push(h('label', { class: 'ref add', title: 'Add photos of your product' }, '+', file))
+  }
+  $('photos').replaceChildren(...tiles)
+}
+async function useSample(key) {
+  const s = SAMPLES[key]
+  state.photos = []
+  addPhoto(await (await fetch(s.photo)).blob(), s.photo.split('/').pop())
+  $('name').value = s.name
+  $('about').value = s.about
+  say('')
+}
+document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => useSample(b.dataset.sample)))
+
+const active = new Map()
+const wakes = new Map()
+function move(t, stage, at = Date.now()) {
+  if (order(stage) <= order(t.stage)) return
+  t.times ??= {}
+  for (const x of STAGES.slice(order(t.stage) + 1, order(stage))) t.times[x.id] ??= at
+  t.times[stage] = at
+  t.stage = stage
+  t.note = ''
+  t.node = ''
+  t.real = null
+  t.parts = null
+  t.pending = false
+  if (stage !== 'upload' && stage !== 'fetch') t.bytes = null
+  saveAd(t)
+}
+function cloudTimes(t, stage, s) {
+  t.times ??= {}
+  t.started ??= {}
+  if (s.createdAt && t.stage === stage && order(stage) > order('upload')) t.times[stage] = Math.max(s.createdAt, t.times[STAGES[order(stage) - 1].id] ?? 0)
+  if (s.startedAt) t.started[stage] = s.startedAt
+  t.pending = s.status === 'pending' || (!s.startedAt && s.status !== 'in_progress')
+}
+function fail(t, error) {
+  Object.assign(t, { state: 'failed', error, failedAt: t.stage })
+  finish(t)
+}
+async function finish(t) {
+  active.delete(t.id)
+  wakes.get(t.id)?.()
+  await saveAd(t)
+  drawBusy()
+  drawHistory()
+}
+
+const live = cloud.live
+  ? openLive(async () => {
+      const auth = await webAuth()
+      return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
+    }, onLive)
+  : null
+function onLive(runId, e) {
+  const running = [...active.values()]
+  const t = runId ? running.find((x) => x.runId === runId) : running.find((x) => x.stage === 'video')
+  if (!t || t.state !== 'waiting') return
+  if (e.kind === 'note' && t.pending) t.note = e.text
+  if (e.kind === 'start') t.pending = false
+  if (e.kind === 'node' && e.node) {
+    t.pending = false
+    t.node = e.node
+    if (t.stage === 'video' && (e.node === 'join' || e.node === 'save')) move(t, 'join')
+  }
+  if (e.kind === 'progress' && /^c\d+$/.test(e.node) && e.max > 1 && t.stage === 'video') {
+    t.parts = { ...(t.parts ?? {}), [e.node]: e.value / e.max }
+    t.real = Object.values(t.parts).reduce((a, b) => a + b, 0) / t.shots
+  }
+  if (e.kind === 'text' && /^c\d+$/.test(e.node) && e.text && t.stage === 'video') t.note = e.text.split('\n').filter(Boolean).pop()
+  if (e.kind === 'success') wakes.get(t.id)?.()
+  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed on Comfy Cloud.')
+  drawLive(t)
+}
+
+$('go').addEventListener('click', async () => {
+  if (!(await cloud.signedIn())) { await cloud.signIn(); await drawAuth(); if (!(await cloud.signedIn())) return }
+  if (active.size) return showTab('history')
+  if (!state.photos.length) return say('Add a photo of your product first.', true)
+  const name = $('name').value.trim()
+  const about = $('about').value.trim()
+  if (!name) return say('Name the product.', true)
+  if (!about) return say('Say what it is in one line.', true)
+  say('')
+  const stamp = Date.now().toString(36)
+  const ad = { id: `ad-${stamp}`, created: Date.now(), where: 'cloud', name, about, style: state.style, length: state.length, voice: state.voice, shots: shotsFor(state.length, state.style), state: 'waiting', stage: 'upload', times: { upload: Date.now() }, runs: {}, pic: state.photos[0].blob, stills: [] }
+  active.set(ad.id, ad)
+  await saveAd(ad)
+  drawBusy()
+  showTab('history')
+  await drawHistory()
+  try {
+    const todo = state.photos.filter((p) => !p.uploaded)
+    const total = todo.reduce((n, p) => n + p.blob.size, 0)
+    let sent = 0
+    ad.bytes = cloud.live ? { done: 0, total } : null
+    for (const p of todo) {
+      p.uploaded = await cloud.upload(p.blob, `product-ads-${stamp}-${p.name}`, (loaded) => { ad.bytes = { done: sent + loaded, total }; drawLive(ad) })
+      sent += p.blob.size
+      if (cloud.live) ad.bytes = { done: sent, total }
+    }
+    ad.photoNames = state.photos.map((p) => p.uploaded)
+    move(ad, 'script')
+    track('run_started', { where: 'cloud', seconds: ad.length })
+    drive(ad)
+  } catch (err) {
+    fail(ad, err.message)
+    say(err.message, true)
+  }
+})
+
+const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
+async function follow(t, stage, makeGraph) {
+  const key = RUNS[stage]
+  if (!t.runs[key]) {
+    const g = makeGraph()
+    t.graphs = { ...(t.graphs ?? {}), [key]: g }
+    t.runs[key] = await cloud.run(g, live?.clientId)
+    await saveAd(t)
+  }
+  t.runId = t.runs[key]
+  t.pending = !!cloud.status
+  drawLive(t)
+  for (;;) {
+    if (t.state !== 'waiting') throw new Error(t.error || 'Stopped.')
+    try {
+      const s = cloud.status ? await cloud.status(t.runId) : null
+      if (s) cloudTimes(t, t.stage, s)
+      const r = await cloud.poll(t.runId)
+      if (r.state === 'failed') throw Object.assign(new Error(r.error), { final: true })
+      if (r.state === 'done') return r
+    } catch (err) {
+      if (err.final || /Sign in/.test(err.message)) throw err
+    }
+    drawLive(t)
+    await nap(t, 3000)
+  }
+}
+const fileOf = (r, node) => r.files.find((f) => f.node === node)
+async function lengthOf(blob) {
+  const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer())
+  return buf.duration
+}
+
+const driving = new Set()
+async function drive(t) {
+  if (driving.has(t.id)) return
+  driving.add(t.id)
+  active.set(t.id, t)
+  t.runs ??= {}
+  t.stills ??= []
+  drawBusy()
+  try {
+    if (!t.plan) {
+      const r = await follow(t, 'script', () => scriptGraph(t))
+      t.plan = readPlan((r.text?.answer ?? []).join('\n'), t.shots)
+      await saveAd(t)
+      drawPlan(t)
+      move(t, 'first')
+    }
+    if (!t.firstName) {
+      move(t, 'first')
+      const r = await follow(t, 'first', () => firstGraph(t))
+      const first = fileOf(r, 's1_save')
+      const lines = t.plan.shots.map((_, i) => fileOf(r, `l${i + 1}_save`))
+      if (!first || lines.some((f) => !f)) throw new Error('The first shot or the voice did not come back.')
+      t.stills[0] = await cloud.fetch(first)
+      t.lineNames = lines.map((f) => f.filename)
+      t.lineSeconds = []
+      for (const f of lines) t.lineSeconds.push(Number((await lengthOf(await cloud.fetch(f))).toFixed(2)))
+      t.firstName = first.filename
+      await saveAd(t)
+      drawPlan(t)
+      move(t, 'shots')
+    }
+    if (!t.stillNames) {
+      move(t, 'shots')
+      const names = [t.firstName]
+      if (t.plan.shots.length > 1) {
+        const r = await follow(t, 'shots', () => restGraph(t))
+        for (let k = 1; k < t.plan.shots.length; k++) {
+          const f = fileOf(r, `s${k + 1}_save`)
+          if (!f) throw new Error(`Shot ${k + 1} did not come back.`)
+          t.stills[k] = await cloud.fetch(f)
+          names.push(f.filename)
+          drawPlan(t)
+        }
+      }
+      t.stillNames = names
+      await saveAd(t)
+      move(t, 'video')
+    }
+    move(t, 'video')
+    const r = await follow(t, 'video', () => videoGraph(t))
+    const result = fileOf(r, 'save')
+    if (!result) throw new Error('The run finished with no video.')
+    move(t, 'fetch')
+    t.bytes = cloud.live ? { done: 0, total: 0 } : null
+    drawLive(t)
+    const video = await cloud.fetch(result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
+    Object.assign(t, { state: 'done', result: video, finished: Date.now() })
+    learnSpeed(t)
+    keepInAccount(t.runs.video)
+  } catch (err) {
+    if (t.state === 'waiting' && !/Sign in/.test(err.message)) fail(t, err.message)
+  }
+  driving.delete(t.id)
+  if (t.state !== 'waiting') await finish(t)
+}
+
+function drawBusy() {
+  const busy = active.size > 0
+  const panel = document.querySelector('.panel')
+  panel.classList.toggle('busy', busy)
+  for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
+  $('go').classList.toggle('working', busy)
+  $('go').firstChild.textContent = busy ? 'Generating ' : 'Generate '
+  $('goPrice').hidden = busy
+}
+
+const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
+const mb = (n) => `${(n / 1e6).toFixed(1)} MB`
+function nodeWords(t, node) {
+  const k = node?.match(/\d+$/)?.[0]
+  if (/^s\d+$/.test(node)) return `Nano Banana: shot ${k}`
+  if (/^l\d+$/.test(node)) return `ElevenLabs: line ${k}`
+  if (/^c\d+$/.test(node)) return `${t.style === 'talk' ? 'Kling' : 'Seedance'}: shot ${k} of ${t.shots}`
+  return ''
+}
+function progressOf(t, now = Date.now()) {
+  const since = (now - (t.times?.[t.stage] ?? now)) / 1000
+  const expect = { upload: Math.max(3, (t.bytes?.total ?? 3e6) / 2e6), script: 11, first: 15, shots: t.shots > 1 ? 19 : 1, video: videoExpect(t), join: 8, fetch: 4 }
+  const rows = STAGES.map((x) => {
+    const i = order(x.id), cur = order(t.stage)
+    const label = stageLabel(t, x)
+    if (i < cur) {
+      const from = t.times?.[x.id], to = t.times?.[STAGES[i + 1].id]
+      return { ...x, label, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
+    }
+    if (i > cur) return { ...x, label, state: 'todo', frac: 0 }
+    if (x.id === 'upload' || x.id === 'fetch') {
+      const b = t.bytes
+      if (b?.total) return { ...x, label, state: 'on', frac: b.done / b.total, measured: true, detail: `${mb(b.done)} of ${mb(b.total)}` }
+      return { ...x, label, state: 'on', frac: Math.min(0.9, since / expect[x.id]), detail: 'Starting…' }
+    }
+    if (t.pending) return { ...x, label, state: 'on', frac: Math.min(0.1, since / 200), estimate: true, detail: `${t.note || 'Waiting for a Comfy Cloud machine'} · ${mmss(since)} so far` }
+    if (x.id === 'video' && t.real != null) return { ...x, label, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
+    const e = expect[x.id]
+    const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 60))
+    const left = e - since
+    const doing = nodeWords(t, t.node)
+    const detail = x.id === 'video'
+      ? [doing, left > 5 ? `about ${mmss(left)} left` : 'taking longer than usual, still going'].filter(Boolean).join(' · ')
+      : [doing, left > 1 ? `usually ${mmss(e)}` : `${mmss(since)} so far`].filter(Boolean).join(' · ')
+    return { ...x, label, state: 'on', frac, estimate: true, detail }
+  })
+  const weights = STAGES.map((x) => expect[x.id])
+  const all = weights.reduce((a, b) => a + b, 0)
+  const done = rows.reduce((n, r, i) => n + r.frac * weights[i], 0)
+  const left = rows.reduce((n, r, i) => n + (1 - r.frac) * weights[i], 0)
+  return { rows, frac: done / all, left, elapsed: (now - t.created) / 1000 }
+}
+
+const liveCards = new Map()
+function liveCard(t) {
+  let card = liveCards.get(t.id)
+  if (card) return card
+  card = h('figure', { class: 'card live', style: 'margin:0' },
+    h('div', { class: 'live-pic' }, h('img', { src: urlOf(`${t.id}p`, t.pic), alt: '' }), h('span', { class: 'tag' }, STYLES[t.style]?.label ?? '')),
+    h('div', { class: 'live-body' },
+      h('div', { class: 'live-head' }, h('b', {}, 'Making your ad'), h('span', { class: 'live-left' })),
+      h('p', { class: 'live-prompt' }, `${t.name}: ${t.about}`),
+      h('div', { class: 'live-total' }, h('i')),
+      h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, `about ${t.length} s · ${t.shots} shots`), h('span', { class: 'live-elapsed' })),
+      h('ol', { class: 'stages' }, ...STAGES.map((x) => h('li', { 'data-stage': x.id },
+        h('span', { class: 'dot' }), h('span', { class: 'lb' }, stageLabel(t, x)), h('span', { class: 'dt' }),
+        h('div', { class: 'bar' }, h('i'))))),
+      h('ol', { class: 'plan', hidden: '' })))
+  liveCards.set(t.id, card)
+  drawPlan(t)
+  drawLive(t)
+  return card
+}
+function drawPlan(t) {
+  const card = liveCards.get(t.id)
+  if (!card || !t.plan) return
+  const list = card.querySelector('.plan')
+  list.hidden = false
+  const making = (i) => (i === 0 ? t.stage === 'first' : t.stage === 'shots')
+  list.replaceChildren(h('h4', {}, t.plan.title || 'The script'), ...t.plan.shots.map((s, i) => h('li', {},
+    h('div', { class: `thumb${t.stills?.[i] ? '' : making(i) ? ' making' : ''}` }, t.stills?.[i] ? h('img', { src: urlOf(`${t.id}s${i}`, t.stills[i]), alt: '' }) : null),
+    h('div', {}, h('small', {}, `Shot ${i + 1}${t.lineSeconds?.[i] ? ` · ${t.lineSeconds[i].toFixed(1)} s` : ''}`), h('p', {}, s.line)))))
+  if (t.stills?.[0]) card.querySelector('.live-pic img').src = urlOf(`${t.id}s0`, t.stills[0])
+}
+function drawLive(t) {
+  const card = liveCards.get(t.id)
+  if (!card || t.state !== 'waiting') return
+  const p = progressOf(t)
+  card.querySelector('.live-total i').style.width = `${(p.frac * 100).toFixed(1)}%`
+  card.querySelector('.live-pct').textContent = `${Math.floor(p.frac * 100)}%`
+  card.querySelector('.live-left').textContent = p.left > 5 ? `about ${mmss(p.left)} left` : 'almost done'
+  card.querySelector('.live-elapsed').textContent = `${mmss(p.elapsed)} so far`
+  for (const r of p.rows) {
+    const li = card.querySelector(`[data-stage="${r.id}"]`)
+    li.className = [r.state, r.estimate ? 'est' : '', r.measured ? 'measured' : ''].join(' ')
+    li.querySelector('.bar i').style.width = `${(r.frac * 100).toFixed(1)}%`
+    li.querySelector('.dt').textContent = r.state === 'done' ? (r.took == null ? '✓' : `✓ ${mmss(r.took)}`) : r.state === 'on' ? r.detail ?? '' : ''
+  }
+}
+setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
+
+const ago = (t) => {
+  const s = Math.round((Date.now() - t) / 1000)
+  return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString()
+}
+const urls = new Map()
+const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
+const fileName = (t) => `${(t.name || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-ad.mp4`
+
+async function drawHistory() {
+  const ads = (await allAds()).sort((a, b) => b.created - a.created)
+  if (!ads.length) {
+    $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {},
+      h('h1', {}, 'One photo,', h('br'), 'one ad'),
+      h('p', {}, 'Add photos of a product, pick a style, and get a short vertical video ad with a voice.'))))
+    return
+  }
+  $('history').replaceChildren(h('div', { class: 'grid' }, ...ads.map((stored) => {
+    const t = active.get(stored.id) ?? stored
+    if (t.state === 'waiting') {
+      if (t.photoNames) drive(t)
+      else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: 'The page closed before the upload finished.', failedAt: 'upload' }); saveAd(t) }
+    }
+    if (t.state === 'waiting') return liveCard(t)
+    const tag = h('span', { class: 'tag' }, STYLES[t.style]?.label ?? '')
+    let shot
+    if (t.state === 'done') {
+      shot = h('div', { class: 'shot' }, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }), tag)
+    } else {
+      const where = STAGES.find((x) => x.id === t.failedAt)
+      shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${stageLabel(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
+    }
+    const save = t.state === 'done'
+      ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: fileName(t) }, 'Download')
+      : null
+    const script = t.plan ? h('details', {}, h('summary', {}, 'Script'), h('ol', {}, ...t.plan.shots.map((s) => h('li', {}, s.line)))) : null
+    return h('figure', { class: 'card', style: 'margin:0' }, shot,
+      h('figcaption', { class: 'cap' }, h('p', {}, t.plan?.title ? `${t.name}: ${t.plan.title}` : t.name), script,
+        h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, `${t.shots} shots`), save, t.state === 'done' ? openButton(t) : null)))
+  })))
+  drawAccount(ads)
+}
+
+const lastGraph = (t) => t.graphs?.video ?? Object.values(t.graphs ?? {}).at(-1)
+const openButton = (t) => lastGraph(t) ? h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: openInComfyClick({ graph: lastGraph(t), where: 'cloud', when: t.created }, say) }, 'Open in ComfyUI') : null
+
+function priceItems() {
+  const shots = shotsFor(state.length, state.style)
+  const per = Math.round(wordsFor(state.length) / shots)
+  const lineSeconds = Array.from({ length: shots }, () => state.length / shots - (state.style === 'talk' ? 0.3 : 0.15))
+  const plan = { title: '', product: '', person: '', shots: Array.from({ length: shots }, () => ({ line: 'word '.repeat(per).trim(), picture: '', motion: '' })) }
+  const photoNames = (state.photos.length ? state.photos : [0]).map((_, i) => `photo-${i + 1}.png`)
+  const lines = {}
+  plan.shots.forEach((s, i) => { lines[`l${i + 1}`] = { units: (s.line.length + 20) / 1000 } })
+  const clips = {}
+  lineSeconds.forEach((s, i) => { clips[`c${i + 1}`] = { seconds: (s + talkPad(s)) * 1.15 } })
+  return [
+    { workflow: scriptGraph({ photoNames, name: '', about: '', style: state.style, length: state.length, voice: state.voice }), hints: { claude: { tokens: [1.2 + 1.6 * photoNames.length, 0.7] } }, gpu: 4 },
+    { workflow: firstGraph({ photoNames, plan, voice: state.voice }), hints: lines, gpu: 4 },
+    { workflow: restGraph({ photoNames, plan, firstName: 'shot-1.png' }), gpu: 4 },
+    { workflow: videoGraph({ style: state.style, plan, stillNames: plan.shots.map((_, i) => `shot-${i + 1}.png`), lineNames: plan.shots.map((_, i) => `line-${i + 1}.mp3`), lineSeconds }), hints: clips, gpu: 15 }
+  ]
+}
+async function ownParts(items) {
+  const parts = []
+  for (const it of items)
+    for (const [id, node] of Object.entries(it.workflow)) {
+      const own = OWN_PRICES[node.class_type]
+      if (!own || (await priceNode(node, it.hints?.[id] ?? {}))) continue
+      const p = own(node, it.hints?.[id])
+      const same = parts.find((x) => x.label === p.label)
+      if (same) { same.lo += p.usd; same.hi += p.usd; same.n += 1; same.sec += it.hints?.[id]?.seconds ?? node.inputs.duration ?? 0 }
+      else parts.push({ label: p.label, lo: p.usd, hi: p.usd, n: 1, sec: it.hints?.[id]?.seconds ?? node.inputs.duration ?? 0 })
+    }
+  return parts.map((p) => ({ ...p, label: p.label.startsWith('Nano') ? `${p.n} × ${p.label}` : `${p.label}, about ${Math.round(p.sec)} s` }))
+}
+let priceTurn = 0
+async function drawPrice() {
+  const turn = ++priceTurn
+  const items = priceItems()
+  const est = await priceRun(items).catch(() => null)
+  const own = await ownParts(items).catch(() => [])
+  if (turn !== priceTurn) return
+  if (!est) { $('goPrice').textContent = ''; $('cost').replaceChildren(); return }
+  const gpu = est.parts.filter((p) => p.gpu)
+  const parts = [...est.parts.filter((p) => !p.gpu), ...own, ...gpu]
+  const all = { lo: parts.reduce((n, p) => n + p.lo, 0), hi: parts.reduce((n, p) => n + p.hi, 0) }
+  $('goPrice').textContent = `✦ ${credits(all.lo).toLocaleString()}`
+  $('cost').replaceChildren(h('b', {}, creditsText(all)), ` ${dollarsText(all)}`,
+    h('ul', {}, ...parts.map((p) => h('li', {}, h('span', {}, p.label), h('span', {}, creditsText(p).replace('about ', ''))))))
+}
+
+async function keepInAccount(runId) {
+  if (bridge || !runId || !(await signedInHere())) return
+  try {
+    const res = await web(`/jobs/${runId}/assets?limit=10`)
+    for (const a of (await res.json()).assets ?? [])
+      await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: ['app:product-ads'] }) })
+  } catch {}
+}
+async function drawAccount(ads) {
+  $('acct')?.remove()
+  if (bridge || !(await signedInHere())) return
+  let assets = []
+  try {
+    const q = new URLSearchParams({ tags_all: 'app:product-ads', limit: '48', sort: 'created_at', order: 'desc' })
+    assets = (await (await web(`/assets?${q}`)).json()).assets ?? []
+  } catch { return }
+  const here = new Set(ads.map((t) => t.runs?.video))
+  const away = assets.filter((a) => !here.has(a.job_id) && (a.mime_type ?? '').startsWith('video/'))
+  if (!away.length) return
+  const grid = h('div', { class: 'grid' })
+  for (const a of away) {
+    const shot = h('div', { class: 'shot' }, h('div', { class: 'wait' }, h('div', {}, 'Loading')))
+    const save = h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', download: a.name, hidden: '' }, 'Download')
+    grid.append(h('figure', { class: 'card', style: 'margin:0' }, shot, h('figcaption', { class: 'cap' }, h('div', {}, h('span', {}, ago(Date.parse(a.created_at))), save))))
+    web(`/assets/${a.id}/content`).then((r) => r.blob()).then((b) => {
+      const src = URL.createObjectURL(b)
+      shot.replaceChildren(h('video', { src, muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }))
+      save.href = src
+      save.hidden = false
+    }).catch(() => shot.replaceChildren(h('div', { class: 'fail' }, 'Could not load')))
+  }
+  $('history').append(h('div', { class: 'acct', id: 'acct' }, h('h3', {}, `In your Comfy account: ${away.length} made on another computer or in another browser`), grid))
+}
+
+let examples = []
+async function readExamples() {
+  const all = await (await fetch('/apps/apps.json', { cache: 'no-store' })).json().catch(() => [])
+  examples = all.find((a) => a.id === 'product-ads')?.examples ?? []
+}
+const onScreen = new IntersectionObserver((seen) => {
+  for (const e of seen) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()
+}, { rootMargin: '200px' })
+function drawExamples() {
+  $('examples').replaceChildren(h('div', { class: 'montage' }, ...examples.map((ex) => {
+    const v = h('video', { src: ex.src, poster: ex.poster ?? '', muted: '', loop: '', playsinline: '', preload: 'metadata', controls: '' })
+    v.muted = true
+    onScreen.observe(v)
+    return h('figure', { class: 'card ex', style: 'margin:0 0 12px' },
+      h('div', { class: 'shot' }, v, h('span', { class: 'tag' }, STYLES[ex.remix?.style]?.label ?? ''),
+        h('button', { class: 'recreate', onclick: () => recreate(ex) }, 'Recreate')),
+      h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'made' }, ex.made ?? '')))
+  })))
+}
+async function recreate(ex) {
+  const r = ex.remix ?? {}
+  say(`Loading "${ex.title}"…`)
+  state.style = STYLES[r.style] ? r.style : 'talk'
+  state.length = [10, 12, 15].includes(r.length) ? r.length : 12
+  state.voice = VOICES.some((v) => v.id === r.voice) ? r.voice : VOICES[0].id
+  $('length').value = String(state.length)
+  $('voice').value = state.voice
+  $('name').value = r.name ?? ''
+  $('about').value = r.about ?? ''
+  drawOpts()
+  state.photos = []
+  drawPhotos()
+  for (const src of r.photos ?? []) addPhoto(await (await fetch(src)).blob(), src.split('/').pop())
+  drawPrice()
+  say(`Recreating "${ex.title}". Change anything, then Generate.`)
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+document.querySelector('.tabs').addEventListener('click', (e) => {
+  const tab = e.target.closest('button')?.dataset.tab
+  if (tab) showTab(tab)
+})
+function showTab(tab) {
+  for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
+  $('history').hidden = tab !== 'history'
+  $('examples').hidden = tab !== 'examples'
+  $('how').hidden = tab !== 'how'
+}
+
+async function drawAuth() {
+  const on = await cloud.signedIn()
+  const how = bridge ? 'through Comfy Desktop' : 'with your Comfy account'
+  $('who').textContent = on ? `Signed in ${how}` : ''
+}
+
+drawOpts()
+drawPhotos()
+drawAuth()
+drawHistory()
+drawPrice()
+await readExamples()
+drawExamples()
+const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
+if (asked) recreate(asked)
+else if (!(await allAds()).length) showTab('examples')
+</script>
+</body>
+</html>
