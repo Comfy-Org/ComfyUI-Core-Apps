@@ -115,7 +115,7 @@
 </div>
 
 <script type="module">
-import { copyReady, goSignIn, inHubPage, webAuth } from '/apps/lib/hub-session.js'
+import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
@@ -139,7 +139,7 @@ const say = (text, bad = false) => { $('status').textContent = text; $('status')
 const APP = 'remove-background'
 const bridge = window.comfyDesktopApps
 const desk = typeof bridge?.localFetch === 'function' ? bridge : null
-if (bridge) {
+if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
   document.querySelector('.top .mark').lastChild.textContent = '← All apps'
 }
@@ -288,7 +288,7 @@ const cloud = bridge
       signedIn: async () => (await webAuth()).kind !== 'none',
       async signIn() {
         const auth = await webAuth()
-        if (auth.kind === 'none' && auth.canSignIn) goSignIn()
+        if (auth.kind === 'none' && auth.canSignIn) await goSignIn()
       },
       async upload(blob, name) {
         const form = new FormData()
@@ -756,7 +756,7 @@ $('go').addEventListener('click', async () => {
   if (where === 'local' && !plan?.boot && seeThrough && !localAlpha) return say(tooOld, true)
   const needs = where !== 'local' || plan?.boot ? [] : missingModels()
   if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(' and ')}.`, true)
-  if (where === 'cloud' && !(await cloud.signedIn())) { await cloud.signIn(); await drawAuth(); if (!(await cloud.signedIn())) return }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
   say('')
   const p = picked
   const runner = where === 'cloud' ? cloud : here

@@ -13,7 +13,7 @@ import {
   dollarsText,
   GPU_CREDITS_PER_SECOND
 } from './lib/estimate.js'
-import { evaluatePrice } from './lib/hub-session.js'
+import { evaluatePrice, onAuthChange } from './lib/hub-session.js'
 import { t } from './lib/copy.js'
 import { track } from './lib/track.js'
 
@@ -2427,4 +2427,5 @@ document.addEventListener(
   'visibilitychange',
   () => document.visibilityState === 'visible' && refreshAuth()
 )
+onAuthChange(refreshAuth)
 await route()

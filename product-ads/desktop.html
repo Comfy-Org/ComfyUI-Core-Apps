@@ -134,7 +134,7 @@
 </div>
 
 <script type="module">
-import { copyReady, goSignIn, inHubPage, webAuth } from '/apps/lib/hub-session.js'
+import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { openLive } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
@@ -154,7 +154,7 @@ const h = (tag, attrs = {}, ...kids) => {
 }
 
 const bridge = window.comfyDesktopApps
-if (bridge) {
+if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
   document.querySelector('.top .mark').lastChild.textContent = '← All apps'
 }
@@ -207,7 +207,7 @@ const cloud = bridge
       signedIn: signedInHere,
       async signIn() {
         const auth = await webAuth()
-        if (auth.kind === 'none' && auth.canSignIn) goSignIn()
+        if (auth.kind === 'none' && auth.canSignIn) await goSignIn()
       },
       live: true,
       async upload(blob, name, onProgress) {
@@ -564,7 +564,7 @@ function onLive(runId, e, running) {
 }
 
 $('go').addEventListener('click', async () => {
-  if (!(await cloud.signedIn())) { await cloud.signIn(); await drawAuth(); if (!(await cloud.signedIn())) return }
+  if (!(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
   if (active.size) return showTab('history')
   if (!state.photos.length) return say('Add a photo of your product first.', true)
   const name = $('name').value.trim()

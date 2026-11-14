@@ -184,7 +184,7 @@
 </div>
 
 <script type="module">
-import { copyReady, goSignIn, inHubPage, webAuth } from '/apps/lib/hub-session.js'
+import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
@@ -508,7 +508,7 @@ const h = (tag, attrs = {}, ...kids) => {
   n.append(...kids.filter((k) => k != null))
   return n
 }
-if (bridge) {
+if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
   document.querySelector('.top .mark').lastChild.textContent = '← All apps'
 }
@@ -581,7 +581,7 @@ const cloud = bridge
       signedIn: signedInHere,
       async signIn() {
         const auth = await webAuth()
-        if (auth.kind === 'none' && auth.canSignIn) goSignIn()
+        if (auth.kind === 'none' && auth.canSignIn) await goSignIn()
       },
       async upload(blob, name, onProgress) {
         const auth = await runs.auth()
@@ -1161,7 +1161,7 @@ $('go').addEventListener('click', async () => {
   if (where === 'local' && !desk && tooOld(model)) return say(OLD(model), true)
   const needs = where !== 'local' || plan?.boot ? [] : missingModels(model)
   if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(', ')}.`, true)
-  if (where === 'cloud' && !(await cloud.signedIn())) { await cloud.signIn(); await drawAuth(); if (!(await cloud.signedIn())) return }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
   say('')
   const stamp = Date.now().toString(36)
   const secs = seconds()
