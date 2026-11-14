@@ -192,7 +192,10 @@ import { deskRun, track } from '/apps/lib/track.js'
 import { cancelStart, markLocalOff, startDesk, startPlan, startStages } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel, whereText } from '/apps/lib/where.js'
+import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
+import { cloudRunState, localRunState, reopenAs } from '/apps/lib/run-state.js'
 await copyReady()
+const runs = ownedRuns(ownerChanged)
 
 const APP = 'genjutsu'
 const CLOUD_GPU = {
@@ -541,9 +544,10 @@ async function readBlob(res, onProgress) {
 }
 
 async function web(path, init = {}) {
-  const auth = await webAuth()
+  const auth = await runs.auth()
   if (auth.kind === 'none') throw new Error('Sign in first.')
-  const res = await fetch(`${auth.cloud}/api${path}`, { ...init, credentials: 'omit', headers: { ...(init.headers ?? {}), ...auth.headers } })
+  const opts = typeof init === 'function' ? init(auth) : init
+  const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
   if (res.status === 401 || res.status === 403) throw new Error('Comfy Cloud did not take your sign-in. Sign in again.')
   if (res.status === 402) throw new Error('Your Comfy account is out of credits.')
   if (res.status === 413) throw new Error('That file is too big (20 MB at most).')
@@ -580,7 +584,7 @@ const cloud = bridge
         if (auth.kind === 'none' && auth.canSignIn) goSignIn()
       },
       async upload(blob, name, onProgress) {
-        const auth = await webAuth()
+        const auth = await runs.auth()
         if (auth.kind === 'none') throw new Error('Sign in first.')
         const form = new FormData()
         form.append('image', blob, name.replace(/[^A-Za-z0-9._-]/g, '_'))
@@ -601,7 +605,7 @@ const cloud = bridge
         })
       },
       async run(g, clientId) {
-        const res = await web('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: (await webAuth()).extra }) })
+        const res = await web('/prompt', (auth) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: auth.extra }) }))
         const body = await res.json()
         const bad = Object.entries(body.node_errors ?? {})[0]
         if (bad) throw new Error(`Comfy Cloud would not run ${bad[1]?.class_type}: ${bad[1]?.errors?.[0]?.details || bad[1]?.errors?.[0]?.message}`)
@@ -615,19 +619,8 @@ const cloud = bridge
         return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
       },
       async poll(id) {
-        const res = await web(`/history_v2/${id}`)
-        if (res.status === 404) {
-          const j = await web(`/jobs/${id}`)
-          if (!j.ok) return { state: 'waiting' }
-          const rec = await j.json()
-          if (rec.status === 'failed' || rec.status === 'cancelled') return { state: 'failed', error: readable(rec.execution_error?.exception_message) || `The run ${rec.status}.` }
-          return { state: 'waiting' }
-        }
-        const entry = (await res.json())[id]
-        const st = entry?.status ?? {}
-        if (st.status_str === 'error') return { state: 'failed', error: readable(st.messages?.find((m) => m[0] === 'execution_error')?.[1]?.exception_message) || 'The run failed on Comfy Cloud.' }
-        if (!st.completed) return { state: 'waiting' }
-        return { state: 'done', files: filesOf(entry.outputs) }
+        const r = await cloudRunState(web, id)
+        return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs) } : r
       },
       async fetch(f, onProgress) {
         const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
@@ -692,12 +685,8 @@ const here = {
   },
   status: async () => null,
   async poll(id) {
-    const entry = (await (await local(`/history/${id}`)).json())[id]
-    if (!entry) return { state: 'waiting' }
-    const st = entry.status ?? {}
-    if (st.status_str === 'error') return { state: 'failed', error: readable(st.messages?.find((m) => m[0] === 'execution_error')?.[1]?.exception_message) || 'The run failed on your ComfyUI.' }
-    if (!st.completed) return { state: 'waiting' }
-    return { state: 'done', files: filesOf(entry.outputs) }
+    const r = await localRunState(local, id)
+    return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs) } : r
   },
   async fetch(f, onProgress) {
     const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
@@ -768,6 +757,7 @@ async function openDesk(started) {
   localLive?.close()
   localLive = deskLive(started.clientId)
   drawChoices()
+  drawHistory()
 }
 async function connect(tried = []) {
   localStorage.setItem(ADDR_KEY, localUrl())
@@ -787,6 +777,7 @@ async function connect(tried = []) {
     localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
     localReady = true
     drawChoices()
+    drawHistory()
   } catch (err) {
     const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
     if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
@@ -812,19 +803,10 @@ function drawMissing() {
   showModelHelp(missing, 'Download, then press Connect:')
 }
 
-const db = new Promise((ok, no) => {
-  const r = indexedDB.open('genjutsu-studio', 1)
-  r.onupgradeneeded = () => r.result.createObjectStore('takes', { keyPath: 'id' })
-  r.onsuccess = () => ok(r.result)
-  r.onerror = () => no(r.error)
-})
-const tx = async (mode, fn) => {
-  const store = (await db).transaction('takes', mode).objectStore('takes')
-  return new Promise((ok, no) => { const r = fn(store); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
-}
-const saveTake = (t) => tx('readwrite', (s) => s.put({ ...t }))
-const allTakes = async () => (await tx('readonly', (s) => s.getAll())).map((t) => ({ ...t, model: t.model ?? 'seedance', where: t.where ?? 'cloud', secs: t.secs ?? t.length }))
-const dropTake = (id) => tx('readwrite', (s) => s.delete(id))
+const takeDb = takeStore(APP)
+const saveTake = (t) => takeDb.save(t)
+const allTakes = async () => (await takeDb.all()).map((t) => ({ ...t, model: t.model ?? 'seedance', where: t.where ?? 'cloud', secs: t.secs ?? t.length }))
+const dropTake = (t) => takeDb.drop(t)
 
 const WHERE_KEY = `${APP}:where`
 const modelKey = (where) => `${APP}:${where}-model`
@@ -1045,7 +1027,7 @@ const labelOf = (x, t) => (typeof x.label === 'function' ? x.label(t) : x.label)
 const stagesOf = (t) => [...startStages(t), ...BEFORE.filter((x) => x.id !== 'models' || t.needs?.length), ...(RUN_STAGES[t.model] ?? RUN_STAGES.seedance), ...AFTER]
 const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
 
-const active = new Map()
+const active = runs.active
 const wakes = new Map()
 function move(t, stage, at = Date.now()) {
   if (order(t, stage) <= order(t, t.stage)) return
@@ -1069,7 +1051,7 @@ function fail(t, error) {
   finish(t)
 }
 async function finish(t) {
-  active.delete(t.id)
+  runs.end(t)
   wakes.get(t.id)?.()
   await saveTake(t)
   drawBusy()
@@ -1077,10 +1059,10 @@ async function finish(t) {
 }
 
 const cloudLive = cloud.live
-  ? openLive(async () => {
-      const auth = await webAuth()
+  ? runs.socket((owner, mine) => openLive(async () => {
+      const auth = await runs.auth()
       return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
-    }, onLive)
+    }, (runId, e) => onLive(runId, e, mine())))
   : null
 function stageOfNode(t, node) {
   for (const [re, stage] of KEY_NODES[t.model] ?? KEY_NODES.seedance) if (re.test(String(node))) return stage
@@ -1095,9 +1077,9 @@ function progressNote(t, node, e) {
   if (id === 'r_double' || id === 'gen') return { frac: e.value / e.max, note: '' }
   return null
 }
-function onLive(runId, e) {
-  const running = [...active.values()]
-  const t = runId ? running.find((x) => x.runId === runId) : running.find((x) => x.model === 'seedance' && x.stage === 'gen')
+function onLive(runId, e, cloudRuns) {
+  const running = cloudRuns ?? [...active.values()]
+  const t = runId ? running.find((x) => x.runId === runId) : cloudRuns?.find((x) => x.model === 'seedance' && x.stage === 'gen')
   if (!t || t.state !== 'waiting') return
   const first = (RUN_STAGES[t.model] ?? RUN_STAGES.seedance)[0].id
   if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
@@ -1194,6 +1176,7 @@ $('go').addEventListener('click', async () => {
   take.times = { [take.stage]: Date.now() }
   active.set(take.id, take)
   await saveTake(take)
+  const job = runs.follow(take)
   drawBusy()
   showTab('history')
   await drawHistory()
@@ -1204,9 +1187,9 @@ $('go').addEventListener('click', async () => {
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
       })
-      if (take.stopping) return
+      if (take.stopping || !job.live) return
       await openDesk(started)
-      if (take.stopping) return
+      if (take.stopping || !job.live) return
       if (tooOld(model)) throw new Error(OLD(model))
       take.needs = missingModels(model)
       move(take, take.needs.length ? 'models' : 'upload')
@@ -1214,19 +1197,21 @@ $('go').addEventListener('click', async () => {
     if (take.needs.length) {
       if (typeof desk.localDownload !== 'function') throw new Error('Update Comfy Desktop so it can download the models for you.')
       await getModels(take)
-      if (take.stopping) return
+      if (take.stopping || !job.live) return
       move(take, 'upload')
     }
-    const todo = files.filter((f) => !f.uploaded[where])
+    const slot = uploadKey(take.owner, where)
+    const todo = files.filter((f) => !f.uploaded[slot])
     const total = todo.reduce((n, f) => n + f.blob.size, 0)
     let sent = 0
     take.bytes = runner.live ? { done: 0, total } : null
     for (const f of todo) {
+      if (!job.live) return
       const ext = f === state.clip ? (f.name.match(CLIP_EXT)?.[1] ?? 'mp4').toLowerCase() : f.ext
       const name = where === 'local' ? `${APP}-${stamp}-${f === state.clip ? 'clip' : f === state.people[0] ? 'left' : 'right'}.${ext}` : `${APP}-${stamp}-${f.name}`
-      const got = await runner.upload(f.blob, name, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) })
+      const got = await job.hold(runner.upload(f.blob, name, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) }))
       if (where === 'local' && !got.toLowerCase().endsWith(`.${ext}`)) throw new Error('Update Comfy Desktop so it can send your clip to ComfyUI.')
-      f.uploaded[where] = got
+      f.uploaded[slot] = got
       sent += f.blob.size
       if (runner.live) take.bytes = { done: sent, total }
       if (take.stopping) return
@@ -1234,42 +1219,54 @@ $('go').addEventListener('click', async () => {
     move(take, 'queue')
     drawLive(take)
     take.graph = free
-      ? graphOf(model, { where, clip: state.clip.uploaded[where], start: take.start, secs, w: state.clip.w, h: state.clip.h, left: state.people[0].uploaded[where], right: state.people[1].uploaded[where], seed: Math.floor(Math.random() * 2 ** 31) })
-      : seedanceGraph({ mode: state.mode, clipName: state.clip.uploaded[where], start: take.start, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[where]), prompt })
-    const live = where === 'cloud' ? cloudLive : localLive
+      ? graphOf(model, { where, clip: state.clip.uploaded[slot], start: take.start, secs, w: state.clip.w, h: state.clip.h, left: state.people[0].uploaded[slot], right: state.people[1].uploaded[slot], seed: Math.floor(Math.random() * 2 ** 31) })
+      : seedanceGraph({ mode: state.mode, clipName: state.clip.uploaded[slot], start: take.start, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt })
+    const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
-    take.runId = await runner.run(take.graph, live?.clientId, queueTag('Genjutsu', 0), { model: take.model })
+    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag('Genjutsu', 0), { model: take.model }), lateRun(take))
     if (take.stopping) return stopRun(take)
     if (where === 'cloud' && !cloud.live && model === 'seedance') move(take, 'gen')
     await saveTake(take)
-    watch(take)
+    if (await job.mine()) watch(take, job)
   } catch (err) {
-    if (take.stopping) return
+    if (take.stopping || !(await job.mine())) return
     fail(take, err.message)
     say(err.message, true)
     if (!desk && (err.blocked || err.off)) showHelp(err)
   }
 })
 
-const watching = new Set()
+async function keepRun(t, change) {
+  await takeDb.update(t, (saved) => {
+    if (saved.state !== 'waiting' || saved.runId) return false
+    Object.assign(saved, change)
+    return true
+  })
+  await drawHistory()
+}
+const lateRun = (t) => ({
+  keep: (runId) => keepRun(t, { runId, graph: t.graph }),
+  fail: (err) => keepRun(t, { state: 'failed', error: err.message, failedAt: t.stage }),
+  stop: (runId) => stopRun({ ...t, runId })
+})
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
-async function watch(take) {
-  if (watching.has(take.id) || !take.runId) return
-  watching.add(take.id)
-  active.set(take.id, take)
+async function watch(take, job) {
+  if (!take.runId) return
+  job ??= runs.follow(take)
+  if (!job) return
   take.stage ??= 'queue'
   drawBusy()
   const runner = take.where === 'cloud' ? cloud : here
   const first = (RUN_STAGES[take.model] ?? RUN_STAGES.seedance)[0].id
-  while (take.state === 'waiting') {
+  while (job.live && take.state === 'waiting') {
     if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, 'video')
     await nap(take, 4000)
-    if (take.state !== 'waiting') break
+    if (!job.live || take.state !== 'waiting') break
     try {
-      const s = await runner.status(take.runId)
+      const s = await job.hold(runner.status(take.runId))
       if (s?.startedAt && order(take, take.stage) < order(take, first)) move(take, first, s.startedAt)
       if (s) cloudTimes(take, s)
-      const r = await runner.poll(take.runId)
+      const r = await job.hold(runner.poll(take.runId))
       if (r.state === 'failed') { fail(take, r.error); break }
       if (r.state === 'done') {
         const result = r.files.find((f) => f.node === 'save')
@@ -1278,17 +1275,18 @@ async function watch(take) {
         move(take, 'fetch')
         take.bytes = runner.live ? { done: 0, total: 0 } : null
         drawLive(take)
-        const clip = await runner.fetch(result, (done, total) => { take.bytes = { done, total: total || done }; drawLive(take) })
-        const part = source ? await runner.fetch(source).catch(() => null) : null
+        const clip = await job.hold(runner.fetch(result, (done, total) => { take.bytes = { done, total: total || done }; drawLive(take) }))
+        const part = source ? await job.hold(runner.fetch(source).catch(() => null)) : null
         Object.assign(take, { state: 'done', result: clip, source: part, finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
+      if (!job.live) return
       if (/Sign in/.test(err.message) || err.blocked || err.off) { if (take.where === 'local') fail(take, err.message); break }
     }
   }
-  watching.delete(take.id)
-  if (take.state !== 'waiting' && active.has(take.id)) await finish(take)
+  if (job.live && take.state === 'waiting') { job.drop(); return drawBusy() }
+  if (job.live && take.state !== 'waiting' && active.has(take.id)) await finish(take)
 }
 
 function progressOf(t, now = Date.now()) {
@@ -1359,6 +1357,12 @@ const ago = (t) => {
 const urls = new Map()
 const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
 
+let broughtBack = false
+function bringLocalBack() {
+  if (broughtBack || localReady || (!desk && state.where === 'local')) return
+  broughtBack = true
+  ;(desk ? startPlan(desk).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
+}
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
   if (!takes.length) {
@@ -1370,8 +1374,10 @@ async function drawHistory() {
   $('history').replaceChildren(h('div', { class: 'grid' }, ...takes.map((stored) => {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
-      if (t.runId && (t.where === 'cloud' || localReady)) watch(t)
-      else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
+      const next = reopenAs(t, localReady)
+      if (next === 'watch') watch(t)
+      else if (next === 'connect') bringLocalBack()
+      else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
     if (t.state === 'waiting') return liveCard(t)
     const tag = h('span', { class: 'tag' }, tagText(t))
@@ -1390,7 +1396,7 @@ async function drawHistory() {
     return h('figure', { class: 'card', style: 'margin:0' }, shot,
       h('figcaption', { class: 'cap' }, h('p', {}, captionOf(t)), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, modelOf(t.model).name), h('span', {}, `${t.secs} s`), save,
         t.state === 'done' ? openButton(t) : null,
-        h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: async () => { await dropTake(t.id); drawHistory() } }, 'Delete'))))
+        h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete'))))
   })))
   drawAccount(takes)
 }
@@ -1483,6 +1489,16 @@ function showTab(tab) {
   $('examples').hidden = tab !== 'examples'
   $('how').hidden = tab !== 'how'
 }
+
+async function ownerChanged() {
+  for (const u of urls.values()) URL.revokeObjectURL(u)
+  urls.clear()
+  liveCards.clear()
+  drawBusy()
+  await drawAuth()
+  await drawHistory()
+}
+addEventListener('comfyappscopy', () => { drawHistory(); drawChoices() })
 
 async function drawAuth() {
   const on = await cloud.signedIn().catch(() => false)

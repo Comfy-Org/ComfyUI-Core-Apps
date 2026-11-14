@@ -136,11 +136,15 @@
 <script type="module">
 import { copyReady, goSignIn, inHubPage, webAuth } from '/apps/lib/hub-session.js'
 import { openLive } from '/apps/lib/live.js'
-import { priceRun, priceNode, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
 import { whereLabel } from '/apps/lib/where.js'
+import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
+import { cloudRunState } from '/apps/lib/run-state.js'
+import { t as copy } from '/apps/lib/copy.js'
 await copyReady()
+const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
 const h = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag)
@@ -158,9 +162,10 @@ else if (inHubPage()) document.body.classList.add('in-hub')
 const signedInHere = async () => (await webAuth()).kind !== 'none'
 
 async function web(path, init = {}) {
-  const auth = await webAuth()
+  const auth = await runs.auth()
   if (auth.kind === 'none') throw new Error('Sign in first.')
-  const res = await fetch(`${auth.cloud}/api${path}`, { ...init, credentials: 'omit', headers: { ...(init.headers ?? {}), ...auth.headers } })
+  const opts = typeof init === 'function' ? init(auth) : init
+  const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
   if (res.status === 401 || res.status === 403) throw new Error('Comfy Cloud did not take your sign-in. Sign in again.')
   if (res.status === 402) throw new Error('Your Comfy account is out of credits.')
   if (res.status === 413) throw new Error('That file is too big (20 MB at most).')
@@ -206,7 +211,7 @@ const cloud = bridge
       },
       live: true,
       async upload(blob, name, onProgress) {
-        const auth = await webAuth()
+        const auth = await runs.auth()
         if (auth.kind === 'none') throw new Error('Sign in first.')
         const form = new FormData()
         form.append('image', blob, name.replace(/[^A-Za-z0-9._-]/g, '_'))
@@ -233,7 +238,7 @@ const cloud = bridge
         return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
       },
       async run(graph, clientId) {
-        const res = await web('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: graph, client_id: clientId, extra_data: (await webAuth()).extra }) })
+        const res = await web('/prompt', (auth) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: graph, client_id: clientId, extra_data: auth.extra }) }))
         const body = await res.json()
         const bad = Object.entries(body.node_errors ?? {})[0]
         if (bad) throw new Error(`Comfy Cloud would not run ${bad[1]?.class_type}: ${bad[1]?.errors?.[0]?.details || bad[1]?.errors?.[0]?.message}`)
@@ -241,19 +246,8 @@ const cloud = bridge
         return body.prompt_id
       },
       async poll(id) {
-        const res = await web(`/history_v2/${id}`)
-        if (res.status === 404) {
-          const j = await web(`/jobs/${id}`)
-          if (!j.ok) return { state: 'waiting' }
-          const rec = await j.json()
-          if (rec.status === 'failed' || rec.status === 'cancelled') return { state: 'failed', error: readable(rec.execution_error?.exception_message) || `The run ${rec.status}.` }
-          return { state: 'waiting' }
-        }
-        const entry = (await res.json())[id]
-        const st = entry?.status ?? {}
-        if (st.status_str === 'error') return { state: 'failed', error: readable(st.messages?.find((m) => m[0] === 'execution_error')?.[1]?.exception_message) || 'The run failed on Comfy Cloud.' }
-        if (!st.completed) return { state: 'waiting' }
-        return { state: 'done', files: filesOf(entry.outputs), text: textsOf(entry.outputs) }
+        const r = await cloudRunState(web, id)
+        return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs), text: textsOf(r.outputs) } : r
       },
       async fetch(f, onProgress) {
         const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
@@ -275,18 +269,9 @@ const cloud = bridge
       }
     }
 
-const db = new Promise((ok, no) => {
-  const r = indexedDB.open('product-ads', 1)
-  r.onupgradeneeded = () => r.result.createObjectStore('ads', { keyPath: 'id' })
-  r.onsuccess = () => ok(r.result)
-  r.onerror = () => no(r.error)
-})
-const tx = async (mode, fn) => {
-  const store = (await db).transaction('ads', mode).objectStore('ads')
-  return new Promise((ok, no) => { const r = fn(store); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
-}
-const saveAd = (a) => tx('readwrite', (s) => s.put(a))
-const allAds = () => tx('readonly', (s) => s.getAll())
+const adStore = takeStore('product-ads')
+const saveAd = (a) => adStore.save(a)
+const allAds = () => adStore.all()
 
 const SAMPLES = {
   serum: { photo: '/apps/product-ads/serum.jpg', name: 'Dewberry Glow Serum', about: 'A light face serum that makes dry skin look dewy in the morning.' },
@@ -436,11 +421,7 @@ function videoGraph({ style, plan, stillNames, lineNames, lineSeconds }) {
   return g
 }
 
-const OWN_PRICES = {
-  GeminiNanoBanana2V2: (n) => ({ usd: ({ '1K': 0.048048, '2K': 0.072072, '4K': 0.162162 }[n.inputs['model.resolution']] ?? 0.048048) + ({ MEDIUM: 0.010725, HIGH: 0.01769625 }[n.inputs['model.thinking_level']] ?? 0), label: 'Nano Banana 2.1' }),
-  ByteDanceImageToVideoNode: (n) => ({ usd: ({ '480p': 0.12, '720p': 0.26, '1080p': 0.585 }[n.inputs.resolution] ?? 0.26) * n.inputs.duration / 10 * (n.inputs.generate_audio ? 2 : 1), label: `Seedance 1.5 Pro, ${n.inputs.resolution}` }),
-  KlingAvatarNode: (n, hint) => ({ usd: (n.inputs.mode === 'pro' ? 0.112 : 0.056) * (hint?.seconds ?? 5), label: 'Kling Avatar' })
-}
+const PAID = ['ClaudeNode', 'GeminiNanoBanana2V2', 'ElevenLabsTextToSpeech', 'KlingAvatarNode', 'ByteDanceImageToVideoNode']
 
 const STAGES = [
   { id: 'upload', label: 'Uploading your photos' },
@@ -496,7 +477,7 @@ $('style').addEventListener('click', (e) => {
 
 function addPhoto(blob, name) {
   if (state.photos.length >= 3) return say('Three photos at most.', true)
-  state.photos.push({ blob, name, url: URL.createObjectURL(blob), uploaded: null })
+  state.photos.push({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
   drawPhotos()
   drawPrice()
 }
@@ -521,7 +502,7 @@ async function useSample(key) {
 }
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => useSample(b.dataset.sample)))
 
-const active = new Map()
+const active = runs.active
 const wakes = new Map()
 function move(t, stage, at = Date.now()) {
   if (order(stage) <= order(t.stage)) return
@@ -549,7 +530,7 @@ function fail(t, error) {
   finish(t)
 }
 async function finish(t) {
-  active.delete(t.id)
+  runs.end(t)
   wakes.get(t.id)?.()
   await saveAd(t)
   drawBusy()
@@ -557,13 +538,12 @@ async function finish(t) {
 }
 
 const live = cloud.live
-  ? openLive(async () => {
-      const auth = await webAuth()
+  ? runs.socket((owner, mine) => openLive(async () => {
+      const auth = await runs.auth()
       return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
-    }, onLive)
+    }, (runId, e) => onLive(runId, e, mine())))
   : null
-function onLive(runId, e) {
-  const running = [...active.values()]
+function onLive(runId, e, running) {
   const t = runId ? running.find((x) => x.runId === runId) : running.find((x) => x.stage === 'video')
   if (!t || t.state !== 'waiting') return
   if (e.kind === 'note' && t.pending) t.note = e.text
@@ -596,36 +576,41 @@ $('go').addEventListener('click', async () => {
   const ad = { id: `ad-${stamp}`, created: Date.now(), where: 'cloud', name, about, style: state.style, length: state.length, voice: state.voice, shots: shotsFor(state.length, state.style), state: 'waiting', stage: 'upload', times: { upload: Date.now() }, runs: {}, pic: state.photos[0].blob, stills: [] }
   active.set(ad.id, ad)
   await saveAd(ad)
+  const job = runs.follow(ad)
   drawBusy()
   showTab('history')
   await drawHistory()
   try {
-    const todo = state.photos.filter((p) => !p.uploaded)
+    const slot = uploadKey(ad.owner, 'cloud')
+    const todo = state.photos.filter((p) => !p.uploaded[slot])
     const total = todo.reduce((n, p) => n + p.blob.size, 0)
     let sent = 0
     ad.bytes = cloud.live ? { done: 0, total } : null
     for (const p of todo) {
-      p.uploaded = await cloud.upload(p.blob, `product-ads-${stamp}-${p.name}`, (loaded) => { ad.bytes = { done: sent + loaded, total }; drawLive(ad) })
+      if (!job.live) return
+      p.uploaded[slot] = await job.hold(cloud.upload(p.blob, `product-ads-${stamp}-${p.name}`, (loaded) => { ad.bytes = { done: sent + loaded, total }; drawLive(ad) }))
       sent += p.blob.size
       if (cloud.live) ad.bytes = { done: sent, total }
     }
-    ad.photoNames = state.photos.map((p) => p.uploaded)
+    ad.photoNames = state.photos.map((p) => p.uploaded[slot])
     move(ad, 'script')
     track('run_started', { where: 'cloud', seconds: ad.length })
-    drive(ad)
+    drive(ad, job)
   } catch (err) {
+    if (!(await job.mine())) return
     fail(ad, err.message)
     say(err.message, true)
   }
 })
 
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
-async function follow(t, stage, makeGraph) {
+async function follow(t, stage, job, makeGraph) {
   const key = RUNS[stage]
   if (!t.runs[key]) {
     const g = makeGraph()
-    t.graphs = { ...(t.graphs ?? {}), [key]: g }
-    t.runs[key] = await cloud.run(g, live?.clientId)
+    const sent = await job.start(key, async () => ({ id: await cloud.run(g, live?.()?.clientId), graph: g }), lateRun(t, key))
+    t.graphs = { ...(t.graphs ?? {}), [key]: sent.graph }
+    t.runs[key] = sent.id
     await saveAd(t)
   }
   t.runId = t.runs[key]
@@ -634,35 +619,45 @@ async function follow(t, stage, makeGraph) {
   for (;;) {
     if (t.state !== 'waiting') throw new Error(t.error || 'Stopped.')
     try {
-      const s = cloud.status ? await cloud.status(t.runId) : null
+      const s = cloud.status ? await job.hold(cloud.status(t.runId)) : null
       if (s) cloudTimes(t, t.stage, s)
-      const r = await cloud.poll(t.runId)
+      const r = await job.hold(cloud.poll(t.runId))
       if (r.state === 'failed') throw Object.assign(new Error(r.error), { final: true })
       if (r.state === 'done') return r
     } catch (err) {
-      if (err.final || /Sign in/.test(err.message)) throw err
+      if (!job.live || err.final || /Sign in/.test(err.message)) throw err
     }
     drawLive(t)
     await nap(t, 3000)
   }
 }
+async function keepRun(t, key, change) {
+  await adStore.update(t, (saved) => {
+    if (saved.state !== 'waiting' || saved.runs?.[key]) return false
+    Object.assign(saved, change(saved))
+    return true
+  })
+  await drawHistory()
+}
+const lateRun = (t, key) => ({
+  keep: (got) => keepRun(t, key, (saved) => ({ graphs: { ...(saved.graphs ?? {}), [key]: got.graph }, runs: { ...(saved.runs ?? {}), [key]: got.id } })),
+  fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, failedAt: saved.stage }))
+})
 const fileOf = (r, node) => r.files.find((f) => f.node === node)
 async function lengthOf(blob) {
   const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer())
   return buf.duration
 }
 
-const driving = new Set()
-async function drive(t) {
-  if (driving.has(t.id)) return
-  driving.add(t.id)
-  active.set(t.id, t)
+async function drive(t, job) {
+  job ??= runs.follow(t)
+  if (!job) return
   t.runs ??= {}
   t.stills ??= []
   drawBusy()
   try {
     if (!t.plan) {
-      const r = await follow(t, 'script', () => scriptGraph(t))
+      const r = await follow(t, 'script', job, () => scriptGraph(t))
       t.plan = readPlan((r.text?.answer ?? []).join('\n'), t.shots)
       await saveAd(t)
       drawPlan(t)
@@ -670,14 +665,14 @@ async function drive(t) {
     }
     if (!t.firstName) {
       move(t, 'first')
-      const r = await follow(t, 'first', () => firstGraph(t))
+      const r = await follow(t, 'first', job, () => firstGraph(t))
       const first = fileOf(r, 's1_save')
       const lines = t.plan.shots.map((_, i) => fileOf(r, `l${i + 1}_save`))
       if (!first || lines.some((f) => !f)) throw new Error('The first shot or the voice did not come back.')
-      t.stills[0] = await cloud.fetch(first)
+      t.stills[0] = await job.hold(cloud.fetch(first))
       t.lineNames = lines.map((f) => f.filename)
       t.lineSeconds = []
-      for (const f of lines) t.lineSeconds.push(Number((await lengthOf(await cloud.fetch(f))).toFixed(2)))
+      for (const f of lines) t.lineSeconds.push(Number((await lengthOf(await job.hold(cloud.fetch(f)))).toFixed(2)))
       t.firstName = first.filename
       await saveAd(t)
       drawPlan(t)
@@ -687,11 +682,11 @@ async function drive(t) {
       move(t, 'shots')
       const names = [t.firstName]
       if (t.plan.shots.length > 1) {
-        const r = await follow(t, 'shots', () => restGraph(t))
+        const r = await follow(t, 'shots', job, () => restGraph(t))
         for (let k = 1; k < t.plan.shots.length; k++) {
           const f = fileOf(r, `s${k + 1}_save`)
           if (!f) throw new Error(`Shot ${k + 1} did not come back.`)
-          t.stills[k] = await cloud.fetch(f)
+          t.stills[k] = await job.hold(cloud.fetch(f))
           names.push(f.filename)
           drawPlan(t)
         }
@@ -701,21 +696,22 @@ async function drive(t) {
       move(t, 'video')
     }
     move(t, 'video')
-    const r = await follow(t, 'video', () => videoGraph(t))
+    const r = await follow(t, 'video', job, () => videoGraph(t))
     const result = fileOf(r, 'save')
     if (!result) throw new Error('The run finished with no video.')
     move(t, 'fetch')
     t.bytes = cloud.live ? { done: 0, total: 0 } : null
     drawLive(t)
-    const video = await cloud.fetch(result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
+    const video = await job.hold(cloud.fetch(result, (done, total) => { t.bytes = { done, total }; drawLive(t) }))
     Object.assign(t, { state: 'done', result: video, finished: Date.now() })
     learnSpeed(t)
     keepInAccount(t.runs.video)
   } catch (err) {
+    if (!job.live) return
     if (t.state === 'waiting' && !/Sign in/.test(err.message)) fail(t, err.message)
   }
-  driving.delete(t.id)
-  if (t.state !== 'waiting') await finish(t)
+  if (job.live && t.state === 'waiting') { job.drop(); return drawBusy() }
+  if (job.live && t.state !== 'waiting') await finish(t)
 }
 
 function drawBusy() {
@@ -873,7 +869,7 @@ function priceItems() {
   const lines = {}
   plan.shots.forEach((s, i) => { lines[`l${i + 1}`] = { units: (s.line.length + 20) / 1000 } })
   const clips = {}
-  lineSeconds.forEach((s, i) => { clips[`c${i + 1}`] = { seconds: (s + talkPad(s)) * 1.15 } })
+  lineSeconds.forEach((s, i) => { clips[`c${i + 1}`] = { units: (s + talkPad(s)) * 1.15 } })
   return [
     { workflow: scriptGraph({ photoNames, name: '', about: '', style: state.style, length: state.length, voice: state.voice }), hints: { claude: { tokens: [1.2 + 1.6 * photoNames.length, 0.7] } }, gpu: 4 },
     { workflow: firstGraph({ photoNames, plan, voice: state.voice }), hints: lines, gpu: 4 },
@@ -881,33 +877,16 @@ function priceItems() {
     { workflow: videoGraph({ style: state.style, plan, stillNames: plan.shots.map((_, i) => `shot-${i + 1}.png`), lineNames: plan.shots.map((_, i) => `line-${i + 1}.mp3`), lineSeconds }), hints: clips, gpu: 15 }
   ]
 }
-async function ownParts(items) {
-  const parts = []
-  for (const it of items)
-    for (const [id, node] of Object.entries(it.workflow)) {
-      const own = OWN_PRICES[node.class_type]
-      if (!own || (await priceNode(node, it.hints?.[id] ?? {}))) continue
-      const p = own(node, it.hints?.[id])
-      const same = parts.find((x) => x.label === p.label)
-      if (same) { same.lo += p.usd; same.hi += p.usd; same.n += 1; same.sec += it.hints?.[id]?.seconds ?? node.inputs.duration ?? 0 }
-      else parts.push({ label: p.label, lo: p.usd, hi: p.usd, n: 1, sec: it.hints?.[id]?.seconds ?? node.inputs.duration ?? 0 })
-    }
-  return parts.map((p) => ({ ...p, label: p.label.startsWith('Nano') ? `${p.n} × ${p.label}` : `${p.label}, about ${Math.round(p.sec)} s` }))
-}
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
-  const items = priceItems()
-  const est = await priceRun(items).catch(() => null)
-  const own = await ownParts(items).catch(() => [])
+  const est = await priceWhole(priceItems(), PAID).catch(() => null)
+  const why = est || bridge || (await signedInHere()) ? 'priceMissing' : 'priceSignIn'
   if (turn !== priceTurn) return
-  if (!est) { $('goPrice').textContent = ''; $('cost').replaceChildren(); return }
-  const gpu = est.parts.filter((p) => p.gpu)
-  const parts = [...est.parts.filter((p) => !p.gpu), ...own, ...gpu]
-  const all = { lo: parts.reduce((n, p) => n + p.lo, 0), hi: parts.reduce((n, p) => n + p.hi, 0) }
-  $('goPrice').textContent = `✦ ${credits(all.lo).toLocaleString()}`
-  $('cost').replaceChildren(h('b', {}, creditsText(all)), ` ${dollarsText(all)}`,
-    h('ul', {}, ...parts.map((p) => h('li', {}, h('span', {}, p.label), h('span', {}, creditsText(p).replace('about ', ''))))))
+  if (!est) { $('goPrice').textContent = ''; $('cost').replaceChildren(copy(why)); return }
+  $('goPrice').textContent = `✦ ${credits(est.lo).toLocaleString()}`
+  $('cost').replaceChildren(h('b', {}, creditsText(est)), ` ${dollarsText(est)}`,
+    h('ul', {}, ...est.parts.map((p) => h('li', {}, h('span', {}, p.label), h('span', {}, creditsText(p).replace('about ', ''))))))
 }
 
 async function keepInAccount(runId) {
@@ -998,6 +977,17 @@ async function drawAuth() {
   const how = bridge ? 'through Comfy Desktop' : 'with your Comfy account'
   $('who').textContent = on ? `Signed in ${how}` : ''
 }
+
+async function ownerChanged() {
+  for (const u of urls.values()) URL.revokeObjectURL(u)
+  urls.clear()
+  liveCards.clear()
+  drawBusy()
+  await drawAuth()
+  await drawHistory()
+  drawPrice()
+}
+addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
 
 drawOpts()
 drawPhotos()
