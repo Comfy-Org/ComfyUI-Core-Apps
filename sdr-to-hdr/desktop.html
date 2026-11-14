@@ -130,9 +130,10 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { cancelStart, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
+import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunState, reopenAs } from '/apps/lib/run-state.js'
 await copyReady()
@@ -148,7 +149,7 @@ const say = (text, bad = false) => { $('status').textContent = text; $('status')
 
 const APP = 'sdr-to-hdr'
 const bridge = window.comfyDesktopApps
-const desk = typeof bridge?.localFetch === 'function' ? bridge : null
+const desk = localDesk(bridge)
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
   document.querySelector('.top .mark').lastChild.textContent = '← All apps'
@@ -378,12 +379,11 @@ function showHelp(err) {
   )
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
-const optionsOf = (spec) => (Array.isArray(spec?.[0]) ? spec[0] : spec?.[1]?.options ?? [])
 async function checkNodes() {
   const read = async (node) => (await (await local(`/object_info/${node}`)).json())[node]
   const [sdr, space, save, make] = await Promise.all(['ImageSDRToHDR', 'ImageColorSpace', 'SaveImageAdvanced', 'CreateVideo'].map(read))
-  const formats = optionsOf(save?.input?.required?.format).map((o) => o?.key ?? o)
-  return !!sdr && !!space && formats.includes('avif') && formats.includes('exr') && optionsOf(make?.input?.optional?.color_space).includes('HDR')
+  const formats = comboOptions(save?.input?.required?.format).map((o) => o?.key ?? o)
+  return !!sdr && !!space && formats.includes('avif') && formats.includes('exr') && comboOptions(make?.input?.optional?.color_space).includes('HDR')
 }
 function deskLive(clientId) {
   const off = desk.onLocalEvent((msg) => readMessage(msg, onLive))
@@ -1030,7 +1030,7 @@ addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
 
 async function drawAuth() {
   const on = await cloud.signedIn()
-  $('who').textContent = on ? (bridge ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
+  $('who').textContent = on ? (inDesktop() ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
 }
 
 if (localStorage.getItem(WHERE_KEY) === 'local') document.querySelector('#where [data-where="local"]').click()

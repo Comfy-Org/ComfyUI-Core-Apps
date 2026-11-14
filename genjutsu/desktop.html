@@ -189,8 +189,9 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, markLocalOff, startDesk, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { cancelStart, localDesk, markLocalOff, startDesk, startPlan, startStages } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
+import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel, whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState, localRunState, reopenAs } from '/apps/lib/run-state.js'
@@ -500,7 +501,7 @@ function graphOf(model, args) {
 }
 
 const bridge = window.comfyDesktopApps
-const desk = typeof bridge?.localFetch === 'function' ? bridge : null
+const desk = localDesk(bridge)
 const $ = (id) => document.getElementById(id)
 const h = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag)
@@ -713,7 +714,6 @@ function showModelHelp(missing, lead) {
   $('help').replaceChildren(h('b', {}, lead), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, h('a', { href: m.url, style: 'text-decoration:underline' }, m.name), ` into models/${m.folder}`)))
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
-const optionsOf = (spec) => (Array.isArray(spec?.[0]) ? spec[0] : spec?.[1]?.options ?? [])
 const LOADERS = [...new Set(Object.values(FILES).map((m) => `${m.node}|${m.field}`))]
 const missingModels = (model) => (LOCAL_FILES[model] ?? []).filter((m) => !(localFiles[`${m.node}|${m.field}`] ?? []).includes(m.name))
 const tooOld = (model) => (LOCAL_NODES[model] ?? []).some((n) => !localNodes[n])
@@ -725,7 +725,7 @@ async function readLocalFiles() {
   for (const key of LOADERS) {
     const [node, field] = key.split('|')
     const info = await (await local(`/object_info/${node}`)).json()
-    localFiles[key] = optionsOf(info[node]?.input?.required?.[field])
+    localFiles[key] = comboOptions(info[node]?.input?.required?.[field])
   }
 }
 function onDownload(d) {
@@ -1502,7 +1502,7 @@ addEventListener('comfyappscopy', () => { drawHistory(); drawChoices() })
 
 async function drawAuth() {
   const on = await cloud.signedIn().catch(() => false)
-  const how = bridge ? 'through Comfy Desktop' : 'with your Comfy account'
+  const how = inDesktop() ? 'through Comfy Desktop' : 'with your Comfy account'
   $('who').textContent = on ? `Signed in ${how}` : ''
 }
 

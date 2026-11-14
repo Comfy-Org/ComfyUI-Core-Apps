@@ -151,8 +151,9 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { cancelStart, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
+import { comboOptions } from '/apps/lib/object-info.js'
 import { qualityPicker } from '/apps/lib/quality.js'
 import { whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
@@ -170,7 +171,7 @@ const h = (tag, attrs = {}, ...kids) => {
 const say = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('err', bad) }
 
 const bridge = window.comfyDesktopApps
-const desk = typeof bridge?.localFetch === 'function' ? bridge : null
+const desk = localDesk(bridge)
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
   document.querySelector('.top .mark').lastChild.textContent = '← All apps'
@@ -489,8 +490,7 @@ async function readLocalFiles() {
   localFiles = {}
   for (const m of LOCAL) {
     const info = await (await local(`/object_info/${m.node}`)).json()
-    const list = info[m.node]?.input?.required?.[m.field]?.[0]
-    localFiles[m.node] = Array.isArray(list) ? list : info[m.node]?.input?.required?.[m.field]?.[1]?.options ?? []
+    localFiles[m.node] = comboOptions(info[m.node]?.input?.required?.[m.field])
   }
 }
 function onDownload(d) {
@@ -1276,7 +1276,7 @@ addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
 
 async function drawAuth() {
   const on = await cloud.signedIn()
-  $('who').textContent = on ? (bridge ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
+  $('who').textContent = on ? (inDesktop() ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
 }
 addEventListener('resize', () => stage.draw())
 

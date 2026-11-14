@@ -974,7 +974,7 @@ function showTab(tab) {
 
 async function drawAuth() {
   const on = await cloud.signedIn()
-  const how = bridge ? 'through Comfy Desktop' : 'with your Comfy account'
+  const how = inDesktop() ? 'through Comfy Desktop' : 'with your Comfy account'
   $('who').textContent = on ? `Signed in ${how}` : ''
 }
 
