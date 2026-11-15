@@ -130,7 +130,7 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { cancelStart, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { comboOptions } from '/apps/lib/object-info.js'
@@ -442,7 +442,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b) return
   state.where = b.dataset.where
-  localStorage.setItem(WHERE_KEY, state.where)
+  if (e.isTrusted) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawPrice()
@@ -660,8 +660,10 @@ const uploadName = (t) => {
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   if (!source) return say('Pick a picture or a video first.', true)
+  dropStart()
+  const where = state.where
   let plan = null
-  if (state.where === 'local' && desk) {
+  if (where === 'local' && desk) {
     try {
       plan = await startPlan(desk)
       if (!plan.boot && !localReady) await openDesk(plan.local)
@@ -669,14 +671,14 @@ $('go').addEventListener('click', async () => {
       return say(err.message, true)
     }
   }
-  if (state.where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Make HDR once it says Connected.', true) }
-  if (state.where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
+  if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Make HDR once it says Connected.', true) }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
   say('')
-  const runner = state.where === 'cloud' ? cloud : here
+  const runner = where === 'cloud' ? cloud : here
   const take = {
-    id: `take-${Date.now().toString(36)}`, created: Date.now(), where: state.where, kind: source.kind, name: source.name,
+    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: source.kind, name: source.name,
     source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null, bright: state.bright, nits: NITS[state.bright],
-    engine: ENGINE[state.where], boot: !!plan?.boot, setup: !!plan?.setup, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: state.where === 'local' ? localUrl() : null
+    engine: ENGINE[where], boot: !!plan?.boot, setup: !!plan?.setup, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -1033,7 +1035,7 @@ async function drawAuth() {
   $('who').textContent = on ? (inDesktop() ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
 }
 
-if (localStorage.getItem(WHERE_KEY) === 'local') document.querySelector('#where [data-where="local"]').click()
+const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 drawAuth()
 drawPrice()

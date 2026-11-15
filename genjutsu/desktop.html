@@ -189,7 +189,7 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, localDesk, markLocalOff, startDesk, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { cancelStart, localDesk, markLocalOff, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel, whereText } from '/apps/lib/where.js'
@@ -891,20 +891,21 @@ function drawChoices() {
   drawHow()
   drawMissing()
 }
-function setWhere(where) {
+function setWhere(where, save = true) {
   state.where = where === 'local' && !localOff ? 'local' : 'cloud'
-  localStorage.setItem(WHERE_KEY, state.where)
+  if (save) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   state.model = storedModel(state.where)
   drawChoices()
   if (state.where === 'local' && !localReady && !desk) connect()
 }
 function setModel(id) {
   if (!canRun(id, state.where)) return
+  dropStart()
   state.model = id
   localStorage.setItem(modelKey(state.where), id)
   drawChoices()
 }
-$('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where) })
+$('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, e.isTrusted) })
 $('models').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setModel(b.dataset.model) })
 $('length').addEventListener('change', (e) => { state.length = Number(e.target.value); if (state.clip) drawRange(); drawModels(); drawHow() })
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawModels() })
@@ -1137,6 +1138,7 @@ $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   settle()
   const { where, model } = state
+  dropStart()
   if (!canRun(model, where)) return say(`${modelOf(model)[where]}.`, true)
   if (!state.clip) return say('Add a clip first.', true)
   const free = open()
@@ -1457,6 +1459,7 @@ function drawExamples() {
   })))
 }
 async function recreate(ex) {
+  dropStart()
   const r = ex.remix ?? {}
   say(`Loading "${ex.title}"…`)
   const moved = state.where !== 'cloud'
@@ -1509,7 +1512,8 @@ async function drawAuth() {
 drawMode()
 drawRefs()
 drawPeople()
-setWhere(localStorage.getItem(WHERE_KEY) === 'local' ? 'local' : 'cloud')
+setWhere('cloud', false)
+const dropStart = startWhere(desk, WHERE_KEY, () => setWhere('local', false))
 markLocalOff(desk).then((why) => { if (why) { localOff = why; drawChoices() } })
 drawAuth()
 drawHistory()

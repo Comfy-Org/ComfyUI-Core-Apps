@@ -120,7 +120,7 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { cancelStart, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { comboOptions } from '/apps/lib/object-info.js'
@@ -505,7 +505,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b) return
   state.where = b.dataset.where
-  localStorage.setItem(WHERE_KEY, state.where)
+  if (e.isTrusted) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawPicked()
@@ -740,6 +740,7 @@ function drawBusy() {
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   if (!picked) return say('Pick a picture or video first.', true)
+  dropStart()
   const where = state.where
   let plan = null
   if (where === 'local' && desk) {
@@ -1121,7 +1122,7 @@ async function drawAuth() {
   $('who').textContent = on ? (inDesktop() ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
 }
 
-if (localStorage.getItem(WHERE_KEY) === 'local') document.querySelector('#where [data-where="local"]').click()
+const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 drawPicked()
 drawAuth()

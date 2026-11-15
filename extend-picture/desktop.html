@@ -151,7 +151,7 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages } from '/apps/lib/apps-build.js'
+import { cancelStart, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { qualityPicker } from '/apps/lib/quality.js'
@@ -572,7 +572,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b || b.disabled) return
   state.where = b.dataset.where
-  localStorage.setItem(WHERE_KEY, state.where)
+  if (e.isTrusted) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawHints()
@@ -877,8 +877,10 @@ $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   const bad = checkInputs()
   if (bad) return say(bad, true)
+  dropStart()
+  const where = state.where
   let plan = null
-  if (state.where === 'local' && desk) {
+  if (where === 'local' && desk) {
     try {
       plan = await startPlan(desk)
       if (!plan.boot && !localReady) await openDesk(plan.local)
@@ -886,20 +888,20 @@ $('go').addEventListener('click', async () => {
       return say(err.message, true)
     }
   }
-  if (state.where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Extend once it says Connected.', true) }
-  const needs = state.where !== 'local' || plan?.boot ? [] : missingModels()
+  if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Extend once it says Connected.', true) }
+  const needs = where !== 'local' || plan?.boot ? [] : missingModels()
   if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(' and ')}.`, true)
-  if (state.where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
   say('')
-  const runner = state.where === 'cloud' ? cloud : here
+  const runner = where === 'cloud' ? cloud : here
   const frame = frameNow()
   const input = await sendable(picture, frame)
   const take = {
-    id: `take-${Date.now().toString(36)}`, created: Date.now(), where: state.where, quality: quality.get(),
+    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, quality: quality.get(),
     ...layout(), prompt: $('prompt').value.trim(), frame,
     count: state.count, seed: Math.floor(Math.random() * 2 ** 31),
-    model: RECIPE[state.where].name, input, inExt: input.type === 'image/png' ? 'png' : picture.ext, src: { w: picture.w, h: picture.h },
-    needs, boot: !!plan?.boot, setup: !!plan?.setup, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: state.where === 'local' ? localUrl() : null
+    model: RECIPE[where].name, input, inExt: input.type === 'image/png' ? 'png' : picture.ext, src: { w: picture.w, h: picture.h },
+    needs, boot: !!plan?.boot, setup: !!plan?.setup, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -1280,7 +1282,7 @@ async function drawAuth() {
 }
 addEventListener('resize', () => stage.draw())
 
-if (localStorage.getItem(WHERE_KEY) === 'local') document.querySelector('#where [data-where="local"]').click()
+const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 drawHints()
 drawPicture()
