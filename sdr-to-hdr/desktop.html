@@ -135,7 +135,7 @@ import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag
 import { whereLabel } from '/apps/lib/where.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
-import { cloudRunState, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
@@ -738,10 +738,12 @@ async function watch(take, job) {
       if (s?.startedAt && order(take, take.stage) < order(take, 'load')) move(take, 'load', s.startedAt)
       if (s) cloudTimes(take, s)
       const r = await job.hold(runner.poll(take.runId))
+      if (r.state === 'waiting') misses = 0
       if (r.state === 'failed') { fail(take, r.error); break }
       if (r.state === 'done') {
         const files = (r.files ?? []).filter((f) => OUT.includes(f.node)).map((f) => ({ ...f, role: roleOf(f, take.kind) })).sort((a, b) => FETCH_ORDER.indexOf(a.role) - FETCH_ORDER.indexOf(b.role))
         if (!files.some((f) => f.role === 'video' || f.role === 'preview')) { fail(take, `The run finished with no ${noun(take)}.`); break }
+        if (take.stage !== 'fetch') misses = 0
         move(take, 'fetch')
         fetching = true
         const sizes = files.map(() => ({ done: 0, total: 0 }))
@@ -765,7 +767,7 @@ async function watch(take, job) {
     } catch (err) {
       if (!job.live) return
       if (/Sign in/.test(err.message) || err.blocked || err.off) { fail(take, err.message); break }
-      if (fetching && ++misses >= FETCH_TRIES) { fail(take, fetchFailed(take.where)); break }
+      if ((fetching || take.where === 'local') && ++misses >= FETCH_TRIES) { fail(take, fetching ? fetchFailed(take.where) : localRunLost()); break }
     }
   }
   if (job.live && take.state !== 'waiting' && active.has(take.id)) await finish(take)
