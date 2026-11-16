@@ -120,7 +120,7 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { comboOptions } from '/apps/lib/object-info.js'
@@ -1110,6 +1110,7 @@ async function drawAuth() {
 
 const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
+mountBuildPicker(desk)
 drawPicked()
 drawAuth()
 drawPrice()

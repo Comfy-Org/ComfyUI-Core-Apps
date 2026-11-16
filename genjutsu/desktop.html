@@ -189,7 +189,7 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel, whereText } from '/apps/lib/where.js'
@@ -1501,6 +1501,7 @@ drawPeople()
 setWhere('cloud', false)
 const dropStart = startWhere(desk, WHERE_KEY, () => setWhere('local', false))
 markLocalOff(desk).then((why) => { if (why) { localOff = why; drawChoices() } })
+mountBuildPicker(desk)
 drawAuth()
 drawHistory()
 await readExamples()
