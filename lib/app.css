@@ -201,7 +201,7 @@ select, input[type='text'], input:not([type]), .addr input, input.field {
 .ref .x { position: absolute; top: 4px; right: 4px; }
 
 .go {
-  margin-top: auto; flex: none; position: sticky; bottom: 0; z-index: 1; height: 40px; padding: 0 8px 0 16px;
+  order: 2; margin-top: auto; flex: none; position: sticky; bottom: 0; z-index: 1; height: 40px; padding: 0 8px 0 16px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   border-radius: var(--radius-control); background: var(--foreground); color: var(--on-primary);
   font-size: var(--text-body); font-weight: 600; text-align: left;
@@ -222,8 +222,12 @@ select, input[type='text'], input:not([type]), .addr input, input.field {
   background: linear-gradient(100deg, transparent 30%, oklch(1 0 0 / 0.35) 50%, transparent 70%) 0 0 / 200% 100%;
   animation: shine 1.4s linear infinite;
 }
-.status { margin: -8px 0 0; min-height: 18px; color: var(--muted-foreground); font-size: var(--text-ui); text-align: center; flex: none; }
+.status {
+  order: 1; position: sticky; bottom: 52px; z-index: 2; margin: auto 0 -8px; padding: 4px 0;
+  background: var(--surface); color: var(--muted-foreground); font-size: var(--text-ui); text-align: center; flex: none;
+}
 .status:empty { display: none; }
+.panel:has(> .status:not(:empty)) > .go { margin-top: 0; }
 .status.err { color: var(--destructive); }
 
 .main {

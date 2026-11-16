@@ -21,9 +21,23 @@
   .clip { border-radius: 14px; overflow: hidden; background: var(--window); position: relative; }
   .clip video { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--window); }
   .clip .x { position: absolute; top: 8px; right: 8px; }
-  .range { padding: 4px 2px 0; }
-  .range input { width: 100%; accent-color: var(--foreground); }
-  .range p { margin: 2px 0 0; color: var(--muted-foreground); font-size: 12px; }
+  .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .trim-rail { position: relative; height: 100%; }
+  .trim-film { position: absolute; top: 4px; left: 0; display: block; width: 100%; height: calc(100% - 8px); border-radius: 3px; }
+  .trim-off { position: absolute; top: 4px; bottom: 4px; background: oklch(0 0 0 / 0.62); pointer-events: none; }
+  .trim-off.after { right: 0; }
+  .trim-keep { position: absolute; top: 0; bottom: 0; border-block: 3px solid var(--foreground); cursor: grab; }
+  .trim-keep:active { cursor: grabbing; }
+  .trim-grip { position: absolute; top: 0; bottom: 0; width: 14px; display: grid; place-items: center; background: var(--foreground); cursor: ew-resize; touch-action: none; }
+  .trim-grip::after { content: ''; width: 2px; height: 16px; border-radius: 1px; background: var(--window); }
+  .trim-grip.from { border-radius: 8px 0 0 8px; transform: translateX(-100%); }
+  .trim-grip.to { border-radius: 0 8px 8px 0; }
+  .trim-play { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.45); pointer-events: none; }
+  .trim.short { cursor: default; }
+  .trim.short .trim-keep, .trim.short .trim-grip { display: none; }
+  .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 6px 2px 0; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .trim-note b { color: var(--foreground); font-weight: 600; }
+  .trim-note.err { color: var(--destructive); }
   .prompt { background: var(--secondary); border-radius: 14px; padding: 10px 12px; }
   .prompt label { display: block; color: var(--muted-foreground); font-size: 12px; margin-bottom: 4px; }
   .prompt textarea::placeholder { color: var(--subtle-foreground); }
@@ -45,9 +59,6 @@
   .model:disabled { opacity: 0.5; cursor: not-allowed; }
   .model b { color: var(--foreground); font-size: var(--text-ui); font-weight: 600; }
   .model .why { color: var(--subtle-foreground); }
-  .strip ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; }
-  .strip li { display: flex; flex-direction: column; padding: 4px 8px; border-radius: 7px; background: var(--secondary); color: var(--muted-foreground); line-height: 1.3; }
-  .strip li b { color: var(--foreground); font-weight: 600; }
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 12; }
   .shot > video { width: 100%; object-fit: cover; display: block; }
@@ -114,7 +125,6 @@
     <div>
       <div class="label">Model</div>
       <div class="models" id="models"></div>
-      <div class="strip" id="strip"></div>
     </div>
 
     <div class="seg" id="mode">
@@ -132,7 +142,18 @@
       </div>
       <div id="clipShow" hidden>
         <div class="clip"><video id="clipVideo" muted loop playsinline autoplay></video><button class="x" id="clipClear" title="Remove">×</button></div>
-        <div class="range"><input type="range" id="clipStart" min="0" step="0.1" value="0"><p id="clipNote"></p></div>
+        <div class="trim" id="trim">
+          <div class="trim-rail" id="trimRail">
+            <canvas class="trim-film" id="trimFilm" aria-hidden="true"></canvas>
+            <div class="trim-off" id="trimBefore"></div>
+            <div class="trim-off after" id="trimAfter"></div>
+            <div class="trim-keep" id="trimKeep"></div>
+            <i class="trim-play" id="trimPlay"></i>
+            <span class="trim-grip from" id="trimFrom" data-edge="start" role="slider" tabindex="0" aria-label="Start of the part to use"></span>
+            <span class="trim-grip to" id="trimTo" data-edge="end" role="slider" tabindex="0" aria-label="End of the part to use"></span>
+          </div>
+        </div>
+        <p class="trim-note" id="clipNote"><span id="trimLength"></span><span id="trimSpan"></span></p>
       </div>
     </div>
 
@@ -162,9 +183,8 @@
       <div class="samples" id="ats"></div>
     </div>
 
-    <div class="opts">
-      <label class="opt" id="qualityOpt"><span>Quality</span><select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select></label>
-      <label class="opt"><span>Length</span><select id="length"></select></label>
+    <div class="opts" id="opts">
+      <label class="opt"><span>Quality</span><select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select></label>
     </div>
 
     <button class="go" id="go">Generate <small id="goPrice"></small></button>
@@ -196,6 +216,7 @@ import { whereLabel, whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { cutPart } from '/apps/lib/clip-cut.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -472,12 +493,12 @@ function seedanceGraph({ mode, clipName, start, length, quality = '480p', refNam
       'model.prompt': prompt + KEEP[mode],
       'model.resolution': quality,
       'model.ratio': 'adaptive',
-      'model.duration': length,
+      'model.duration': Math.min(30, Math.max(4, Math.round(length))),
       'model.generate_audio': false,
       'model.task_type': 'edit',
       'model.output_format': 'mp4',
       'model.auto_downscale': true,
-      'model.auto_upscale': false,
+      'model.auto_upscale': true,
       'model.reference_videos.video_1': ['cut', 0],
       seed: Math.floor(Math.random() * 2 ** 31),
       watermark: false
@@ -791,7 +812,7 @@ const dropTake = (t) => takeDb.drop(t)
 
 const WHERE_KEY = `${APP}:where`
 const modelKey = (where) => `${APP}:${where}-model`
-const state = { where: 'cloud', model: DEFAULT_MODEL.cloud, mode: 'motion', clip: null, start: 0, length: 5, quality: '480p', refs: [], people: [null, null], prompts: {
+const state = { where: 'cloud', model: DEFAULT_MODEL.cloud, mode: 'motion', clip: null, start: 0, end: 0, length: 5, quality: '480p', refs: [], people: [null, null], prompts: {
   motion: 'Replace the person in @video1 with the person in @image1.',
   swap: 'Change the black gi in @video1 to the outfit in @image1.'
 } }
@@ -800,10 +821,11 @@ const storedModel = (where) => {
   const id = localStorage.getItem(modelKey(where))
   return id && canRun(id, where) ? id : DEFAULT_MODEL[where]
 }
-const seconds = () => {
-  const { min } = LIMITS[state.model]
-  return state.clip ? Math.max(min, Math.min(state.length, Math.floor(state.clip.duration - state.start))) : state.length
-}
+const tenth = (s) => Math.round(s * 10) / 10
+const clipEnd = () => Math.floor(state.clip.duration * 10) / 10
+const clipShort = () => !!state.clip && clipEnd() < LIMITS[state.model].min
+const shortText = () => `This clip is ${clipEnd().toFixed(1)} s. ${modelOf(state.model).name} needs at least ${LIMITS[state.model].min} s.`
+const seconds = () => (state.clip ? tenth(state.end - state.start) : state.length)
 function settle() {
   if (state.where === 'local' && localOff) state.where = 'cloud'
   if (!canRun(state.model, state.where)) state.model = storedModel(state.where)
@@ -839,19 +861,11 @@ async function drawModels() {
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
 }
 const drawPrice = drawModels
-function drawStrip() {
-  $('strip').replaceChildren(h('ol', {}, ...pipeOf(state.model, state.where).map((s) => h('li', {}, h('b', {}, s.title), s.model))))
-}
 function drawHow() {
   const m = modelOf(state.model)
   $('how').replaceChildren(
     h('h2', {}, `${m.name} on ${state.where === 'cloud' ? 'Comfy Cloud' : 'This computer'}`),
     h('ol', {}, ...pipeOf(m.id, state.where).map((s) => h('li', {}, h('b', {}, s.title), `. ${s.how}`))))
-}
-function drawLengths() {
-  const { min, max } = LIMITS[state.model]
-  $('length').replaceChildren(...Array.from({ length: max - min + 1 }, (_, i) => h('option', { value: String(min + i) }, `${min + i}s`)))
-  $('length').value = String(state.length)
 }
 function drawChoices() {
   settle()
@@ -861,14 +875,12 @@ function drawChoices() {
   $('mode').hidden = free
   $('refsBox').hidden = free
   $('promptBox').hidden = free
-  $('qualityOpt').hidden = free
+  $('opts').hidden = free
   $('peopleBox').hidden = !free
   $('clipAsk').textContent = free ? 'Add a clip with two people side by side' : 'Add a clip to take the moves from'
-  $('clipHint').textContent = `${LIMITS[state.model].min} to ${LIMITS[state.model].max} seconds of it are used`
-  drawLengths()
-  if (state.clip) drawRange()
+  $('clipHint').textContent = `You pick ${LIMITS[state.model].min} to ${LIMITS[state.model].max} seconds of it`
+  if (state.clip) { fitSpan(); drawTrim() }
   drawModels()
-  drawStrip()
   drawHow()
   drawMissing()
 }
@@ -888,7 +900,6 @@ function setModel(id) {
 }
 $('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, e.isTrusted) })
 $('models').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setModel(b.dataset.model) })
-$('length').addEventListener('change', (e) => { state.length = Number(e.target.value); if (state.clip) drawRange(); drawModels(); drawHow() })
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawModels() })
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
@@ -907,48 +918,204 @@ $('mode').addEventListener('click', (e) => {
   drawPrice()
 })
 
+const MIN_CLIP = Math.min(...Object.values(LIMITS).map((l) => l.min))
 async function setClip(blob, name) {
   const url = URL.createObjectURL(blob)
   const v = $('clipVideo')
   v.src = url
   const ok = await new Promise((done) => { v.onloadedmetadata = () => done(true); v.onerror = () => done(false) })
-  if (!ok) { say('This clip would not play here. Try an MP4.', true); return clearClip() }
-  if (v.duration < 3) { say('Pick a clip at least 3 seconds long.', true); return clearClip() }
-  state.clip = { blob, name, url, duration: v.duration, w: v.videoWidth || 1280, h: v.videoHeight || 720, uploaded: {} }
+  if (!ok || !Number.isFinite(v.duration)) { say('This clip would not play here. Try an MP4.', true); return clearClip() }
+  if (v.duration < MIN_CLIP) { say(`Pick a clip at least ${MIN_CLIP} seconds long.`, true); return clearClip() }
+  if (state.clip) URL.revokeObjectURL(state.clip.url)
+  state.clip = { blob, name, ext: (name.match(CLIP_EXT)?.[1] ?? 'mp4').toLowerCase(), url, duration: v.duration, w: v.videoWidth || 1280, h: v.videoHeight || 720, uploaded: {}, pieces: {} }
   state.start = 0
-  $('clipStart').max = String(Math.max(0, v.duration - 3))
+  state.end = 0
+  fitSpan(state.length)
   $('clipPick').hidden = true
   $('clipShow').hidden = false
-  drawRange()
+  drawTrim()
+  drawFilm()
   drawPrice()
   say('')
 }
 function clearClip() {
+  if (state.clip) URL.revokeObjectURL(state.clip.url)
   state.clip = null
+  filmTurn++
   $('clipVideo').removeAttribute('src')
   $('clipPick').hidden = false
   $('clipShow').hidden = true
   $('clipFile').value = ''
 }
-function drawRange() {
-  const n = seconds()
-  $('clipNote').textContent = `Uses ${state.start.toFixed(1)} s to ${(state.start + n).toFixed(1)} s of ${state.clip.duration.toFixed(1)} s`
-  $('clipVideo').currentTime = state.start
+
+function fitSpan(length = state.end - state.start) {
+  const { min, max } = LIMITS[state.model]
+  const top = clipEnd()
+  if (top < min) { state.start = 0; state.end = top; return }
+  const len = tenth(Math.min(max, top, Math.max(min, length)))
+  state.start = tenth(Math.max(0, Math.min(state.start, top - len)))
+  state.end = tenth(state.start + len)
 }
-$('clipVideo').addEventListener('timeupdate', (e) => {
-  if (state.clip && e.target.currentTime >= state.start + seconds()) e.target.currentTime = state.start
+function moveEdge(edge, t) {
+  const { min, max } = LIMITS[state.model]
+  if (edge === 'start') state.start = tenth(Math.min(state.end - min, Math.max(state.end - max, 0, t)))
+  else state.end = tenth(Math.max(state.start + min, Math.min(state.start + max, clipEnd(), t)))
+}
+function moveSpan(start) {
+  const len = tenth(state.end - state.start)
+  state.start = tenth(Math.max(0, Math.min(clipEnd() - len, start)))
+  state.end = tenth(state.start + len)
+}
+const clock = (s) => `${Math.floor(tenth(s) / 60)}:${(tenth(s) % 60).toFixed(1).padStart(4, '0')}`
+function drawTrim() {
+  const clip = state.clip
+  if (!clip) return
+  const { min, max } = LIMITS[state.model]
+  const at = (s) => `${(s / clip.duration) * 100}%`
+  const short = clipShort()
+  $('trim').classList.toggle('short', short)
+  $('trim').title = short ? '' : `${modelOf(state.model).name} uses ${min} to ${max} seconds`
+  $('trimKeep').style.left = $('trimFrom').style.left = $('trimBefore').style.width = at(state.start)
+  $('trimKeep').style.width = at(state.end - state.start)
+  $('trimTo').style.left = $('trimAfter').style.left = at(state.end)
+  $('clipNote').classList.toggle('err', short)
+  if (short) {
+    $('trimLength').textContent = shortText()
+    $('trimSpan').textContent = ''
+    return
+  }
+  $('trimLength').replaceChildren(h('b', {}, `${seconds().toFixed(1)} s`), ' selected')
+  $('trimSpan').textContent = `${clock(state.start)} – ${clock(state.end)}`
+  const edges = { trimFrom: [Math.max(0, state.end - max), state.end - min, state.start, 'Starts'], trimTo: [state.start + min, Math.min(clipEnd(), state.start + max), state.end, 'Ends'] }
+  for (const [id, [lo, hi, now, word]] of Object.entries(edges)) {
+    $(id).setAttribute('aria-valuemin', tenth(lo).toFixed(1))
+    $(id).setAttribute('aria-valuemax', tenth(hi).toFixed(1))
+    $(id).setAttribute('aria-valuenow', now.toFixed(1))
+    $(id).setAttribute('aria-valuetext', `${word} at ${clock(now)}, ${seconds().toFixed(1)} seconds selected`)
+  }
+}
+function spanChanged(edge) {
+  state.length = seconds()
+  drawTrim()
+  $('clipVideo').currentTime = edge === 'end' ? Math.max(state.start, state.end - 1) : state.start
+}
+
+let filmTurn = 0
+async function drawFilm() {
+  const clip = state.clip
+  const turn = ++filmTurn
+  const canvas = $('trimFilm')
+  if (!clip || !canvas.clientWidth || !canvas.clientHeight) return
+  const scale = devicePixelRatio || 1
+  canvas.width = Math.round(canvas.clientWidth * scale)
+  canvas.height = Math.round(canvas.clientHeight * scale)
+  const g = canvas.getContext('2d')
+  const tile = Math.max(8, canvas.height * (clip.w / clip.h))
+  const v = h('video', { muted: '', playsinline: '', preload: 'auto' })
+  v.muted = true
+  v.src = clip.url
+  const settled = (event) => new Promise((ok) => { v.addEventListener(event, ok, { once: true }); v.addEventListener('error', ok, { once: true }); setTimeout(ok, 3000) })
+  try {
+    await settled('loadeddata')
+    for (let x = 0; x < canvas.width && turn === filmTurn; x += tile) {
+      v.currentTime = Math.min(clip.duration - 0.05, ((x + tile / 2) / canvas.width) * clip.duration)
+      await settled('seeked')
+      if (turn === filmTurn && v.readyState >= 2) g.drawImage(v, x, 0, tile, canvas.height)
+    }
+  } finally {
+    v.removeAttribute('src')
+    v.load()
+  }
+}
+new ResizeObserver(() => drawFilm()).observe($('trimFilm'))
+
+let drag = null
+const timeAt = (e) => {
+  const box = $('trimRail').getBoundingClientRect()
+  return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * state.clip.duration
+}
+$('trim').addEventListener('pointerdown', (e) => {
+  if (!state.clip || clipShort() || e.button !== 0) return
+  const t = timeAt(e)
+  const grip = e.target.closest('.trim-grip')?.dataset.edge
+  if (grip) drag = { edge: grip, from: t - (grip === 'start' ? state.start : state.end) }
+  else if (t >= state.start && t <= state.end) drag = { span: true, from: t - state.start }
+  else {
+    drag = { edge: Math.abs(t - state.start) <= Math.abs(t - state.end) ? 'start' : 'end', from: 0 }
+    moveEdge(drag.edge, t)
+  }
+  e.currentTarget.setPointerCapture(e.pointerId)
+  $('clipVideo').pause()
+  spanChanged(drag.edge)
 })
+$('trim').addEventListener('pointermove', (e) => {
+  if (!drag) return
+  const t = timeAt(e) - drag.from
+  if (drag.span) moveSpan(t)
+  else moveEdge(drag.edge, t)
+  spanChanged(drag.edge)
+})
+const endDrag = () => {
+  if (!drag) return
+  drag = null
+  $('clipVideo').currentTime = state.start
+  $('clipVideo').play().catch(() => {})
+  drawPrice()
+}
+$('trim').addEventListener('pointerup', endDrag)
+$('trim').addEventListener('pointercancel', endDrag)
+$('trim').addEventListener('keydown', (e) => {
+  const edge = e.target.dataset?.edge
+  if (!edge || !state.clip || clipShort()) return
+  const now = edge === 'start' ? state.start : state.end
+  const step = e.shiftKey ? 1 : 0.1
+  const to = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step, PageDown: now - 1, PageUp: now + 1, Home: 0, End: state.clip.duration }[e.key]
+  if (to == null) return
+  e.preventDefault()
+  moveEdge(edge, to)
+  spanChanged(edge)
+  drawPrice()
+})
+let following = false
+function followPlayback() {
+  const v = $('clipVideo')
+  if (state.clip && !drag) {
+    if (!clipShort() && (v.currentTime >= state.end || v.currentTime < state.start - 0.3)) v.currentTime = state.start
+    $('trimPlay').style.left = `${(v.currentTime / state.clip.duration) * 100}%`
+  }
+  following = !v.paused
+  if (following) requestAnimationFrame(followPlayback)
+}
+$('clipVideo').addEventListener('playing', () => { if (!following) { following = true; requestAnimationFrame(followPlayback) } })
+$('clipVideo').addEventListener('seeked', () => { if (state.clip) $('trimPlay').style.left = `${($('clipVideo').currentTime / state.clip.duration) * 100}%` })
 $('clipFile').addEventListener('change', (e) => e.target.files[0] && setClip(e.target.files[0], e.target.files[0].name))
 $('useSample').addEventListener('click', async (e) => {
   e.preventDefault()
   setClip(await (await fetch('/apps/samples/rooftop-kick.mp4')).blob(), 'rooftop-kick.mp4')
 })
 $('clipClear').addEventListener('click', clearClip)
-$('clipStart').addEventListener('input', (e) => { state.start = Number(e.target.value); drawRange(); drawPrice() })
 
-function addRef(blob, name) {
+async function pieceOf(clip, from, to) {
+  const key = `${from}-${to}`
+  if (clip.pieces[key]) return clip.pieces[key]
+  const cut = clip.duration - (to - from) > 1 ? await cutPart(clip.blob, from, to).catch(() => null) : null
+  clip.pieces[key] = cut && cut.blob.size < clip.blob.size * 0.9
+    ? { file: { blob: cut.blob, name: `${clip.name.replace(/\.[^.]*$/, '')}-part.${cut.ext}`, ext: cut.ext, uploaded: {} }, offset: Math.round(cut.offset * 1000) / 1000 }
+    : { file: clip, offset: from }
+  return clip.pieces[key]
+}
+
+const pictureSize = (blob) => createImageBitmap(blob).then((b) => { const size = [b.width, b.height]; b.close(); return size }, () => null)
+async function addRef(blob, name) {
+  if (state.refs.length >= 3) return say('Three pictures at most.', true)
+  const size = await pictureSize(blob)
+  if (!size) return say('This picture would not open here. Try a PNG or JPG.', true)
+  const [w, ht] = size
+  if (Math.min(w, ht) < 300) return say(`This picture is ${w}×${ht}. Pick one at least 300 pixels on each side.`, true)
+  if (Math.max(w / ht, ht / w) > 2.5) return say('This picture is too long and thin. Pick one no wider than 5:2 and no taller than 2:5.', true)
   if (state.refs.length >= 3) return say('Three pictures at most.', true)
   state.refs.push({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
+  say('')
   drawRefs()
 }
 function drawRefs() {
@@ -957,7 +1124,7 @@ function drawRefs() {
       h('button', { class: 'x', title: 'Remove', onclick: () => { state.refs.splice(i, 1); drawRefs() } }, '×')))
   if (state.refs.length < 3) {
     const file = h('input', { type: 'file', accept: 'image/*', multiple: '' })
-    file.addEventListener('change', () => { for (const f of file.files) addRef(f, f.name) })
+    file.addEventListener('change', async () => { for (const f of file.files) await addRef(f, f.name) })
     tiles.push(h('label', { class: 'ref add', title: 'Add pictures of a person, a product or clothes' }, '+', file))
   }
   $('refs').replaceChildren(...tiles)
@@ -1122,14 +1289,14 @@ $('go').addEventListener('click', async () => {
   dropStart()
   if (!canRun(model, where)) return say(`${modelOf(model)[where]}.`, true)
   if (!state.clip) return say('Add a clip first.', true)
+  if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
   const free = open()
-  if (!free && state.clip.duration - state.start < 4) return say('Seedance needs at least 4 seconds of clip.', true)
   if (!free && state.mode === 'motion' && !state.refs.length) return say('Add at least one picture of who takes the moves.', true)
   if (free && (!state.people[0] || !state.people[1])) return say('Add a picture of each person to put in: left and right.', true)
   const prompt = free ? null : $('prompt').value.trim()
   if (!free && !prompt) return say('Say what to do.', true)
   if (where === 'local' && !CLIP_EXT.test(state.clip.name)) return say('Pick an MP4, MOV or WEBM clip to run on this computer.', true)
-  if (where === 'local' && [state.clip, ...state.people].some((f) => f.blob.size > 50_000_000)) return say('Pick files under 50 MB to run on this computer.', true)
+  if (where === 'local' && state.people.some((f) => f.blob.size > 50_000_000)) return say('Pick pictures under 50 MB to run on this computer.', true)
   let plan = null
   if (where === 'local' && desk) {
     try {
@@ -1148,12 +1315,14 @@ $('go').addEventListener('click', async () => {
   say('')
   const stamp = Date.now().toString(36)
   const secs = seconds()
-  const files = free ? [state.clip, ...state.people] : [state.clip, ...state.refs]
+  const clip = state.clip
+  const from = tenth(state.start)
+  const others = free ? state.people : state.refs
   const take = {
-    id: `take-${stamp}`, created: Date.now(), where, model, mode: free ? null : state.mode, prompt, secs, length: secs, start: Number(state.start.toFixed(1)),
+    id: `take-${stamp}`, created: Date.now(), where, model, mode: free ? null : state.mode, prompt, secs, length: secs, start: from,
     quality: free ? null : state.quality, parts: model === 'scail2' ? segmentsOf(scailFrames(secs)).length : 1,
     pic: (free ? state.people[0]?.blob : state.refs[0]?.blob) ?? null, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
-    bytes0: files.reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
+    bytes0: [clip, ...others].reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -1184,6 +1353,13 @@ $('go').addEventListener('click', async () => {
       if (take.stopping || !job.live) return
       move(take, 'upload')
     }
+    take.note = 'cutting the part you chose'
+    drawLive(take)
+    const { file: part, offset } = await pieceOf(clip, from, tenth(from + secs))
+    if (take.stopping || !job.live) return
+    take.note = ''
+    if (where === 'local' && part.blob.size > 50_000_000) throw new Error('The part you chose is over 50 MB. Pick a shorter part or a smaller clip to run on this computer.')
+    const files = [part, ...others]
     const slot = uploadKey(take.owner, where)
     const todo = files.filter((f) => !f.uploaded[slot])
     const total = todo.reduce((n, f) => n + f.blob.size, 0)
@@ -1191,8 +1367,8 @@ $('go').addEventListener('click', async () => {
     take.bytes = runner.live ? { done: 0, total } : null
     for (const f of todo) {
       if (!job.live) return
-      const ext = f === state.clip ? (f.name.match(CLIP_EXT)?.[1] ?? 'mp4').toLowerCase() : f.ext
-      const name = where === 'local' ? `${APP}-${stamp}-${f === state.clip ? 'clip' : f === state.people[0] ? 'left' : 'right'}.${ext}` : `${APP}-${stamp}-${f.name}`
+      const ext = f.ext
+      const name = where === 'local' ? `${APP}-${stamp}-${f === part ? 'clip' : f === state.people[0] ? 'left' : 'right'}.${ext}` : `${APP}-${stamp}-${f.name}`
       const got = await job.hold(runner.upload(f.blob, name, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) }))
       if (where === 'local' && !got.toLowerCase().endsWith(`.${ext}`)) throw new Error('Update Comfy Desktop so it can send your clip to ComfyUI.')
       f.uploaded[slot] = got
@@ -1203,8 +1379,8 @@ $('go').addEventListener('click', async () => {
     move(take, 'queue')
     drawLive(take)
     take.graph = free
-      ? graphOf(model, { where, clip: state.clip.uploaded[slot], start: take.start, secs, w: state.clip.w, h: state.clip.h, left: state.people[0].uploaded[slot], right: state.people[1].uploaded[slot], seed: Math.floor(Math.random() * 2 ** 31) })
-      : seedanceGraph({ mode: state.mode, clipName: state.clip.uploaded[slot], start: take.start, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt })
+      ? graphOf(model, { where, clip: part.uploaded[slot], start: offset, secs, w: clip.w, h: clip.h, left: state.people[0].uploaded[slot], right: state.people[1].uploaded[slot], seed: Math.floor(Math.random() * 2 ** 31) })
+      : seedanceGraph({ mode: state.mode, clipName: part.uploaded[slot], start: offset, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt })
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag('Genjutsu', 0), { model: take.model }), lateRun(take))
@@ -1460,7 +1636,7 @@ async function recreate(ex) {
   $('quality').value = state.quality
   clearClip()
   state.refs = []
-  for (const src of r.refs ?? []) addRef(await (await fetch(src)).blob(), src.split('/').pop())
+  for (const src of r.refs ?? []) await addRef(await (await fetch(src)).blob(), src.split('/').pop())
   drawRefs()
   if (r.clip) await setClip(await (await fetch(r.clip)).blob(), r.clip.split('/').pop())
   drawChoices()
