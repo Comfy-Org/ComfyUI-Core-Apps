@@ -189,7 +189,7 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
-import { cancelStart, localDesk, markLocalOff, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel, whereText } from '/apps/lib/where.js'
@@ -1171,7 +1171,7 @@ $('go').addEventListener('click', async () => {
   const take = {
     id: `take-${stamp}`, created: Date.now(), where, model, mode: free ? null : state.mode, prompt, secs, length: secs, start: Number(state.start.toFixed(1)),
     quality: free ? null : state.quality, parts: model === 'scail2' ? segmentsOf(scailFrames(secs)).length : 1,
-    pic: (free ? state.people[0]?.blob : state.refs[0]?.blob) ?? null, needs, boot: !!plan?.boot, setup: !!plan?.setup, setupBytes: plan?.setupBytes ?? 0,
+    pic: (free ? state.people[0]?.blob : state.refs[0]?.blob) ?? null, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
     bytes0: files.reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
   }
   take.stage = stagesOf(take)[0].id
@@ -1185,10 +1185,11 @@ $('go').addEventListener('click', async () => {
   const runner = where === 'cloud' ? cloud : here
   try {
     if (take.boot) {
+      const stopEarly = take.installing ? downloadWhileInstalling(desk, LOCAL_FILES[model] ?? [], (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
       const started = await startDesk(desk, {
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
-      })
+      }).finally(stopEarly)
       if (take.stopping || !job.live) return
       await openDesk(started)
       if (take.stopping || !job.live) return

@@ -678,7 +678,7 @@ $('go').addEventListener('click', async () => {
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: source.kind, name: source.name,
     source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null, bright: state.bright, nits: NITS[state.bright],
-    engine: ENGINE[where], boot: !!plan?.boot, setup: !!plan?.setup, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    engine: ENGINE[where], boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
