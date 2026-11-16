@@ -143,6 +143,7 @@ import { whereLabel } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState } from '/apps/lib/run-state.js'
 import { t as copy } from '/apps/lib/copy.js'
+import { cloudOutput, fetchFailed } from '/apps/lib/cloud-output.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -249,24 +250,7 @@ const cloud = bridge
         const r = await cloudRunState(web, id)
         return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs), text: textsOf(r.outputs) } : r
       },
-      async fetch(f, onProgress) {
-        const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
-        const res = await web(`/view?${q}`)
-        const total = Number(res.headers.get('content-length')) || 0
-        const type = res.headers.get('content-type') ?? 'application/octet-stream'
-        if (!res.body || !onProgress) return await res.blob()
-        const reader = res.body.getReader()
-        const parts = []
-        let got = 0
-        for (;;) {
-          const { done, value } = await reader.read()
-          if (done) break
-          parts.push(value)
-          got += value.length
-          onProgress(got, total)
-        }
-        return new Blob(parts, { type })
-      }
+      fetch: (f, onProgress) => cloudOutput(web, f, onProgress)
     }
 
 const adStore = takeStore('product-ads')
@@ -644,6 +628,7 @@ const lateRun = (t, key) => ({
   fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, failedAt: saved.stage }))
 })
 const fileOf = (r, node) => r.files.find((f) => f.node === node)
+const bring = (job, f, onProgress) => job.hold(cloud.fetch(f, onProgress)).catch((err) => { throw job.live && !/Sign in/.test(err.message) ? new Error(fetchFailed('cloud')) : err })
 async function lengthOf(blob) {
   const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer())
   return buf.duration
@@ -669,10 +654,10 @@ async function drive(t, job) {
       const first = fileOf(r, 's1_save')
       const lines = t.plan.shots.map((_, i) => fileOf(r, `l${i + 1}_save`))
       if (!first || lines.some((f) => !f)) throw new Error('The first shot or the voice did not come back.')
-      t.stills[0] = await job.hold(cloud.fetch(first))
+      t.stills[0] = await bring(job, first)
       t.lineNames = lines.map((f) => f.filename)
       t.lineSeconds = []
-      for (const f of lines) t.lineSeconds.push(Number((await lengthOf(await job.hold(cloud.fetch(f)))).toFixed(2)))
+      for (const f of lines) t.lineSeconds.push(Number((await lengthOf(await bring(job, f))).toFixed(2)))
       t.firstName = first.filename
       await saveAd(t)
       drawPlan(t)
@@ -686,7 +671,7 @@ async function drive(t, job) {
         for (let k = 1; k < t.plan.shots.length; k++) {
           const f = fileOf(r, `s${k + 1}_save`)
           if (!f) throw new Error(`Shot ${k + 1} did not come back.`)
-          t.stills[k] = await job.hold(cloud.fetch(f))
+          t.stills[k] = await bring(job, f)
           names.push(f.filename)
           drawPlan(t)
         }
@@ -702,7 +687,7 @@ async function drive(t, job) {
     move(t, 'fetch')
     t.bytes = cloud.live ? { done: 0, total: 0 } : null
     drawLive(t)
-    const video = await job.hold(cloud.fetch(result, (done, total) => { t.bytes = { done, total }; drawLive(t) }))
+    const video = await bring(job, result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
     Object.assign(t, { state: 'done', result: video, finished: Date.now() })
     learnSpeed(t)
     keepInAccount(t.runs.video)

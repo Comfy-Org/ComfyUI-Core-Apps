@@ -158,6 +158,7 @@ import { qualityPicker } from '/apps/lib/quality.js'
 import { whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const APP = 'extend-picture'
@@ -311,23 +312,6 @@ const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t 
 function imagesOf(outputs) {
   return (outputs?.save?.images ?? []).filter((f) => f?.filename && f.type !== 'temp')
 }
-async function readBlob(res, onProgress) {
-  const total = Number(res.headers.get('content-length')) || 0
-  const type = res.headers.get('content-type') ?? 'image/png'
-  if (!res.body || !onProgress) return await res.blob()
-  const reader = res.body.getReader()
-  const parts = []
-  let got = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    parts.push(value)
-    got += value.length
-    onProgress(got, total)
-  }
-  return new Blob(parts, { type })
-}
-
 async function web(path, init = {}) {
   const auth = await runs.auth()
   if (auth.kind === 'none') throw new Error('Sign in first.')
@@ -395,10 +379,7 @@ const cloud = bridge
         const r = await cloudRunState(web, id)
         return r.state === 'done' ? { state: 'done', files: imagesOf(r.outputs) } : r
       },
-      async fetch(f, onProgress) {
-        const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
-        return readBlob(await web(`/view?${q}`), onProgress)
-      }
+      fetch: (f, onProgress) => cloudOutput(web, f, onProgress, 'image/png')
     }
 
 const LOCAL = [
@@ -464,7 +445,7 @@ const here = {
   },
   async fetch(f, onProgress) {
     const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
-    return readBlob(await local(`/view?${q}`), onProgress)
+    return readBlob(await local(`/view?${q}`), onProgress, 'image/png')
   }
 }
 
@@ -970,10 +951,12 @@ async function watch(take, job) {
   if (!job) return
   drawBusy()
   const runner = take.where === 'cloud' ? cloud : here
+  let misses = 0
   while (job.live && take.state === 'waiting') {
     if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, 'picture')
     await nap(take, 2500)
     if (!job.live || take.state !== 'waiting') break
+    let fetching = false
     try {
       const s = await job.hold(runner.status(take.runId))
       if (s?.startedAt && order(take, take.stage) < order(take, 'load')) move(take, 'load', s.startedAt)
@@ -983,6 +966,7 @@ async function watch(take, job) {
       if (r.state === 'done') {
         if (!r.files.length) { fail(take, 'The run finished with no picture.'); break }
         move(take, 'fetch')
+        fetching = true
         const pictures = []
         const sizes = r.files.map(() => ({ done: 0, total: 0 }))
         for (const [i, f] of r.files.entries()) {
@@ -998,6 +982,7 @@ async function watch(take, job) {
     } catch (err) {
       if (!job.live) return
       if (/Sign in/.test(err.message) || err.blocked || err.off) { fail(take, err.message); break }
+      if (fetching && ++misses >= FETCH_TRIES) { fail(take, fetchFailed(take.where)); break }
     }
   }
   if (job.live && take.state !== 'waiting' && active.has(take.id)) await finish(take)

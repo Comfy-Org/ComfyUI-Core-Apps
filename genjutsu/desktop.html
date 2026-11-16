@@ -195,6 +195,7 @@ import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel, whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -527,23 +528,6 @@ function filesOf(outputs) {
       if (Array.isArray(list)) for (const f of list) if (f?.filename && f.type !== 'input' && f.type !== 'temp') files.push({ ...f, node })
   return files
 }
-async function readBlob(res, onProgress) {
-  const total = Number(res.headers.get('content-length')) || 0
-  const type = res.headers.get('content-type') ?? 'video/mp4'
-  if (!res.body || !onProgress) return await res.blob()
-  const reader = res.body.getReader()
-  const parts = []
-  let got = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    parts.push(value)
-    got += value.length
-    onProgress(got, total)
-  }
-  return new Blob(parts, { type })
-}
-
 async function web(path, init = {}) {
   const auth = await runs.auth()
   if (auth.kind === 'none') throw new Error('Sign in first.')
@@ -623,10 +607,7 @@ const cloud = bridge
         const r = await cloudRunState(web, id)
         return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs) } : r
       },
-      async fetch(f, onProgress) {
-        const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
-        return readBlob(await web(`/view?${q}`), onProgress)
-      }
+      fetch: (f, onProgress) => cloudOutput(web, f, onProgress, 'video/mp4')
     }
 
 const ADDR_KEY = `${APP}:comfyui`
@@ -691,7 +672,7 @@ const here = {
   },
   async fetch(f, onProgress) {
     const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
-    return readBlob(await local(`/view?${q}`), onProgress)
+    return readBlob(await local(`/view?${q}`), onProgress, 'video/mp4')
   }
 }
 
@@ -1260,11 +1241,13 @@ async function watch(take, job) {
   take.stage ??= 'queue'
   drawBusy()
   const runner = take.where === 'cloud' ? cloud : here
+  let misses = 0
   const first = (RUN_STAGES[take.model] ?? RUN_STAGES.seedance)[0].id
   while (job.live && take.state === 'waiting') {
     if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, 'video')
     await nap(take, 4000)
     if (!job.live || take.state !== 'waiting') break
+    let fetching = false
     try {
       const s = await job.hold(runner.status(take.runId))
       if (s?.startedAt && order(take, take.stage) < order(take, first)) move(take, first, s.startedAt)
@@ -1276,6 +1259,7 @@ async function watch(take, job) {
         const source = r.files.find((f) => f.node === 'src_save')
         if (!result) { fail(take, 'The run finished with no clip.'); break }
         move(take, 'fetch')
+        fetching = true
         take.bytes = runner.live ? { done: 0, total: 0 } : null
         drawLive(take)
         const clip = await job.hold(runner.fetch(result, (done, total) => { take.bytes = { done, total: total || done }; drawLive(take) }))
@@ -1286,6 +1270,7 @@ async function watch(take, job) {
     } catch (err) {
       if (!job.live) return
       if (/Sign in/.test(err.message) || err.blocked || err.off) { if (take.where === 'local') fail(take, err.message); break }
+      if (fetching && ++misses >= FETCH_TRIES) { fail(take, fetchFailed(take.where)); break }
     }
   }
   if (job.live && take.state === 'waiting') { job.drop(); return drawBusy() }

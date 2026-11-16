@@ -126,6 +126,7 @@ import { whereLabel } from '/apps/lib/where.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -235,23 +236,6 @@ function graph({ where, kind, file, bg, seed, w, hgt }) {
 
 const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t ?? '').trim()
 const filesOf = (outputs) => Object.values(outputs?.save ?? {}).filter(Array.isArray).flat().filter((f) => f?.filename && f.type !== 'temp')
-async function readBlob(res, onProgress) {
-  const total = Number(res.headers.get('content-length')) || 0
-  const type = res.headers.get('content-type') ?? 'application/octet-stream'
-  if (!res.body || !onProgress) return await res.blob()
-  const reader = res.body.getReader()
-  const parts = []
-  let got = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    parts.push(value)
-    got += value.length
-    onProgress(got, total)
-  }
-  return new Blob(parts, { type })
-}
-
 async function web(path, init = {}) {
   const auth = await runs.auth()
   if (auth.kind === 'none') throw new Error('Sign in first.')
@@ -318,10 +302,7 @@ const cloud = bridge
         const r = await cloudRunState(web, id)
         return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs) } : r
       },
-      async fetch(f, onProgress) {
-        const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
-        return readBlob(await web(`/view?${q}`), onProgress)
-      }
+      fetch: (f, onProgress) => cloudOutput(web, f, onProgress)
     }
 
 const LOCAL = [
@@ -834,10 +815,12 @@ async function watch(take, job) {
   if (!job) return
   drawBusy()
   const runner = take.where === 'cloud' ? cloud : here
+  let misses = 0
   while (job.live && take.state === 'waiting') {
     if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, take.kind === 'video' ? 'video' : 'picture')
     await nap(take, 2500)
     if (!job.live || take.state !== 'waiting') break
+    let fetching = false
     try {
       const s = await job.hold(runner.status(take.runId))
       if (s?.startedAt && order(take, take.stage) < order(take, 'load')) move(take, 'load', s.startedAt)
@@ -848,6 +831,7 @@ async function watch(take, job) {
         const f = r.files[0]
         if (!f) { fail(take, 'The run finished with no file.'); break }
         move(take, 'fetch')
+        fetching = true
         const result = await job.hold(runner.fetch(f, (done, total) => {
           take.bytes = { done, total: total || done }
           drawLive(take)
@@ -858,6 +842,7 @@ async function watch(take, job) {
     } catch (err) {
       if (!job.live) return
       if (/Sign in/.test(err.message) || err.blocked || err.off) { fail(take, err.message); break }
+      if (fetching && ++misses >= FETCH_TRIES) { fail(take, fetchFailed(take.where)); break }
     }
   }
   if (job.live && take.state !== 'waiting' && active.has(take.id)) await finish(take)
