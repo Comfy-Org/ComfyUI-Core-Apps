@@ -153,6 +153,19 @@ select, input[type='text'], input:not([type]), .addr input, input.field {
   width: 100%; height: 32px; padding: 0 10px; border: 0;
   border-radius: var(--radius-control); background: var(--secondary);
 }
+.build-pick { margin-top: 10px; }
+.build-pick select {
+  color-scheme: dark; appearance: none; padding-right: 28px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position: right 15px center, right 10px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.build-pick option { background: var(--surface); color: var(--foreground); }
+.build-pick .conn { margin: 6px 0 0; }
 .addr { display: flex; gap: 6px; }
 .addr button { flex: none; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); font-weight: 500; }
 .local {
