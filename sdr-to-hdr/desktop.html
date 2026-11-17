@@ -41,6 +41,37 @@
   .cmp .side.r { right: 8px; color: var(--foreground); }
   .cmp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; z-index: 3; }
   .cmp .play { position: absolute; right: 8px; top: 8px; z-index: 4; width: 30px; height: 30px; border-radius: 8px; background: var(--media-overlay); color: var(--foreground); font-size: 12px; }
+  #needs ul { margin: 4px 0; padding-left: 20px; }
+  .knob + .knob { margin-top: 12px; }
+  .knob .label { display: flex; justify-content: space-between; }
+  .knob output { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .knob input, .check-bar .param input { display: block; width: 100%; min-width: 0; margin: 0; accent-color: var(--foreground); }
+  .tick { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--foreground); font-size: var(--text-body); cursor: pointer; }
+  .tick input { width: 16px; height: 16px; margin: 0; accent-color: var(--foreground); }
+  .adv-reset { display: block; height: 32px; margin: 12px 0 0 auto; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; }
+  .adv-reset:hover { background: var(--accent); }
+  .cmp .hv { position: absolute; inset: 0; z-index: 5; background: var(--window); }
+  .hv canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .hv[data-ab="on"] { cursor: ew-resize; touch-action: pan-y; }
+  .hv-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 6px var(--media-overlay); pointer-events: none; }
+  .hv-tag { position: absolute; bottom: 8px; padding: 2px 8px; border-radius: 7px; background: var(--media-overlay); font-size: var(--text-body); font-weight: 500; pointer-events: none; }
+  .hv-tag.l { left: 8px; }
+  .hv-tag.r { right: 8px; }
+  .hv[data-ab="off"] .hv-line, .hv[data-ab="off"] .hv-tag { display: none; }
+  .acts button[aria-pressed="true"] { background: var(--accent); color: var(--foreground); }
+  .check-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 24px; align-items: start; max-height: 320px; overflow-y: auto; padding: 12px; }
+  .check-bar .param { display: grid; grid-template-columns: 96px 1fr 72px; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--muted-foreground); font-size: var(--text-body); }
+  .check-bar .param output { text-align: right; color: var(--foreground); font-variant-numeric: tabular-nums; }
+  .check-bar .hv-pick { grid-template-columns: 96px 1fr; }
+  .check-bar .adv summary { margin-top: 4px; }
+  .hv-scopes, .hv-controls { display: grid; gap: 10px; min-width: 0; }
+  .hv-scope { display: block; width: 100%; height: auto; aspect-ratio: 10 / 3; border-radius: var(--radius-control); background: var(--window); }
+  .hv-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hv-tools button { height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--muted-foreground); font-size: var(--text-body); font-weight: 500; }
+  .hv-tools button:hover:not(:disabled) { color: var(--foreground); }
+  .hv-tools button[aria-pressed="true"] { background: var(--accent); color: var(--foreground); }
+  .hv-tools button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .check-note { margin: 0; color: var(--muted-foreground); font-size: var(--text-body); }
 </style>
 </head>
 <body>
@@ -62,6 +93,7 @@
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
+    <div class="src-note" id="needs" hidden></div>
 
     <div>
       <div class="label">Your picture or video</div>
@@ -74,13 +106,23 @@
     </div>
 
     <div>
-      <div class="label">How bright the brightest parts get</div>
+      <div class="label" data-copy="sdrToHdrBrightness">Brightness</div>
       <div class="seg" id="bright">
         <button data-bright="gentle" title="400 nits">Gentle</button>
         <button class="on" data-bright="normal" title="650 nits">Normal</button>
         <button data-bright="strong" title="1000 nits">Strong</button>
       </div>
     </div>
+
+    <details class="adv" id="advBox">
+      <summary data-copy="advanced">Advanced</summary>
+      <div class="knob"><label class="label" for="contrast"><span data-copy="hdrContrast">Contrast</span><output id="contrastOut">100</output></label><input type="range" id="contrast" min="0" max="200" step="5" value="100"></div>
+      <div class="knob"><label class="label" for="saturation"><span data-copy="hdrSaturation">Saturation</span><output id="saturationOut">100</output></label><input type="range" id="saturation" min="0" max="200" step="5" value="100"></div>
+      <div class="knob"><label class="label" for="gray"><span data-copy="sdrToHdrMidTones">Mid-tones</span><output id="grayOut">50</output></label><input type="range" id="gray" min="10" max="100" step="5" value="50"></div>
+      <label class="tick"><input type="checkbox" id="deband" checked><span data-copy="sdrToHdrDeband">Clean up banding</span></label>
+      <label class="tick" id="seqBox" hidden><input type="checkbox" id="seq"><span data-copy="sdrToHdrSequence">EXR sequence</span></label>
+      <button class="adv-reset" id="advReset" type="button" data-copy="reset">Reset</button>
+    </details>
 
     <button class="go" id="go">Make HDR<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
@@ -103,8 +145,9 @@
       <div class="how-good">
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
-          <li data-line="sdrToHdrHowWhite">Pure white parts stay white.</li>
           <li data-line="sdrToHdrHowVideos">Videos: first 10 seconds, up to 1920 px.</li>
+          <li data-line="sdrToHdrHowRtx">This computer needs an NVIDIA RTX graphics card.</li>
+          <li data-line="sdrToHdrHowInspect">Press Inspect on a result to read its real brightness.</li>
           <li data-line="sdrToHdrHowScreen">You see the difference only on an HDR screen.</li>
         </ul>
       </div>
@@ -117,15 +160,17 @@
       <p>A normal (SDR) picture or video tops out at plain white. This app works out how bright the lights, sky and shiny bits would be on an HDR screen and gives you a file that holds that extra brightness. It is a careful guess: detail that was already lost to pure white in the original can't come back.</p>
       <h2>Where it runs</h2>
       <ol>
-        <li><b>Comfy Cloud</b> uses NVIDIA RTX TrueHDR on a Comfy Cloud GPU, with its banding cleanup on. It uses a few credits from your Comfy account; the price shows on Make HDR.</li>
-        <li><b>This computer</b> uses ComfyUI's built-in Convert SDR to HDR node. There is nothing to download, it is free, and nothing leaves your computer. It needs ComfyUI 0.41 or newer.</li>
+        <li><b>Comfy Cloud</b> uses NVIDIA RTX TrueHDR on a Comfy Cloud GPU. You set the brightness; contrast, saturation, mid-tones and banding cleanup are under Advanced. It uses a few credits from your Comfy account.</li>
+        <li><b>This computer</b> uses the same NVIDIA RTX TrueHDR in your own ComfyUI. It is free and nothing leaves your computer. It needs an NVIDIA RTX graphics card, the NVIDIA RTX nodes and ComfyUI 0.41 or newer. The page says if something is missing.</li>
         <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, it just works.</li>
       </ol>
       <h2>The files you get</h2>
       <ul>
         <li><b>HDR picture:</b> AVIF, 10-bit, Rec.2020 color with the HLG curve (BT.2100). Chrome and Edge show it as HDR on an HDR screen.</li>
         <li><b>HDR master:</b> OpenEXR, 16-bit float, linear light with Rec.709 colors. 1.0 is normal white and the brightest parts go above it, up to about 3 to 5. For editing and compositing apps.</li>
-        <li><b>HDR video:</b> MP4, AV1 10-bit, Rec.2020 HLG, with the sound kept. Videos use the first 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920.</li>
+        <li><b>HDR video:</b> MP4, AV1 10-bit, Rec.2020 HLG, with the sound kept. Videos use the first 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920. One frame also comes back as an EXR, for Inspect.</li>
+        <li><b>EXR sequence:</b> on This computer only. For a video, tick EXR sequence under Advanced before you press Make HDR. Every frame is then also saved as an OpenEXR file (16-bit float, linear Rec.709), and the result gets an EXR sequence button that saves them all as one ZIP. It is big, about 3 MB a frame at 1280 × 720, and the run takes much longer.</li>
+        <li><b>Inspect:</b> on a finished result, Inspect opens the EXR and reads its real brightness values. It says how bright the brightest point is and how much of the frame is brighter than normal white. Lower Exposure and the bright parts keep their detail. A|B puts the original on the left with the same settings. HDR areas paints everything brighter than normal white in pink. The histogram and parade show brightness in stops, with a line at normal white. Tone map, Tone and Color change only this view, not your files.</li>
         <li>On a normal (SDR) screen, your browser tones the HDR side down to fit, so the two sides look much alike. Look at it on an HDR screen to see the difference.</li>
       </ul>
     </section>
@@ -148,6 +193,8 @@ import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { byUser } from '/apps/lib/panel.js'
+import { hdrViewer, readExr } from '/apps/lib/hdr-viewer.js'
+import { t as copy } from '/apps/lib/copy.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -173,19 +220,21 @@ const MAX_SIDE = 3840
 const VIDEO_SIDE = 1920
 const MAX_SECONDS = 10
 const MAX_BYTES = 50e6
-const ENGINE = { cloud: 'NVIDIA RTX TrueHDR', local: 'ComfyUI SDR to HDR' }
+const ENGINE = 'NVIDIA RTX TrueHDR'
+const LOOK = { contrast: 100, saturation: 100, gray: 50, deband: true }
 const FORMAT = {
   avif: 'AVIF · 10-bit · Rec.2020 HLG',
   exr: 'EXR · 16-bit float · linear Rec.709',
   video: 'MP4 · AV1 10-bit · Rec.2020 HLG'
 }
-const OUT = ['avif', 'exr', 'save']
+const OUT = ['avif', 'exr', 'ref', 'save']
 const TYPES = { avif: 'image/avif', exr: 'image/x-exr', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' }
 const extOf = (name) => (name.split('.').pop() ?? '').toLowerCase()
 const typed = (blob, name) => (TYPES[extOf(name)] && blob.type !== TYPES[extOf(name)] ? new Blob([blob], { type: TYPES[extOf(name)] }) : blob)
 const hdrScreen = matchMedia('(dynamic-range: high)').matches
 
-function graph({ where, kind, file, nits, fit }) {
+function graph({ kind, file, nits, fit, look, seconds, seq, id }) {
+  const p = { ...LOOK, ...look }
   const g = {}
   let frames
   if (kind === 'video') {
@@ -201,19 +250,27 @@ function graph({ where, kind, file, nits, fit }) {
     g.load = { class_type: 'LoadImage', inputs: { image: file } }
     frames = ['load', 0]
   }
-  g.hdr = where === 'cloud'
-    ? { class_type: 'RTXTrueHDR', inputs: { images: frames, contrast: 100, saturation: 100, middle_gray: 50, luminance: nits, debanding: true, output_colorspace: 'HDR' } }
-    : { class_type: 'ImageSDRToHDR', inputs: { image: frames, algorithm: 'lottes', 'algorithm.target_luminance': nits } }
+  g.hdr = { class_type: 'RTXTrueHDR', inputs: { images: frames, contrast: p.contrast, saturation: p.saturation, middle_gray: p.gray, luminance: nits, debanding: p.deband, output_colorspace: 'HDR' } }
+  let still = ['hdr', 0]
   if (kind === 'video') {
     g.mk = { class_type: 'CreateVideo', inputs: { images: ['hdr', 0], fps: ['parts', 2], audio: ['parts', 1], bit_depth: 10, color_space: 'HDR' } }
     g.save = { class_type: 'SaveVideo', inputs: { video: ['mk', 0], filename_prefix: `apps/${APP}/hdr-video`, format: 'mp4', 'format.codec': 'av1', 'format.codec.encoding': 're-encode', 'format.codec.encoding.crf': 30 } }
-    return g
+    const at = Math.floor(Math.min(MAX_SECONDS, seconds ?? 0) * 12)
+    g.pick = { class_type: 'ImageFromBatch', inputs: { image: ['hdr', 0], batch_index: at, length: 1 } }
+    g.was = { class_type: 'ImageFromBatch', inputs: { image: frames, batch_index: at, length: 1 } }
+    g.ref = { class_type: 'SaveImage', inputs: { images: ['was', 0], filename_prefix: `apps/${APP}/sdr-frame` } }
+    still = ['pick', 0]
+    if (seq) {
+      g.all = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'linear' } }
+      g.seq = { class_type: 'SaveImageAdvanced', inputs: { images: ['all', 0], filename_prefix: `apps/${APP}/${id ?? 'seq'}/frame`, format: 'exr', 'format.bit_depth': '16-bit float', 'format.input_color_space': 'linear' } }
+    }
+  } else {
+    g.avif = { class_type: 'SaveImageAdvanced', inputs: { images: ['hdr', 0], filename_prefix: `apps/${APP}/hdr`, format: 'avif', 'format.bit_depth': '10-bit YUV420', 'format.input_color_space': 'HDR', 'format.crf': 20, 'format.save_mode': 'still images' } }
+    g.tm = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'sRGB' } }
+    g.save = { class_type: 'SaveImage', inputs: { images: ['tm', 0], filename_prefix: `apps/${APP}/preview` } }
   }
-  g.avif = { class_type: 'SaveImageAdvanced', inputs: { images: ['hdr', 0], filename_prefix: `apps/${APP}/hdr`, format: 'avif', 'format.bit_depth': '10-bit YUV420', 'format.input_color_space': 'HDR', 'format.crf': 20, 'format.save_mode': 'still images' } }
-  g.lin = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'linear' } }
-  g.exr = { class_type: 'SaveImageAdvanced', inputs: { images: ['lin', 0], filename_prefix: `apps/${APP}/hdr`, format: 'exr', 'format.bit_depth': '16-bit float', 'format.input_color_space': 'linear' } }
-  g.tm = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'sRGB' } }
-  g.save = { class_type: 'SaveImage', inputs: { images: ['tm', 0], filename_prefix: `apps/${APP}/preview` } }
+  g.lin = { class_type: 'ImageColorSpace', inputs: { image: still, source: 'HDR', destination: 'linear' } }
+  g.exr = { class_type: 'SaveImageAdvanced', inputs: { images: ['lin', 0], filename_prefix: `apps/${APP}/${kind === 'video' ? 'hdr-frame' : 'hdr'}`, format: 'exr', 'format.bit_depth': '16-bit float', 'format.input_color_space': 'linear' } }
   return g
 }
 
@@ -372,11 +429,23 @@ function showHelp(err) {
   )
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+const rtxNeeds = () => [copy('sdrToHdrRtxCard'), copy('sdrToHdrRtxNodes')]
+let localLacks = []
 async function checkNodes() {
   const read = async (node) => (await (await local(`/object_info/${node}`)).json())[node]
-  const [sdr, space, save, make] = await Promise.all(['ImageSDRToHDR', 'ImageColorSpace', 'SaveImageAdvanced', 'CreateVideo'].map(read))
+  const [rtx, space, save, make] = await Promise.all(['RTXTrueHDR', 'ImageColorSpace', 'SaveImageAdvanced', 'CreateVideo'].map(read))
   const formats = comboOptions(save?.input?.required?.format).map((o) => o?.key ?? o)
-  return !!sdr && !!space && formats.includes('avif') && formats.includes('exr') && comboOptions(make?.input?.optional?.color_space).includes('HDR')
+  const ready = !!space && formats.includes('avif') && formats.includes('exr') && comboOptions(make?.input?.optional?.color_space).includes('HDR')
+  localLacks = ready && !rtx ? rtxNeeds() : []
+  drawNeeds()
+  return ready
+}
+const lacking = (where) => (where === 'local' ? localLacks : [])
+const lacksText = () => copy('sdrToHdrCannotRun', { engine: ENGINE })
+function drawNeeds() {
+  const list = lacking(state.where)
+  $('needs').hidden = !list.length
+  $('needs').replaceChildren(...(list.length ? [h('b', {}, copy('sdrToHdrNeeds', { engine: ENGINE })), h('ul', {}, ...rtxNeeds().map((x) => h('li', {}, x))), copy('sdrToHdrAddNodes')] : []))
 }
 function deskLive(clientId) {
   const off = desk.onLocalEvent((msg) => readMessage(msg, onLive))
@@ -406,8 +475,8 @@ async function connect(tried = []) {
       return
     }
     const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
-    $('conn').className = 'conn ok'
-    $('conn').textContent = `Connected: ComfyUI ${version}${gpu ? ` on ${gpu}` : ''}. Nothing to download.`
+    $('conn').className = localLacks.length ? 'conn bad' : 'conn ok'
+    $('conn').textContent = localLacks.length ? copy('sdrToHdrConnectedCannotRun', { version, engine: ENGINE }) : `Connected: ComfyUI ${version}${gpu ? ` on ${gpu}` : ''}.`
     localReady = true
     localLive?.close()
     localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
@@ -438,10 +507,32 @@ $('where').addEventListener('click', (e) => {
   if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
+  drawNeeds()
+  drawSeq()
   drawPrice()
   if (state.where === 'local' && !localReady && !desk) connect()
 })
 $('bright').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.bright = b.dataset.bright; pick('bright', 'bright', state.bright) })
+const KNOBS = ['contrast', 'saturation', 'gray']
+const lookNow = () => ({ contrast: Number($('contrast').value), saturation: Number($('saturation').value), gray: Number($('gray').value), deband: $('deband').checked })
+function drawLook() {
+  for (const id of KNOBS) $(`${id}Out`).textContent = $(id).value
+}
+function setLook(look) {
+  const p = { ...LOOK, ...look }
+  for (const id of KNOBS) $(id).value = p[id]
+  $('deband').checked = !!p.deband
+  drawLook()
+}
+const ADV_KEY = `${APP}:advanced`
+$('advBox').open = localStorage.getItem(ADV_KEY) === '1'
+$('advBox').addEventListener('toggle', () => localStorage.setItem(ADV_KEY, $('advBox').open ? '1' : '0'))
+$('advReset').addEventListener('click', () => { setLook(LOOK); $('seq').checked = false })
+for (const id of KNOBS) $(id).addEventListener('input', drawLook)
+function drawSeq() {
+  $('seqBox').hidden = source?.kind !== 'video' || state.where !== 'local'
+}
+const wantsSeq = () => !$('seqBox').hidden && $('seq').checked
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
@@ -504,6 +595,7 @@ const ask = $('ask')
 function drawSource() {
   const drop = $('drop')
   drop.classList.toggle('has', !!source)
+  drawSeq()
   $('srcInfo').hidden = !source
   $('srcNote').hidden = !source?.note
   if (srcUrl) URL.revokeObjectURL(srcUrl)
@@ -536,13 +628,13 @@ $('drop').addEventListener('drop', (e) => {
   if (f) takeFile(f)
 })
 
-const gpuOf = (kind, seconds) => (kind === 'video' ? 4 + 1.2 * Math.min(MAX_SECONDS, seconds ?? MAX_SECONDS) : 4)
+const gpuOf = (kind, seconds) => (kind === 'video' ? 3 + 0.9 * Math.min(MAX_SECONDS, seconds ?? MAX_SECONDS) : 4)
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
   if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
   const kind = source?.kind ?? 'image'
-  const est = await priceRun([{ workflow: graph({ where: 'cloud', kind, file: '', nits: NITS[state.bright], fit: false }), gpu: gpuOf(kind, source?.duration) }]).catch(() => null)
+  const est = await priceRun([{ workflow: graph({ kind, file: '', nits: NITS[state.bright], fit: false, look: lookNow() }), gpu: gpuOf(kind, source?.duration) }]).catch(() => null)
   if (turn !== priceTurn) return
   $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
@@ -601,7 +693,7 @@ const cloudLive = cloud.live
       return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
     }, (runId, e) => onLive(runId, e, mine())))
   : null
-const STAGE_OF = { load: 'load', cut: 'load', parts: 'load', fit: 'load', hdr: 'hdr', mk: 'save', avif: 'save', lin: 'save', exr: 'save', tm: 'save', save: 'save' }
+const STAGE_OF = { load: 'load', cut: 'load', parts: 'load', fit: 'load', hdr: 'hdr', mk: 'save', pick: 'save', was: 'save', ref: 'save', all: 'save', seq: 'save', avif: 'save', lin: 'save', exr: 'save', tm: 'save', save: 'save' }
 function onLive(runId, e, running = [...active.values()]) {
   const t = running.find((x) => x.runId === runId)
   if (!t || t.state !== 'waiting') return
@@ -666,13 +758,17 @@ $('go').addEventListener('click', async () => {
     }
   }
   if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Make HDR once it says Connected.', true) }
+  if (localReady && lacking(where).length) {
+    await checkNodes().catch(() => false)
+    if (lacking(where).length) return say(lacksText(), true)
+  }
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const runner = where === 'cloud' ? cloud : here
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: source.kind, name: source.name,
     source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null, bright: state.bright, nits: NITS[state.bright],
-    engine: ENGINE[where], boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    look: lookNow(), seq: wantsSeq(), engine: ENGINE, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -695,11 +791,12 @@ $('go').addEventListener('click', async () => {
       move(take, 'send')
     }
     if (!job.live) return
+    if (lacking(take.where).length) throw new Error(lacksText())
     const name = await job.hold(runner.upload(take.source, uploadName(take)))
     if (take.stopping) return
     move(take, 'queue')
     const live = take.where === 'cloud' ? cloudLive?.() : localLive
-    take.graph = graph({ where: take.where, kind: take.kind, file: name, nits: take.nits, fit })
+    take.graph = graph({ kind: take.kind, file: name, nits: take.nits, fit, look: take.look, seconds: take.duration, seq: take.seq, id: take.id })
     track('run_started', { where: take.where, seconds: take.duration })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag('SDR to HDR', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
     if (take.stopping) return stopRun(take)
@@ -716,9 +813,10 @@ $('go').addEventListener('click', async () => {
 function roleOf(f, kind) {
   if (f.node === 'avif') return 'avif'
   if (f.node === 'exr') return 'exr'
+  if (f.node === 'ref') return 'ref'
   return kind === 'video' ? 'video' : 'preview'
 }
-const FETCH_ORDER = ['video', 'preview', 'avif', 'exr']
+const FETCH_ORDER = ['video', 'preview', 'avif', 'exr', 'ref']
 async function keepRun(t, change) {
   await takeDb.update(t, (saved) => {
     if (saved.state !== 'waiting' || saved.runId) return false
@@ -755,6 +853,8 @@ async function watch(take, job) {
       if (r.state === 'done') {
         const files = (r.files ?? []).filter((f) => OUT.includes(f.node)).map((f) => ({ ...f, role: roleOf(f, take.kind) })).sort((a, b) => FETCH_ORDER.indexOf(a.role) - FETCH_ORDER.indexOf(b.role))
         if (!files.some((f) => f.role === 'video' || f.role === 'preview')) { fail(take, `The run finished with no ${noun(take)}.`); break }
+        const frames = (r.files ?? []).filter((f) => f.node === 'seq').map(({ filename, subfolder, type, runId }) => ({ filename, subfolder, type, runId }))
+        if (frames.length) take.frames = frames
         if (take.stage !== 'fetch') misses = 0
         move(take, 'fetch')
         fetching = true
@@ -769,7 +869,8 @@ async function watch(take, job) {
             }, f.role))
             got[f.role] = typed(blob, f.filename)
           } catch (err) {
-            if (bridge && take.where === 'cloud' && (f.role === 'avif' || f.role === 'exr')) { take.missing = true; continue }
+            if (f.role === 'ref') continue
+            if (bridge && take.where === 'cloud' && (f.role === 'avif' || f.role === 'exr')) { if (take.kind !== 'video') take.missing = true; continue }
             throw err
           }
         }
@@ -918,6 +1019,107 @@ const ago = (t) => {
   return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString()
 }
 const baseName = (name) => (name ?? 'file').replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '-').slice(0, 60) || 'file'
+let crcTable = null
+function crc32(bytes) {
+  crcTable ??= Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0 })
+  let c = 0xffffffff
+  for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 255] ^ (c >>> 8)
+  return (c ^ 0xffffffff) >>> 0
+}
+const ZIP_LIMIT = 0xffffffff - 1e6
+function zipEntry(name, crc, size, at) {
+  const label = new TextEncoder().encode(name)
+  const fields = [20, 0, 0, 0, 0x21, [crc, 4], [size, 4], [size, 4], label.length, 0]
+  const pack = (head, list, tail) => {
+    const out = new Uint8Array(4 + list.reduce((n, x) => n + (Array.isArray(x) ? 4 : 2), 0) + tail.length)
+    const dv = new DataView(out.buffer)
+    dv.setUint32(0, head, true)
+    let p = 4
+    for (const x of list) {
+      if (Array.isArray(x)) { dv.setUint32(p, x[0], true); p += 4 } else { dv.setUint16(p, x, true); p += 2 }
+    }
+    out.set(tail, p)
+    return out
+  }
+  return { local: pack(0x04034b50, fields, label), central: pack(0x02014b50, [20, ...fields, 0, 0, 0, [0, 4], [at, 4]], label) }
+}
+const saving = new Set()
+async function saveSequence(t, button) {
+  if (saving.has(t.id)) return
+  saving.add(t.id)
+  const label = button.textContent
+  const base = baseName(t.name)
+  try {
+    if (desk) await local(`/history/${t.runId}`)
+    const parts = []
+    const central = []
+    let at = 0
+    for (let i = 0; i < t.frames.length; i += 4) {
+      button.textContent = `${i} / ${t.frames.length}`
+      const blobs = await Promise.all(t.frames.slice(i, i + 4).map((f) => here.fetch(f)))
+      for (const [k, blob] of blobs.entries()) {
+        const entry = zipEntry(`${base}-hdr/${base}_${String(i + k + 1).padStart(5, '0')}.exr`, crc32(new Uint8Array(await blob.arrayBuffer())), blob.size, at)
+        parts.push(entry.local, blob)
+        central.push(entry.central)
+        at += entry.local.length + blob.size
+        if (at > ZIP_LIMIT) throw new Error(copy('sdrToHdrZipTooBig'))
+      }
+    }
+    const end = new Uint8Array(22)
+    const dv = new DataView(end.buffer)
+    dv.setUint32(0, 0x06054b50, true)
+    dv.setUint16(8, central.length, true)
+    dv.setUint16(10, central.length, true)
+    dv.setUint32(12, central.reduce((n, x) => n + x.length, 0), true)
+    dv.setUint32(16, at, true)
+    const url = URL.createObjectURL(new Blob([...parts, ...central, end], { type: 'application/zip' }))
+    h('a', { href: url, download: `${base}-hdr-exr.zip` }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+    say(copy('sdrToHdrSequenceSaved', { count: t.frames.length }))
+  } catch (err) {
+    say(copy('sdrToHdrSequenceFailed', { why: err.message }), true)
+  } finally {
+    button.textContent = label
+    saving.delete(t.id)
+  }
+}
+function downloadsOf(t) {
+  const base = baseName(t.name)
+  if (t.kind === 'video') return [
+    h('a', { class: 'main-dl', href: urlOf(`${t.id}-video`, t.video), download: `${base}-hdr.mp4` }, 'HDR video'),
+    t.frames?.length ? h('button', { title: copy('sdrToHdrSequenceTitle', { count: t.frames.length }), onclick: (e) => saveSequence(t, e.currentTarget) }, copy('sdrToHdrSequence')) : null
+  ]
+  return [
+    t.avif ? h('a', { class: 'main-dl', href: urlOf(`${t.id}-avif`, t.avif), download: `${base}-hdr.avif` }, 'HDR picture') : null,
+    t.exr ? h('a', { href: urlOf(`${t.id}-exr`, t.exr), download: `${base}-hdr.exr` }, 'EXR') : null,
+    t.preview ? h('a', { href: urlOf(`${t.id}-prev`, t.preview), download: `${base}-preview.png` }, 'Preview') : null
+  ]
+}
+const whatOf = (t) => (t.kind === 'video' ? copy('sdrToHdrVideoFrame') : copy('sdrToHdrThePicture'))
+const checkBar = h('div', { class: 'check-bar' })
+let viewer = null
+let checked = null
+async function inspect(t, card, button) {
+  viewer ??= hdrViewer(checkBar)
+  const open = card.contains(viewer.view)
+  viewer.view.remove()
+  checkBar.remove()
+  for (const b of document.querySelectorAll('.acts button[aria-pressed]')) b.setAttribute('aria-pressed', 'false')
+  const box = card.querySelector('.cmp')
+  const playing = box?.querySelector('video.after')
+  if (open) { playing?.play().catch(() => {}); return }
+  if (!box) return
+  playing?.pause()
+  box.append(viewer.view)
+  card.append(checkBar)
+  button.setAttribute('aria-pressed', 'true')
+  if (checked === t.id) return
+  checked = t.id
+  viewer.busy(() => copy('sdrToHdrReading'))
+  const data = await readExr(t.exr).catch(() => null)
+  if (checked !== t.id) return
+  await viewer.show({ data, original: t.kind === 'video' ? t.ref : t.source, what: () => whatOf(t) })
+}
 let broughtBack = false
 function bringLocalBack() {
   if (broughtBack || localReady || (!desk && state.where === 'local')) return
@@ -947,25 +1149,20 @@ async function drawHistory() {
       continue
     }
     const before = urlOf(`${t.id}-src`, t.source)
-    const base = baseName(t.name)
     const video = t.kind === 'video'
     const after = video ? urlOf(`${t.id}-video`, t.video) : t.avif ? urlOf(`${t.id}-avif`, t.avif) : urlOf(`${t.id}-prev`, t.preview)
     const fallback = !video && t.preview ? urlOf(`${t.id}-prev`, t.preview) : null
-    const downloads = video
-      ? [h('a', { class: 'main-dl', href: after, download: `${base}-hdr.mp4` }, 'HDR video')]
-      : [
-          t.avif ? h('a', { class: 'main-dl', href: urlOf(`${t.id}-avif`, t.avif), download: `${base}-hdr.avif` }, 'HDR picture') : null,
-          t.exr ? h('a', { href: urlOf(`${t.id}-exr`, t.exr), download: `${base}-hdr.exr` }, 'EXR') : null,
-          t.preview ? h('a', { href: fallback, download: `${base}-preview.png` }, 'Preview') : null
-        ]
     const formats = video ? FORMAT.video : [t.avif ? FORMAT.avif : null, t.exr ? FORMAT.exr : null].filter(Boolean).join('  ·  ')
-    shown.push({ ...run, state: 'done', view: h('div', {}, h('figure', { class: 'card' },
+    const card = h('figure', { class: 'card' },
       h('div', { class: 'shot' }, compare({ before, after, fallback, kind: t.kind, w: t.w, hgt: t.h, file: t.files?.find((f) => f.role === (video ? 'video' : t.avif ? 'avif' : 'preview')) }), tag()),
       h('figcaption', { class: 'cap' },
         h('p', {}, t.name),
         formats ? h('div', { class: 'fmt' }, formats) : null,
         t.missing ? h('div', { class: 'warn' }, 'This shows a toned-down preview. Update Comfy Desktop to bring the HDR picture and EXR into the app.') : null,
-        h('div', { class: 'acts' }, h('span', {}, `${ago(t.created)} · ${t.nits} nits · ${t.engine ?? ''}`), openButton(t), ...downloads)))) })
+        h('div', { class: 'acts' }, h('span', {}, `${ago(t.created)} · ${t.nits} nits · ${t.engine ?? ''}`),
+          t.exr ? h('button', { 'aria-pressed': 'false', title: copy('sdrToHdrInspectTitle'), onclick: (e) => inspect(t, card, e.currentTarget) }, copy('sdrToHdrInspect')) : null,
+          openButton(t), ...downloadsOf(t))))
+    shown.push({ ...run, state: 'done', view: h('div', {}, card) })
   }
   stage.draw(shown)
 }
@@ -1001,6 +1198,9 @@ async function recreate(ex) {
 }
 async function again(t) {
   if (t.bright && NITS[t.bright]) { state.bright = t.bright; pick('bright', 'bright', t.bright) }
+  setLook(t.look)
+  $('seq').checked = !!t.seq
+  if (t.seq || Object.keys(LOOK).some((k) => (t.look?.[k] ?? LOOK[k]) !== LOOK[k])) $('advBox').open = true
   await takeFile(new File([t.source], t.name, { type: t.source.type }))
   say(`Your ${noun(t)} is back. Change anything, then Make HDR.`)
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
@@ -1023,14 +1223,23 @@ async function ownerChanged() {
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
   liveCards.clear()
+  checked = null
+  viewer?.clear()
+  viewer?.view.remove()
+  checkBar.remove()
   drawBusy()
   await drawHistory()
 }
-addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
+const copyOr = (key, english) => { const text = copy(key); return text === key ? english : text }
+function drawCopy() {
+  for (const n of document.querySelectorAll('[data-copy]')) n.textContent = copyOr(n.dataset.copy, n.textContent)
+}
+addEventListener('comfyappscopy', () => { drawCopy(); drawHistory(); drawPrice() })
 
 const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
+drawCopy()
 drawPrice()
 await drawHistory()
 await readExamples()

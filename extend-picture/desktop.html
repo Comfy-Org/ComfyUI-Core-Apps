@@ -11,17 +11,47 @@
 <script type="module" src="/apps/lib/how.js"></script>
 <script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .shapes { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
-  .stage { position: relative; display: grid; place-items: center; border-radius: 14px; overflow: hidden; background: var(--window); touch-action: none; padding: 8px; }
-  .stage canvas { display: block; max-width: 100%; max-height: 420px; }
-  .stage.move canvas { cursor: grab; }
-  .stage.move.dragging canvas { cursor: grabbing; }
-  .stage .hint { position: absolute; left: 14px; bottom: 14px; padding: 3px 9px; border-radius: 7px; background: var(--media-overlay); font-size: var(--text-body); font-weight: 500; pointer-events: none; }
+  .shapes { grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); }
+  .shapes button { flex-direction: column; gap: 2px; height: auto; padding: 6px 2px; }
+  .stage { position: relative; container-type: size; display: grid; place-items: center; height: 220px; border-radius: 14px; overflow: hidden; background: var(--window); padding: 14px; }
+  .stage .fr { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); }
+  .stage .fr-n { display: none; }
+  .stage.over, .fe-area.over { outline: 1.5px dashed var(--ring); outline-offset: -4px; }
   .chainbar { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted-foreground); font-size: var(--text-body); }
   .chainbar span { margin-right: auto; }
-  .chainbar button, .chainbar label { height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; display: inline-flex; align-items: center; cursor: pointer; }
-  .chainbar button:hover, .chainbar label:hover { background: var(--accent); }
+  .chainbar button, .chainbar label { height: 32px; padding: 0 12px; gap: 6px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; display: inline-flex; align-items: center; cursor: pointer; }
+  .chainbar button:hover:not(:disabled), .chainbar label:hover { background: var(--accent); }
   .chainbar button:disabled { opacity: .5; cursor: default; }
+  .fe { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  .fe-area { container-type: size; display: grid; place-items: center; min-height: 0; padding: 16px; border-radius: var(--radius-card); }
+  .fe-area .fr { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); }
+  .fe-bar { margin-top: 0; }
+  .fe-note.warn { color: var(--foreground); }
+  .fe-note.bad { color: var(--destructive); }
+  .fr { position: relative; flex: none; aspect-ratio: var(--ar, 1.5); background: repeating-linear-gradient(135deg, var(--secondary) 0 6px, transparent 6px 22px), var(--card); outline: 1.5px dashed var(--ring); user-select: none; -webkit-user-select: none; touch-action: none; }
+  .fr-pic { position: absolute; display: block; max-width: none; cursor: grab; touch-action: none; box-shadow: 0 0 0 1px var(--media-overlay); }
+  .fr.moving .fr-pic { cursor: grabbing; }
+  .fr.still .fr-pic { cursor: default; }
+  .fr-n { position: absolute; display: grid; place-items: center; overflow: hidden; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+  .fr-n[data-side="l"] { top: 0; bottom: 0; left: 0; }
+  .fr-n[data-side="r"] { top: 0; right: 0; bottom: 0; }
+  .fr-n[data-side="t"] { top: 0; right: 0; left: 0; }
+  .fr-n[data-side="b"] { right: 0; bottom: 0; left: 0; }
+  .fr-size { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: var(--radius-control); background: var(--media-overlay); font-size: var(--text-body); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+  .fr-h, .fr-c { position: absolute; padding: 0; border: 1.5px solid var(--window); background: var(--foreground); touch-action: none; }
+  .fr-h { border-radius: 5px; }
+  .fr-c { width: 14px; height: 14px; border-radius: 4px; }
+  .fr-h:focus-visible, .fr-c:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .fr-h[data-side="l"], .fr-h[data-side="r"] { top: 50%; width: 12px; height: 44px; margin-top: -22px; cursor: ew-resize; }
+  .fr-h[data-side="t"], .fr-h[data-side="b"] { left: 50%; width: 44px; height: 12px; margin-left: -22px; cursor: ns-resize; }
+  .fr-h[data-side="l"] { left: -7px; }
+  .fr-h[data-side="r"] { right: -7px; }
+  .fr-h[data-side="t"] { top: -7px; }
+  .fr-h[data-side="b"] { bottom: -7px; }
+  .fr-c[data-corner="nw"] { top: -8px; left: -8px; cursor: nwse-resize; }
+  .fr-c[data-corner="ne"] { top: -8px; right: -8px; cursor: nesw-resize; }
+  .fr-c[data-corner="sw"] { bottom: -8px; left: -8px; cursor: nesw-resize; }
+  .fr-c[data-corner="se"] { right: -8px; bottom: -8px; cursor: nwse-resize; }
   .card { overflow: hidden; margin: 0; }
   .shot { position: relative; }
   .tag.r { left: auto; right: 8px; }
@@ -61,29 +91,39 @@
 
     <div>
       <div class="label">Your picture</div>
-      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" data-stage-skip hidden>
       <label class="drop" id="drop" for="file" title="PNG, JPG or WebP, up to 50 MB"><span class="drop-hint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg><span>Upload image</span></span></label>
       <div id="editor" hidden>
-        <div class="stage" id="stage"><canvas id="pic"></canvas><span class="hint" id="stageHint" hidden></span></div>
-        <div class="chainbar"><span id="picMeta"></span><button id="center">Center</button><label for="file">Change</label></div>
+        <div class="stage" id="stage"></div>
+        <div class="chainbar"><span id="picMeta"></span><button data-act="center">Center</button><label for="file">Change</label></div>
       </div>
     </div>
 
     <div>
-      <div class="label">New shape</div>
+      <div class="label">New shape<span class="optional" id="shapeNote"></span></div>
       <div class="seg shapes" id="shape">
-        <button class="on" data-shape="16:9" title="Wide">16:9</button>
-        <button data-shape="9:16" title="Tall">9:16</button>
-        <button data-shape="4:5" title="Portrait">4:5</button>
-        <button data-shape="1:1" title="Square">1:1</button>
-        <button data-shape="21:9" title="Cinema">21:9</button>
-        <button data-shape="sides" title="Add room on every side">Every side</button>
+        <button data-shape="original" title="Your picture's own shape" data-copy-title="extendShapeOwn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg><span data-copy="extendOriginal">Original</span></button>
+        <button data-shape="21:9" title="Cinema" data-copy-title="extendShapeCinema"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8.14" width="18" height="7.71" rx="2"/></svg>21:9</button>
+        <button class="on" data-shape="16:9" title="Wide" data-copy-title="extendShapeWide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.94" width="18" height="10.12" rx="2"/></svg>16:9</button>
+        <button data-shape="3:2" title="Photo" data-copy-title="extendShapePhoto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>3:2</button>
+        <button data-shape="4:3" title="Classic" data-copy-title="extendShapeClassic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.25" width="18" height="13.5" rx="2"/></svg>4:3</button>
+        <button data-shape="1:1" title="Square" data-copy-title="extendShapeSquare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>1:1</button>
+        <button data-shape="4:5" title="Portrait" data-copy-title="extendShapePortrait"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.8" y="3" width="14.4" height="18" rx="2"/></svg>4:5</button>
+        <button data-shape="3:4" title="Classic tall" data-copy-title="extendShapeClassicTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.25" y="3" width="13.5" height="18" rx="2"/></svg>3:4</button>
+        <button data-shape="2:3" title="Photo tall" data-copy-title="extendShapePhotoTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>2:3</button>
+        <button data-shape="9:16" title="Tall" data-copy-title="extendShapeTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.94" y="3" width="10.12" height="18" rx="2"/></svg>9:16</button>
       </div>
-      <div class="seg" id="pad" style="margin-top:8px" hidden>
-        <button data-pad="10">10%</button>
-        <button class="on" data-pad="25">25%</button>
-        <button data-pad="50">50%</button>
-      </div>
+    </div>
+
+    <div>
+      <label class="label" for="scale" data-copy="extendScale">Scale</label>
+      <select id="scale">
+        <option value="1">1x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
+        <option value="1.75">1.75x</option>
+        <option value="2">2x</option>
+      </select>
     </div>
 
     <div>
@@ -92,12 +132,22 @@
     </div>
 
     <div>
-      <div class="label">Quality</div>
-      <div class="seg" id="quality">
-        <button class="on" data-quality="fast">Fast</button>
-        <button data-quality="best">Best</button>
+      <label class="label" for="modelSelect" data-copy="extendModel">Model</label>
+      <div id="model" data-select>
+        <button class="on" data-model="qwen"><b>Qwen Image 2.1</b></button>
+        <button data-model="ideogram"><b>Ideogram 4.5 Precise Edit</b><span data-copy="cloudOnly">Comfy Cloud only</span></button>
       </div>
     </div>
+
+    <details class="adv" id="more" hidden>
+      <summary data-copy="advanced">Advanced</summary>
+      <div class="label" data-copy="extendQuality">Quality</div>
+      <div class="seg" id="grade">
+        <button data-grade="low" data-copy="extendQualityLow">Low</button>
+        <button data-grade="medium" data-copy="extendQualityMedium">Medium</button>
+        <button class="on" data-grade="high" data-copy="extendQualityHigh">High</button>
+      </div>
+    </details>
 
     <div>
       <div class="label">Pictures</div>
@@ -122,31 +172,68 @@
     </div>
     <template id="how-short" data-title="How Extend the Picture works" data-title-line="extendPictureHowTitle">
       <ol class="how-steps">
-        <li data-icon="imagePlus"><b data-line="extendPictureHowAdd">Add a picture</b><p data-line="extendPictureHowAddNote">PNG, JPG or WebP.</p></li>
-        <li data-icon="frame"><b data-line="extendPictureHowShape">Pick a new shape</b><p data-line="extendPictureHowShapeNote">Drag your picture to where it should sit.</p></li>
-        <li data-icon="sparkles"><b data-line="extendPictureHowPress">Press Extend</b><p data-line="extendPictureHowPressNote">Only the new area is made. Your picture stays as it is.</p></li>
+        <li data-icon="imagePlus"><b data-line="extendPictureHowAdd">Add a picture</b><p data-line="extendPictureHowAddNote">PNG, JPG or WebP, at least 256 pixels on each side.</p></li>
+        <li data-icon="frame"><b data-line="extendPictureHowShape">Set the new frame</b><p data-line="extendPictureHowShapeNote">Pick a shape and a Scale, or drag an edge or a corner. Drag your picture to move it.</p></li>
+        <li data-icon="sparkles"><b data-line="extendPictureHowPress">Pick a model and press Extend</b><p data-line="extendPictureHowPressNote">The new area is filled in. Your picture stays as it is.</p></li>
       </ol>
       <div class="how-good">
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
-          <li data-line="extendPictureHowEmpty">Leave the text empty to carry on the scene.</li>
-          <li data-line="extendPictureHowQuality">Best is sharper. Fast is quicker.</li>
+          <li data-line="extendPictureHowFill">It works best when your picture fills 45% or more of the frame. To go further, use Extend this on the result.</li>
+          <li data-line="extendPictureHowDescribe">A short description of your picture is written first, so the new area matches. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram gets one when the text is empty.</li>
+          <li data-line="extendPictureHowIdeogram">Ideogram 4.5 runs on Comfy Cloud only. It makes up to about 4 MP, so a big frame gets smaller.</li>
           <li data-line="howCreditsOrFree">Comfy Cloud uses credits. This computer is free.</li>
         </ul>
       </div>
+    </template>
+    <template id="frameTpl">
+      <div class="fr">
+        <span class="fr-n" data-side="l"></span>
+        <span class="fr-n" data-side="t"></span>
+        <span class="fr-n" data-side="r"></span>
+        <span class="fr-n" data-side="b"></span>
+        <img class="fr-pic" alt="Your picture" data-copy-alt="stageYourPicture" draggable="false">
+        <button class="fr-h" data-side="l" aria-label="Left edge of the frame. Arrow keys move it." data-copy-label="extendEdgeLeft"></button>
+        <button class="fr-h" data-side="t" aria-label="Top edge of the frame. Arrow keys move it." data-copy-label="extendEdgeTop"></button>
+        <button class="fr-h" data-side="r" aria-label="Right edge of the frame. Arrow keys move it." data-copy-label="extendEdgeRight"></button>
+        <button class="fr-h" data-side="b" aria-label="Bottom edge of the frame. Arrow keys move it." data-copy-label="extendEdgeBottom"></button>
+        <button class="fr-c" data-corner="nw" aria-label="Top left corner. Drag out to zoom out. Arrow keys work too." data-copy-label="extendCornerTopLeft"></button>
+        <button class="fr-c" data-corner="ne" aria-label="Top right corner. Drag out to zoom out. Arrow keys work too." data-copy-label="extendCornerTopRight"></button>
+        <button class="fr-c" data-corner="sw" aria-label="Bottom left corner. Drag out to zoom out. Arrow keys work too." data-copy-label="extendCornerBottomLeft"></button>
+        <button class="fr-c" data-corner="se" aria-label="Bottom right corner. Drag out to zoom out. Arrow keys work too." data-copy-label="extendCornerBottomRight"></button>
+        <span class="fr-size" title="The size of your result" data-copy-title="extendResultSize"></span>
+      </div>
+    </template>
+    <template id="stageEditor">
+      <section class="fe">
+        <div class="fe-area"></div>
+        <div class="chainbar fe-bar">
+          <span class="fe-note" role="status"></span>
+          <button data-act="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg><span data-copy="center">Center</span></button>
+          <button data-act="undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span data-copy="undo">Undo</span></button>
+          <button data-act="redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg><span data-copy="redo">Redo</span></button>
+          <button data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span data-copy="reset">Reset</span></button>
+        </div>
+      </section>
+    </template>
+    <template id="stageEmpty">
+      <div class="cs-inputs n1"><label class="cs-drop" for="file"><span class="cs-drop-text"><span class="cs-drop-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg></span><b></b><small></small></span></label></div>
     </template>
     <section id="history"></section>
     <section id="examples" hidden></section>
     <section id="how" class="how" hidden>
       <h2>How it works</h2>
       <ol>
-        <li>Pick a picture and a new shape: wide, tall, portrait, square, cinema, or some room on every side.</li>
-        <li>Drag your picture to where it should sit in the new frame. Put it at one edge to add everything on the other side, or press Center.</li>
-        <li>If you like, say what should be in the new area. Leave it empty and the scene just carries on past the edges.</li>
-        <li>Only the new area is made. Your picture is put back on top at full size. A thin strip along the edges that meet the new area is blended so no line shows where they meet; the rest of your picture keeps every pixel. The dashed line on a result shows where it sits; Outline turns it off.</li>
-        <li><b>Fast</b> makes the new area at a smaller size and scales it up. <b>Best</b> makes it bigger, in more steps, for sharper detail. The new area is made at a working size and scaled up either way, so on a big frame it can look a little softer than your picture. Best makes that less likely.</li>
-        <li><b>Comfy Cloud</b> runs Qwen-Image-Edit 2511 on a Comfy Cloud GPU and uses credits from your Comfy account. The price shows on Extend.</li>
-        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer, with Qwen Image 2.1 Turbo. In Comfy Desktop, the first run downloads it for you (about 17 GB, the same files Edit Image and Text to Image use). It is free and nothing leaves your computer.</li>
+        <li>Pick a picture. It shows in the frame editor, here in the panel and large on Create, and the two stay in step. The striped part is the new area, and the size of your result shows on the frame.</li>
+        <li>Pick a new shape, from 21:9 cinema to 9:16 tall, or Original to keep your picture's shape. Or drag any edge of the frame to add as much as you want on that side.</li>
+        <li>Pick a Scale to zoom out. At 1.5x the frame is one and a half times bigger and keeps its shape, so your picture gets smaller inside it. Dragging a corner does the same by hand.</li>
+        <li>Drag your picture to where it should sit in the frame. Center puts it in the middle, and Undo steps back.</li>
+        <li>If you like, say what should be in the new area. A short description of your picture is written first, so the new area matches it. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram gets one when you leave the text empty.</li>
+        <li>It works best when your picture fills at least 45% of the new frame. To go further, extend once, press Extend this on the result, and extend again.</li>
+        <li><b>Qwen Image 2.1</b> is the full Qwen Image 2.1 with a LoRA made for extending pictures. The whole frame is painted with your picture as the guide, then your picture is put back on top at full size. A thin strip just inside the edges that meet the new area is blended so no line shows; the rest of your picture keeps every pixel. The new area is made at a working size and scaled up, so on a big frame it can look a little softer than your picture. The dashed line on a result shows where your picture sits; Outline turns it off.</li>
+        <li><b>Ideogram 4.5 Precise Edit</b> is a partner model on Comfy Cloud. It gets your picture on a gray canvas with a mask of the new area, paints only that area at your frame's own size, and what it returns is your result. It paints about 4 megapixels at most: when the area to fill is bigger, the frame is made smaller to fit, and the size on the frame shows what you get. Extending one side at a time keeps big pictures at full size. It costs more credits. Quality under Advanced trades detail for credits; High gives the best results.</li>
+        <li><b>Comfy Cloud</b> runs it on a Comfy Cloud GPU and uses credits from your Comfy account.</li>
+        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer, with Qwen Image 2.1 at a slightly smaller working size, so it takes a few minutes. In Comfy Desktop, the first run downloads the files for you (about 17 GB, plus the 160 MB LoRA). It is free and nothing leaves your computer. Ideogram does not run on this computer.</li>
         <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
       </ol>
     </section>
@@ -162,7 +249,6 @@ import { deskRun, track } from '/apps/lib/track.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
-import { qualityPicker } from '/apps/lib/quality.js'
 import { whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
@@ -171,6 +257,7 @@ import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
+import { t as copy } from '/apps/lib/copy.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const APP = 'extend-picture'
@@ -189,133 +276,184 @@ if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
 }
 else if (inHubPage()) document.body.classList.add('in-hub')
-const board = createStage({ root: $('history'), assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 
-const SHAPES = { '16:9': [16, 9], '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '21:9': [21, 9] }
+const SHAPES = { '21:9': [21, 9], '16:9': [16, 9], '3:2': [3, 2], '4:3': [4, 3], '1:1': [1, 1], '4:5': [4, 5], '3:4': [3, 4], '2:3': [2, 3], '9:16': [9, 16] }
+const FULL = 'qwen_image_2.1_int8_convrot.safetensors'
+const LORA = 'qwen-image-2.1-outpaint-v2.safetensors'
 const RECIPE = {
-  cloud: {
-    name: 'Qwen-Image-Edit 2511',
-    fast: { pixels: 1024 * 1024, steps: 4, lora: 'Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors' },
-    best: { pixels: 1328 * 1328, steps: 8, lora: 'Qwen-Image-Edit-2511-Lightning-8steps-V1.0-fp32.safetensors' }
-  },
-  local: {
-    name: 'Qwen Image 2.1 Turbo',
-    fast: { pixels: 640 * 640, sigmas: '1, 0.926626, 0.704534, 0.414568, 0' },
-    best: { pixels: 768 * 768, sigmas: '1, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0' }
-  }
+  cloud: { name: 'Qwen Image 2.1', pixels: 1248 * 1248, steps: 25 },
+  local: { name: 'Qwen Image 2.1', pixels: 1024 * 1024, steps: 25 }
 }
-const TIMES = { cloud: { fast: 14, best: 26 }, local: { fast: 45, best: 95 } }
+const IDEOGRAM = 'IdeogramPreciseEditApi'
+const IDEOGRAM_NAME = 'Ideogram 4.5 Precise Edit'
+const IDEOGRAM_REGION = 3984589
+const IDEOGRAM_SIDE = 4608
+const IDEOGRAM_DRAW = 25
+const IDEOGRAM_LOOK = (where) => `Look at this picture. Imagine the camera saw more of the scene ${where === 'all around the picture' ? 'on every side' : where.replace(/^at the /, 'past its ').replace(/$/, ' edge' + (where.includes(' and ') || where.includes(',') ? 's' : ''))}. In one sentence of 15 to 35 words, describe what would continue there: background, surfaces, sky or ground, objects, colours and lighting. Do not repeat the main subject unless it carries on past the edge. Output only the sentence.`
+const IDEOGRAM_SAY = (where) => `The flat gray area ${where} is empty canvas. Paint it as a seamless continuation of the same scene, matching its style, lighting, colours and perspective, so the whole frame reads as one picture with no gray left.`
 const LOAD_LOCAL = 12
-const DRAW = { cloud: { fast: 3, best: 9 }, local: { fast: 28, best: 72 } }
-const SIDES = [['left', 'to the left'], ['right', 'to the right'], ['top', 'upward'], ['bottom', 'downward']]
+const DRAW = { cloud: 7, local: 360 }
+const LOOK = { cloud: 2, local: 25 }
 const MAX_BYTES = 50_000_000
 const MAX_SIDE = 4096
 const MAX_FRAME = 6144
+const MIN_SIDE = 256
+const MIN_GROW = 1.02
+const MIN_FILL = 0.25
+const WARN_FILL = 0.45
+const MAX_RATIO = 3
+const MIN_BAND = 24
+const FADE = 36
+const MAX_PAD = 2
 const TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
+const TRIGGER = 'Outpaint the image: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged.'
+const ASK = `Write the text-to-image prompt that would generate this exact picture. One paragraph of 50 to 90 words. Begin with the medium and style in a few words, such as "Photograph", "Smartphone photo", "Anime illustration", "Oil painting" or "3D render". Then describe the subject, the setting, and what fills every part of the frame from edge to edge, including the background and the areas near the borders. Any flat mid-gray parts, such as corners or a background, are blank space that will be painted to continue the scene: describe the scene as if it filled the whole frame, and don't describe a border, frame or vignette around it. Include materials, colours, lighting, time of day, camera angle and framing. Quote any readable text exactly. Use plain factual language; do not start with 'The image' or 'This picture' and do not give opinions. Output only the prompt.`
+const SCALES = [1, 1.25, 1.5, 1.75, 2]
+const SIDES = ['l', 't', 'r', 'b']
 
-const r16 = (n) => Math.round(n / 16) * 16
+const r32 = (n) => Math.round(n / 32) * 32
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
-function frameOf(w, hgt, { shape, pad, fx, fy }) {
-  let fw, fh
-  if (shape === 'sides') {
-    fw = w + 2 * Math.round((w * pad) / 100)
-    fh = hgt + 2 * Math.round((hgt * pad) / 100)
-    fx = fy = 0.5
-  } else {
-    const [a, b] = SHAPES[shape]
-    if (w / hgt < a / b) { fh = hgt; fw = Math.round((hgt * a) / b) } else { fw = w; fh = Math.round((w * b) / a) }
+function padsOf(w, hgt, { shape, fx = 0.5, fy = 0.5 }) {
+  if (shape === 'original') return { l: 0, t: 0, r: 0, b: 0 }
+  const [a, b] = SHAPES[shape] ?? SHAPES['16:9']
+  if (w / hgt < a / b) {
+    const extra = Math.max(0, Math.round((hgt * a) / b) - w), l = Math.round(extra * fx)
+    return { l, t: 0, r: extra - l, b: 0 }
   }
-  const k = Math.min(1, MAX_FRAME / Math.max(fw, fh))
+  const extra = Math.max(0, Math.round((w * b) / a) - hgt), t = Math.round(extra * fy)
+  return { l: 0, t, r: 0, b: extra - t }
+}
+function zoomedAt(w, hgt, p, by) {
+  const fw = w + p.l + p.r, fh = hgt + p.t + p.b
+  const lo = Math.max(w / fw, hgt / fh)
+  const hi = Math.max(lo, Math.min((w * (1 + 2 * MAX_PAD)) / fw, (hgt * (1 + 2 * MAX_PAD)) / fh))
+  const k = clamp(by, lo, hi)
+  const sx = Math.max(0, Math.round(fw * k) - w), sy = Math.max(0, Math.round(fh * k) - hgt)
+  const l = Math.round(sx * (p.l + p.r ? p.l / (p.l + p.r) : 0.5)), t = Math.round(sy * (p.t + p.b ? p.t / (p.t + p.b) : 0.5))
+  return { l, t, r: sx - l, b: sy - t }
+}
+function frameOf(w, hgt, p) {
+  const k = Math.min(1, MAX_FRAME / Math.max(w + p.l + p.r, hgt + p.t + p.b))
   const ow = Math.round(w * k), oh = Math.round(hgt * k)
-  fw = Math.max(ow, Math.round(fw * k))
-  fh = Math.max(oh, Math.round(fh * k))
-  return { w: fw, h: fh, ow, oh, x: Math.round((fw - ow) * fx), y: Math.round((fh - oh) * fy), scale: k }
+  const x = Math.round(p.l * k), y = Math.round(p.t * k)
+  return { w: x + ow + Math.round(p.r * k), h: y + oh + Math.round(p.b * k), ow, oh, x, y, scale: k }
 }
-const sameShape = (f) => f.w - f.ow < 8 && f.h - f.oh < 8
 function workOf(f, pixels) {
-  const k = Math.min(1, Math.sqrt(pixels / (f.w * f.h)))
-  const sw = Math.max(16, r16(f.ow * k)), sh = Math.max(16, r16(f.oh * k))
-  const sx = f.ow / sw, sy = f.oh / sh
-  const out = (n, s) => (n > 0 ? Math.ceil((n / s + 2) / 16) * 16 : 0)
-  const left = out(f.x, sx), top = out(f.y, sy), right = out(f.w - f.x - f.ow, sx), bottom = out(f.h - f.y - f.oh, sy)
-  const ww = left + sw + right, wh = top + sh + bottom
-  const feather = Math.round(clamp(Math.min(sw, sh) * 0.08, 8, 64))
-  return { ww, wh, sw, sh, left, top, right, bottom, outW: Math.round(ww * sx), outH: Math.round(wh * sy), cropX: Math.round(left * sx) - f.x, cropY: Math.round(top * sy) - f.y, feather: feather * 2 < Math.min(sw, sh) ? feather : 0 }
+  const k = Math.sqrt(pixels / (f.w * f.h))
+  return workAt(f, Math.max(256, r32(f.w * k)), Math.max(256, r32(f.h * k)))
 }
-function cloudSigmas(steps, shift = 3.1) {
-  const out = []
-  for (let i = 0; i <= steps; i++) {
-    const t = (steps - i) / steps
-    out.push((shift * t) / (1 + (shift - 1) * t))
+function workAt(f, W, H) {
+  const sx = W / f.w, sy = H / f.h
+  const x0 = Math.round(f.x * sx), y0 = Math.round(f.y * sy)
+  const x1 = f.x + f.ow >= f.w ? W : Math.max(x0 + 32, Math.round((f.x + f.ow) * sx))
+  const y1 = f.y + f.oh >= f.h ? H : Math.max(y0 + 32, Math.round((f.y + f.oh) * sy))
+  const fade = (open, s, size) => (open ? clamp(Math.round(FADE / s), 2, Math.floor(size / 3)) : 0)
+  return {
+    W, H, sw: x1 - x0, sh: y1 - y0, l: x0, t: y0, r: W - x1, b: H - y1,
+    fade: { l: fade(f.x > 0, sx, f.ow), t: fade(f.y > 0, sy, f.oh), r: fade(f.x + f.ow < f.w, sx, f.ow), b: fade(f.y + f.oh < f.h, sy, f.oh) }
   }
-  return out.map((x) => x.toFixed(6)).join(', ')
 }
 const listOf = (xs) => (xs.length < 3 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
-function promptOf(text, w) {
-  const open = SIDES.filter(([side]) => w[side] > 0)
-  const all = open.length === 4
-  const fill = `Outpaint this picture. The flat gray ${all ? 'border all around it is' : 'bands are'} empty canvas, not part of the scene: paint over ${all ? 'it' : 'them'} completely, extending the scene ${all ? 'outward on every side' : listOf(open.map(([, dir]) => dir))}, with the same light, colors, style and perspective. No gray, no borders, no frames.`
-  return text ? `${fill} In the new area: ${text.replace(/[.\s]+$/, '')}.` : fill
+const sayIt = (text) => text.replace(/[.\s]+$/, '')
+const askOf = (text) => (text ? `${ASK} Also include in the prompt: ${sayIt(text)}.` : ASK)
+
+function ideogramRegion(f) {
+  const l = f.x > 0, t = f.y > 0, r = f.x + f.ow < f.w, b = f.y + f.oh < f.h
+  const w = t || b || (l && r) ? f.w : l ? f.x : f.w - f.x - f.ow
+  const h = l || r || (t && b) ? f.h : t ? f.y : f.h - f.y - f.oh
+  return { w, h, fits: Math.max(w, h) <= IDEOGRAM_SIDE && Math.ceil(w / 32) * Math.ceil(h / 32) * 1024 <= IDEOGRAM_REGION }
+}
+function ideogramSize(f) {
+  const fits = (k) => {
+    const sw = Math.round(f.ow * k), sh = Math.round(f.oh * k), W = Math.round(f.w * k), H = Math.round(f.h * k)
+    const x = Math.round(f.x * k), y = Math.round(f.y * k)
+    return ideogramRegion({ w: W, h: H, ow: sw, oh: sh, x, y }).fits ? { k, W, H, sw, sh, l: x, t: y, r: W - x - sw, b: H - y - sh } : null
+  }
+  const r = ideogramRegion(f)
+  let k = Math.min(1, IDEOGRAM_SIDE / Math.max(r.w, r.h), Math.sqrt(IDEOGRAM_REGION / (r.w * r.h)))
+  let got = fits(k)
+  while (!got) { k *= 0.995; got = fits(k) }
+  return { ...got, shrunk: k < 1 }
+}
+function ideogramGraph({ file, frame: f, prompt, count, seed, grade }) {
+  const z = ideogramSize(f)
+  const g = { load: { class_type: 'LoadImage', inputs: { image: file } } }
+  if (z.shrunk) g.small = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: z.sw, height: z.sh, crop: 'disabled' } }
+  g.pad = { class_type: 'ImagePadForOutpaint', inputs: { image: [z.shrunk ? 'small' : 'load', 0], left: z.l, top: z.t, right: z.r, bottom: z.b, feathering: 0 } }
+  const open = [f.y > 0 && 'top', f.y + f.oh < f.h && 'bottom', f.x > 0 && 'left', f.x + f.ow < f.w && 'right'].filter(Boolean)
+  const where = open.length === 4 ? 'all around the picture' : `at the ${listOf(open)}`
+  let words = prompt ? `${IDEOGRAM_SAY(where)} In the new area: ${prompt.replace(/[.\s]+$/, '')}.` : IDEOGRAM_SAY(where)
+  if (!prompt) {
+    g.clip = { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen3vl_8b_int8_convrot.safetensors', type: 'qwen_image', device: 'default' } }
+    g.view = { class_type: 'ImageScaleToTotalPixels', inputs: { image: ['load', 0], upscale_method: 'lanczos', megapixels: 1, resolution_steps: 1 } }
+    g.describe = {
+      class_type: 'TextGenerateV2',
+      inputs: {
+        clip: ['clip', 0], prompt: IDEOGRAM_LOOK(where), max_length: 120, 'images.image1': ['view', 0],
+        sampling_mode: 'on', 'sampling_mode.temperature': 0.3, 'sampling_mode.top_k': 64, 'sampling_mode.top_p': 0.95, 'sampling_mode.min_p': 0.05,
+        'sampling_mode.repetition_penalty': 1.05, 'sampling_mode.presence_penalty': 0, 'sampling_mode.seed': 20260925,
+        thinking: false, use_default_template: true, mtp: 'auto'
+      }
+    }
+    g.join = { class_type: 'StringConcatenate', inputs: { string_a: `${IDEOGRAM_SAY(where)} In the new area:`, string_b: ['describe', 0], delimiter: ' ' } }
+    words = ['join', 0]
+  }
+  let all = null
+  for (let i = 0; i < count; i++) {
+    g[`fill${i}`] = {
+      class_type: IDEOGRAM,
+      inputs: {
+        model: 'ideogram-4.5', 'model.images.image_1': ['pad', 0], 'model.prompt': words, 'model.quality': grade, 'model.seed': (seed + i) % 2147483647,
+        'model.context_window': 'auto', 'model.context_window_mask': ['pad', 1]
+      }
+    }
+    if (all) g[`batch${i}`] = { class_type: 'ImageBatch', inputs: { image1: all, image2: [`fill${i}`, 0] } }
+    all = [all ? `batch${i}` : `fill${i}`, 0]
+  }
+  g.save = { class_type: 'SaveImage', inputs: { images: all, filename_prefix: `apps/${APP}/picture` } }
+  return g
 }
 
-function base(where, quality) {
-  if (where === 'cloud')
-    return {
-      unet: { class_type: 'UNETLoader', inputs: { unet_name: 'qwen_image_edit_2511_fp8mixed.safetensors', weight_dtype: 'default' } },
-      shift: { class_type: 'ModelSamplingAuraFlow', inputs: { model: ['unet', 0], shift: 3.1 } },
-      norm: { class_type: 'CFGNorm', inputs: { model: ['shift', 0], strength: 1 } },
-      model: { class_type: 'LoraLoaderModelOnly', inputs: { model: ['norm', 0], lora_name: RECIPE.cloud[quality].lora, strength_model: 1 } },
-      clip: { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen_2.5_vl_7b_fp8_scaled.safetensors', type: 'qwen_image', device: 'default' } },
-      vae: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_vae.safetensors' } },
-      pick: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } }
-    }
-  return {
-    unet: { class_type: 'UNETLoader', inputs: { unet_name: 'qwen_image_2.1_turbo_int8_convrot.safetensors', weight_dtype: 'default' } },
-    model: { class_type: 'QwenImage21Cache', inputs: { model: ['unet', 0], device: 'auto', dtype: 'default' } },
+function graph({ where, file, frame: f, prompt, count, seed, describe }) {
+  const q = RECIPE[where]
+  const w = workOf(f, q.pixels)
+  const g = {
+    unet: { class_type: 'UNETLoader', inputs: { unet_name: FULL, weight_dtype: 'default' } },
+    lora: { class_type: 'LoraLoaderModelOnly', inputs: { model: ['unet', 0], lora_name: LORA, strength_model: 1 } },
+    model: { class_type: 'QwenImage21Cache', inputs: { model: ['lora', 0], device: 'auto', dtype: 'default' } },
     clip: { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen3vl_8b_int8_convrot.safetensors', type: 'qwen_image', device: 'default' } },
     vae: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_2.1_vae_bf16.safetensors' } },
-    pick: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } }
+    load: { class_type: 'LoadImage', inputs: { image: file } },
+    small: { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: w.sw, height: w.sh, crop: 'disabled' } },
+    pad: { class_type: 'ImagePadForOutpaint', inputs: { image: ['small', 0], left: w.l, top: w.t, right: w.r, bottom: w.b, feathering: 0 } }
   }
-}
-function condition(g, where, text, image) {
-  if (where === 'cloud') {
-    g.tp = { class_type: 'TextEncodeQwenImageEditPlus', inputs: { clip: ['clip', 0], prompt: text, vae: ['vae', 0], image1: image } }
-    g.tn = { class_type: 'TextEncodeQwenImageEditPlus', inputs: { clip: ['clip', 0], prompt: '', vae: ['vae', 0], image1: image } }
-    g.pos = { class_type: 'FluxKontextMultiReferenceLatentMethod', inputs: { conditioning: ['tp', 0], reference_latents_method: 'index_timestep_zero' } }
-    g.neg = { class_type: 'FluxKontextMultiReferenceLatentMethod', inputs: { conditioning: ['tn', 0], reference_latents_method: 'index_timestep_zero' } }
-    return [['pos', 0], ['neg', 0]]
+  let words = prompt ? `${TRIGGER} Scene: ${sayIt(prompt)}.` : TRIGGER
+  if (describe) {
+    g.describe = {
+      class_type: describe,
+      inputs: {
+        clip: ['clip', 0], prompt: askOf(prompt), max_length: 300, [describe === 'TextGenerateV2' ? 'images.image1' : 'image']: ['small', 0],
+        sampling_mode: 'on', 'sampling_mode.temperature': 0.3, 'sampling_mode.top_k': 64, 'sampling_mode.top_p': 0.95, 'sampling_mode.min_p': 0.05,
+        'sampling_mode.repetition_penalty': 1.05, 'sampling_mode.presence_penalty': 0, 'sampling_mode.seed': 20260925,
+        thinking: false, use_default_template: true, mtp: 'auto'
+      }
+    }
+    g.join = { class_type: 'StringConcatenate', inputs: { string_a: TRIGGER, string_b: ['describe', 0], delimiter: ' Scene: ' } }
+    words = ['join', 0]
   }
-  g.text = { class_type: 'TextEncodeQwenImage21', inputs: { clip: ['clip', 0], prompt: text, negative_prompt: '', vae: ['vae', 0], resolution: 0, 'images.image_1': image } }
-  return [['text', 0], ['text', 1]]
-}
-
-function graph({ where, quality, file, frame: f, prompt, count, seed }) {
-  const q = RECIPE[where][quality]
-  const w = workOf(f, q.pixels)
-  const g = base(where, quality)
-  g.load = { class_type: 'LoadImage', inputs: { image: file } }
-  g.small = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: w.sw, height: w.sh, crop: 'disabled' } }
-  g.pad = { class_type: 'ImagePadForOutpaint', inputs: { image: ['small', 0], left: w.left, top: w.top, right: w.right, bottom: w.bottom, feathering: w.feather } }
-  const [pos, neg] = condition(g, where, promptOf(prompt, w), ['pad', 0])
-  g.encode = { class_type: 'VAEEncode', inputs: { pixels: ['pad', 0], vae: ['vae', 0] } }
-  let latent = ['encode', 0]
+  g.text = { class_type: 'TextEncodeQwenImage21', inputs: { clip: ['clip', 0], vae: ['vae', 0], prompt: words, negative_prompt: '', resolution: 0, 'images.image_1': ['pad', 0] } }
+  let latent = ['text', 2]
   if (count > 1) {
     g.many = { class_type: 'RepeatLatentBatch', inputs: { samples: latent, amount: count } }
     latent = ['many', 0]
   }
-  g.inside = { class_type: 'SetLatentNoiseMask', inputs: { samples: latent, mask: ['pad', 1] } }
-  g.noise = { class_type: 'RandomNoise', inputs: { noise_seed: seed } }
-  g.guide = { class_type: 'CFGGuider', inputs: { model: ['model', 0], positive: pos, negative: neg, cfg: 1 } }
-  g.sigmas = { class_type: 'ManualSigmas', inputs: { sigmas: where === 'cloud' ? cloudSigmas(q.steps) : q.sigmas } }
-  g.sample = { class_type: 'SamplerCustomAdvanced', inputs: { noise: ['noise', 0], guider: ['guide', 0], sampler: ['pick', 0], sigmas: ['sigmas', 0], latent_image: ['inside', 0] } }
+  g.sample = { class_type: 'KSampler', inputs: { model: ['model', 0], seed, steps: q.steps, cfg: 1, sampler_name: 'euler', scheduler: 'simple', positive: ['text', 0], negative: ['text', 1], latent_image: latent, denoise: 1 } }
   g.decode = { class_type: 'VAEDecode', inputs: { samples: ['sample', 0], vae: ['vae', 0] } }
-  g.size = { class_type: 'ImageScale', inputs: { image: ['decode', 0], upscale_method: 'lanczos', width: w.outW, height: w.outH, crop: 'disabled' } }
-  g.fit = { class_type: 'ImageCrop', inputs: { image: ['size', 0], width: f.w, height: f.h, x: w.cropX, y: w.cropY } }
-  if (w.feather) {
-    g.keep = { class_type: 'InvertMask', inputs: { mask: ['pad', 1] } }
-    g.edge = { class_type: 'CropMask', inputs: { mask: ['keep', 0], x: w.left, y: w.top, width: w.sw, height: w.sh } }
-  }
-  g.put = { class_type: 'ImageCompositeMasked', inputs: { destination: ['fit', 0], source: ['load', 0], x: f.x, y: f.y, resize_source: false, ...(w.feather ? { mask: ['edge', 0] } : {}) } }
+  g.rgb = { class_type: 'SplitImageWithAlpha', inputs: { image: ['decode', 0] } }
+  g.size = { class_type: 'ImageScale', inputs: { image: ['rgb', 0], upscale_method: 'lanczos', width: f.w, height: f.h, crop: 'disabled' } }
+  g.whole = { class_type: 'SolidMask', inputs: { value: 1, width: f.ow, height: f.oh } }
+  g.edge = { class_type: 'FeatherMask', inputs: { mask: ['whole', 0], left: w.fade.l, top: w.fade.t, right: w.fade.r, bottom: w.fade.b } }
+  g.put = { class_type: 'ImageCompositeMasked', inputs: { destination: ['size', 0], source: ['load', 0], x: f.x, y: f.y, resize_source: false, mask: ['edge', 0] } }
   g.save = { class_type: 'SaveImage', inputs: { images: ['put', 0], filename_prefix: `apps/${APP}/picture` } }
   return g
 }
@@ -395,13 +533,15 @@ const cloud = bridge
     }
 
 const LOCAL = [
-  { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'qwen_image_2.1_turbo_int8_convrot.safetensors', label: 'Qwen Image 2.1 Turbo', size: 7256787829, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors' },
+  { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: FULL, label: 'Qwen Image 2.1', size: 7256783064, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors' },
   { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_8b_int8_convrot.safetensors', label: 'its text encoder', size: 9350798360, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors' },
-  { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'qwen_image_2.1_vae_bf16.safetensors', label: 'its VAE', size: 675509688, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors' }
+  { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'qwen_image_2.1_vae_bf16.safetensors', label: 'its VAE', size: 675509688, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors' },
+  { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: LORA, label: 'the outpaint LoRA', size: 159436576, url: 'https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA/resolve/main/qwen-image-2.1-outpaint-v2.safetensors' }
 ]
 const ADDR_KEY = `${APP}:comfyui`
 const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
 let localFiles = {}
+let localDescribe = null
 let localReady = false
 let localLive = null
 async function local(path, init = {}) {
@@ -485,7 +625,13 @@ async function readLocalFiles() {
     const info = await (await local(`/object_info/${m.node}`)).json()
     localFiles[m.node] = comboOptions(info[m.node]?.input?.required?.[m.field])
   }
+  localDescribe = null
+  for (const node of ['TextGenerateV2', 'TextGenerate']) {
+    const info = await local(`/object_info/${node}`).then((r) => r.json(), () => ({}))
+    if (info?.[node]) { localDescribe = node; break }
+  }
 }
+const describeNode = (where) => (where === 'cloud' ? 'TextGenerateV2' : localDescribe)
 function onDownload(d) {
   const t = [...active.values()].find((x) => x.stage === 'models' && x.needs?.some((m) => m.name === d.name))
   if (!t) return
@@ -550,16 +696,47 @@ async function connect(tried = []) {
   drawPrice()
 }
 
-const state = { where: 'cloud', shape: '16:9', pad: 25, fx: 0.5, fy: 0.5, count: 1 }
+const MODEL_KEY = `${APP}:model`
+const GRADE_KEY = `${APP}:ideogram-quality`
+const GRADES = ['low', 'medium', 'high']
+const state = { where: 'cloud', chip: '16:9', scale: 1, count: 1, model: localStorage.getItem(MODEL_KEY) === 'ideogram' ? 'ideogram' : 'qwen', grade: GRADES.includes(localStorage.getItem(GRADE_KEY)) ? localStorage.getItem(GRADE_KEY) : 'high' }
 let picture = null
-const layout = () => ({ shape: state.shape, pad: state.pad, fx: state.fx, fy: state.fy })
-const frameNow = () => (picture ? frameOf(picture.w, picture.h, layout()) : null)
+let pads = { l: 0, t: 0, r: 0, b: 0 }
+const frameNow = () => (picture ? frameOf(picture.w, picture.h, pads) : null)
+function legacyOf() {
+  const sx = pads.l + pads.r, sy = pads.t + pads.b
+  const fx = sx ? pads.l / sx : 0.5, fy = sy ? pads.t / sy : 0.5
+  if (SHAPES[state.chip]) return { shape: state.chip, fx, fy }
+  const ar = (picture.w + sx) / (picture.h + sy)
+  const far = (k) => Math.abs(Math.log(SHAPES[k][0] / SHAPES[k][1] / ar))
+  return { shape: Object.keys(SHAPES).reduce((best, k) => (far(k) < far(best) ? k : best)), fx, fy }
+}
+const engineFor = (where) => (where === 'cloud' ? state.model : 'qwen')
+const modelNow = () => engineFor(state.where)
 function pick(seg, key, value) {
   for (const b of $(seg).children) b.classList.toggle('on', b.dataset[key] === String(value))
 }
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
-const quality = qualityPicker($('quality'), APP, () => drawPrice())
-const drawHints = () => quality.hint({ fast: `about ${mmss(TIMES[state.where].fast)}`, best: `about ${mmss(TIMES[state.where].best)}` })
+function drawModel() {
+  $('model').querySelector('[data-model="ideogram"]').disabled = state.where !== 'cloud'
+  pick('model', 'model', modelNow())
+  pick('grade', 'grade', state.grade)
+  $('more').hidden = modelNow() !== 'ideogram'
+}
+function setModel(model) {
+  state.model = model === 'ideogram' ? 'ideogram' : 'qwen'
+  localStorage.setItem(MODEL_KEY, state.model)
+  drawPicture()
+}
+function setGrade(grade) {
+  state.grade = grade
+  localStorage.setItem(GRADE_KEY, grade)
+  drawModel()
+  drawPrice()
+}
+$('model').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setModel(b.dataset.model) })
+$('grade').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setGrade(b.dataset.grade) })
+$('prompt').addEventListener('input', () => { if (modelNow() === 'ideogram') drawPrice() })
 const WHERE_KEY = `${APP}:where`
 $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
@@ -568,23 +745,60 @@ $('where').addEventListener('click', (e) => {
   if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
-  drawHints()
-  drawPrice()
+  drawPicture()
   if (state.where === 'local' && !localReady && !desk) connect()
 })
-function setShape(shape) {
-  state.shape = shape
-  pick('shape', 'shape', shape)
-  $('pad').hidden = shape !== 'sides'
-  drawPicture()
+const zoomed = (p, by) => zoomedAt(picture.w, picture.h, p, by)
+const scaleOf = (p) => Math.min((picture.w + p.l + p.r) / picture.w, (picture.h + p.t + p.b) / picture.h)
+const listed = (v) => SCALES.find((s) => Math.abs(s - v) < 0.01)
+const scaleText = (v) => `${Number(v.toFixed(2))}x`
+function reaches(from, v) {
+  const p = zoomed(from, v / scaleOf(from))
+  const fill = (picture.w * picture.h) / ((picture.w + p.l + p.r) * (picture.h + p.t + p.b))
+  return scaleOf(p) > v - 0.01 && Math.round(fill * 100) >= MIN_FILL * 100
 }
-$('shape').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setShape(b.dataset.shape) })
-function setPad(n) { state.pad = n; pick('pad', 'pad', n); drawPicture() }
-$('pad').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPad(Number(b.dataset.pad)) })
+function shaped(chip, fx, fy) {
+  const base = padsOf(picture.w, picture.h, { shape: chip, fx, fy })
+  const want = listed(state.scale) ?? 1
+  return zoomed(base, SCALES.findLast((v) => v <= want && reaches(base, v)) ?? 1)
+}
+function applyChip(chip) {
+  const before = snapshot()
+  const sx = pads.l + pads.r, sy = pads.t + pads.b
+  state.chip = chip
+  if (picture) {
+    pads = shaped(chip, sx ? pads.l / sx : 0.5, sy ? pads.t / sy : 0.5)
+    commit(before)
+  }
+  drawPicture()
+  openStage()
+}
+$('shape').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) applyChip(b.dataset.shape) })
+function drawScale() {
+  const box = $('scale')
+  if (picture) state.scale = scaleOf(pads)
+  const at = listed(state.scale)
+  box.querySelector('[data-own]')?.remove()
+  if (!at) {
+    const own = h('option', { value: String(state.scale), 'data-own': '' }, scaleText(state.scale))
+    box.insertBefore(own, [...box.options].find((o) => Number(o.value) > state.scale) ?? null)
+  }
+  for (const o of box.options) o.disabled = !!picture && !('own' in o.dataset) && Number(o.value) !== at && !reaches(pads, Number(o.value))
+  box.value = String(at ?? state.scale)
+}
+$('scale').addEventListener('change', (e) => {
+  const want = Number(e.target.value)
+  const before = snapshot()
+  state.scale = want
+  if (picture) {
+    pads = zoomed(pads, want / scaleOf(pads))
+    commit(before)
+  }
+  drawPicture()
+  openStage()
+})
 function setCount(n) { state.count = n; pick('count', 'count', n); drawPrice() }
 $('count').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setCount(Number(b.dataset.count)) })
-function setQuality(q) { $('quality').querySelector(`[data-quality="${q}"]`)?.click() }
-$('center').addEventListener('click', () => { state.fx = state.fy = 0.5; drawPicture() })
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
@@ -604,7 +818,7 @@ async function readPicture(file) {
   } catch {
     throw new Error("Couldn't open that picture.")
   }
-  if (Math.min(bmp.width, bmp.height) < 64) { bmp.close(); throw new Error('Pick a picture at least 64 pixels on each side.') }
+  if (Math.min(bmp.width, bmp.height) < MIN_SIDE) { bmp.close(); throw new Error(`Pick a picture at least ${MIN_SIDE} pixels on each side.`) }
   const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height))
   if (k === 1) return { blob: file, ext, w: bmp.width, h: bmp.height, bmp, scaled: false }
   const blob = await resized(bmp, Math.round(bmp.width * k), Math.round(bmp.height * k))
@@ -636,22 +850,32 @@ async function setPicture(file) {
     say(err.message, true)
     return false
   }
-  picture?.bmp?.close()
-  picture = { ...p, name: file.name || `picture.${p.ext}` }
-  board.remember($('file'), [file])
+  p.bmp?.close()
+  if (picture?.url) URL.revokeObjectURL(picture.url)
+  picture = { ...p, bmp: null, name: file.name || `picture.${p.ext}`, url: URL.createObjectURL(p.blob) }
+  for (const v of views) v.pic.src = picture.url
+  past.length = future.length = 0
+  if (state.chip === 'custom') state.chip = '16:9'
+  pads = shaped(state.chip)
   say(p.scaled ? `This picture is big, so it is scaled to ${p.w} × ${p.h}.` : '')
   drawPicture()
+  showTab('history')
+  openStage()
   return true
 }
 function drawPicture() {
   $('drop').hidden = !!picture
   $('editor').hidden = !picture
+  pick('shape', 'shape', state.chip)
+  drawModel()
+  drawScale()
+  $('shapeNote').textContent = picture && state.chip === 'custom' ? copy('extendOwnFrame') : ''
   if (picture) {
     const f = frameNow()
-    $('picMeta').textContent = `${picture.w} × ${picture.h} → ${f.w} × ${f.h}${f.scale < 1 ? ` (yours scaled to ${f.ow} × ${f.oh} to fit)` : ''}`
-    $('center').disabled = state.shape === 'sides' || (state.fx === 0.5 && state.fy === 0.5)
-    stage.fit()
+    const size = `${picture.w} × ${picture.h}`
+    $('picMeta').textContent = f.scale < 1 ? copy('extendYoursScaled', { size, fit: `${f.ow} × ${f.oh}` }) : copy('extendYours', { size })
   }
+  drawEditor()
   drawPrice()
 }
 $('file').addEventListener('change', async () => {
@@ -659,16 +883,6 @@ $('file').addEventListener('change', async () => {
   if (f) await setPicture(f)
   $('file').value = ''
 })
-for (const zone of [$('drop'), $('stage')]) {
-  zone.addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over') })
-  zone.addEventListener('dragleave', () => $('drop').classList.remove('over'))
-  zone.addEventListener('drop', (e) => {
-    e.preventDefault()
-    $('drop').classList.remove('over')
-    const f = e.dataTransfer?.files?.[0]
-    if (f) setPicture(f)
-  })
-}
 
 function paintEmpty(ctx, W, H, k) {
   ctx.fillStyle = '#26262b'
@@ -679,72 +893,239 @@ function paintEmpty(ctx, W, H, k) {
   for (let d = -H; d < W; d += 22 * k) { ctx.moveTo(d, H); ctx.lineTo(d + H, 0) }
   ctx.stroke()
 }
-function paintFrame(ctx, img, f, W, H, k) {
-  paintEmpty(ctx, W, H, k)
-  const s = W / f.w
-  ctx.drawImage(img, f.x * s, f.y * s, f.ow * s, f.oh * s)
-  ctx.strokeStyle = '#d7fd52'
-  ctx.lineWidth = 2 * k
-  ctx.setLineDash([6 * k, 4 * k])
-  ctx.strokeRect(f.x * s + k, f.y * s + k, f.ow * s - 2 * k, f.oh * s - 2 * k)
-  ctx.setLineDash([])
+function verdict(f) {
+  const fill = (f.ow * f.oh) / (f.w * f.h), pct = Math.round(fill * 100)
+  if (f.w * f.h < MIN_GROW * f.ow * f.oh) return { level: 'bad', text: copy('extendFillsAlready') }
+  if (f.w / f.h > MAX_RATIO || f.h / f.w > MAX_RATIO) return { level: 'bad', text: copy('extendTooThin', { ratio: MAX_RATIO }) }
+  if (pct < MIN_FILL * 100) return { level: 'bad', text: copy('extendTooFar', { pct }) }
+  const z = modelNow() === 'ideogram' ? ideogramSize(f) : null
+  const w = z ? workAt(f, z.W, z.H) : workOf(f, RECIPE[state.where].pixels)
+  const open = { l: f.x > 0, t: f.y > 0, r: f.x + f.ow < f.w, b: f.y + f.oh < f.h }
+  const thin = SIDES.find((s) => open[s] && w[s] < MIN_BAND)
+  if (thin) return { level: 'bad', text: { l: copy('extendThinLeft'), t: copy('extendThinTop'), r: copy('extendThinRight'), b: copy('extendThinBottom') }[thin] }
+  if (pct < WARN_FILL * 100) return { level: 'warn', text: copy('extendFillsLow', { pct, best: WARN_FILL * 100 }) }
+  return { level: 'ok', text: copy('extendFills', { pct }) }
 }
 
-const stage = (() => {
-  const canvas = $('pic')
-  const ctx = canvas.getContext('2d')
-  let drag = null
-  const ratio = () => canvas.width / (canvas.getBoundingClientRect().width || canvas.width)
-  function draw() {
-    if (!picture) return
-    const f = frameNow()
-    const W = canvas.width, H = canvas.height
-    ctx.clearRect(0, 0, W, H)
-    paintFrame(ctx, picture.bmp, f, W, H, ratio())
-    const same = sameShape(f)
-    const movable = state.shape !== 'sides' && !same
-    $('stage').classList.toggle('move', movable)
-    $('stageHint').hidden = !same && !movable
-    $('stageHint').textContent = same ? 'Your picture is already this shape. Pick another.' : 'Drag your picture to move it'
-  }
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!picture || state.shape === 'sides') return
-    const f = frameNow()
-    if (sameShape(f)) return
-    canvas.setPointerCapture(e.pointerId)
-    drag = { x: e.clientX, y: e.clientY, fx: state.fx, fy: state.fy, f, k: canvas.getBoundingClientRect().width / f.w }
-    $('stage').classList.add('dragging')
-  })
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return
-    const { f } = drag
-    const snap = (v) => ([0, 0.5, 1].find((s) => Math.abs(v - s) < 0.04) ?? v)
-    if (f.w > f.ow) state.fx = snap(clamp(drag.fx + (e.clientX - drag.x) / drag.k / (f.w - f.ow), 0, 1))
-    if (f.h > f.oh) state.fy = snap(clamp(drag.fy + (e.clientY - drag.y) / drag.k / (f.h - f.oh), 0, 1))
-    draw()
-  })
-  const end = () => {
-    if (!drag) return
-    drag = null
-    $('stage').classList.remove('dragging')
-    drawPicture()
-  }
-  canvas.addEventListener('pointerup', end)
-  canvas.addEventListener('pointercancel', end)
-  return {
-    draw,
-    fit() {
-      const f = frameNow()
-      if (!f) return
-      const k = Math.min(1, 1024 / Math.max(f.w, f.h))
-      const W = Math.round(f.w * k), H = Math.round(f.h * k)
-      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H }
-      draw()
-    }
-  }
-})()
+let drag = null
+const past = []
+const future = []
+const snapshot = () => ({ pads: { ...pads }, chip: state.chip })
+const same = (a, b) => SIDES.every((s) => a.pads[s] === b.pads[s]) && a.chip === b.chip
+function commit(before) {
+  if (same(before, snapshot())) return
+  past.push(before)
+  if (past.length > 50) past.shift()
+  future.length = 0
+}
+function step(from, to) {
+  const s = from.pop()
+  if (!s) return
+  to.push(snapshot())
+  pads = s.pads
+  state.chip = s.chip
+  drawPicture()
+}
 
-const gpuOf = (q, count) => (q === 'best' ? 6 + 3.5 * count : 3 + 1.5 * count)
+const views = []
+const bigEditor = $('stageEditor').content.firstElementChild.cloneNode(true)
+const stageEmpty = $('stageEmpty').content.firstElementChild.cloneNode(true)
+const small = frameView($('stage'))
+frameView(bigEditor.querySelector('.fe-area'))
+small.pic.id = 'pic'
+const frameTools = [...$('editor').querySelectorAll('[data-act]'), ...bigEditor.querySelectorAll('[data-act]')]
+function frameView(host) {
+  const fr = $('frameTpl').content.firstElementChild.cloneNode(true)
+  host.append(fr)
+  const v = { fr, pic: fr.querySelector('.fr-pic'), size: fr.querySelector('.fr-size'), labels: [...fr.querySelectorAll('.fr-n')] }
+  for (const el of [v.pic, ...fr.querySelectorAll('.fr-h, .fr-c')]) {
+    el.addEventListener('pointerdown', (e) => grab(e, el.dataset.side ?? el.dataset.corner ?? 'move', v))
+    el.addEventListener('pointermove', pull)
+    el.addEventListener('pointerup', letGo)
+    el.addEventListener('pointercancel', letGo)
+    el.addEventListener('lostpointercapture', letGo)
+  }
+  for (const b of fr.querySelectorAll('.fr-h')) b.addEventListener('keydown', (e) => nudgeEdge(e, b.dataset.side, v))
+  for (const b of fr.querySelectorAll('.fr-c')) b.addEventListener('keydown', (e) => nudgeCorner(e, v))
+  new ResizeObserver(() => drawLabels(v)).observe(fr)
+  views.push(v)
+  return v
+}
+function drawLabels(v) {
+  if (!picture) return
+  const f = frameNow()
+  const fw = picture.w + pads.l + pads.r, fh = picture.h + pads.t + pads.b
+  const box = v.fr.getBoundingClientRect()
+  for (const n of v.labels) {
+    const s = n.dataset.side, wide = s === 'l' || s === 'r'
+    const shownPx = wide ? (box.width * pads[s]) / fw : (box.height * pads[s]) / fh
+    n.hidden = shownPx < (wide ? 64 : 24)
+    n.textContent = `+${Math.round(pads[s] * f.scale)} px`
+    n.style[wide ? 'width' : 'height'] = `${((pads[s] / (wide ? fw : fh)) * 100).toFixed(4)}%`
+  }
+}
+function drawEditor() {
+  if (!picture) return
+  const f = frameNow()
+  const fw = picture.w + pads.l + pads.r, fh = picture.h + pads.t + pads.b
+  const pct = (a, b) => `${((a / b) * 100).toFixed(4)}%`
+  const z = modelNow() === 'ideogram' ? ideogramSize(f) : null
+  const movable = pads.l + pads.r > 0 || pads.t + pads.b > 0
+  for (const v of views) {
+    v.fr.style.setProperty('--ar', String(fw / fh))
+    v.pic.style.left = pct(pads.l, fw)
+    v.pic.style.top = pct(pads.t, fh)
+    v.pic.style.width = pct(picture.w, fw)
+    v.pic.style.height = pct(picture.h, fh)
+    if (drag?.v === v) {
+      v.fr.style.width = `${fw * drag.k}px`
+      v.fr.style.height = `${fh * drag.k}px`
+      if (drag.kind !== 'move') {
+        v.fr.style.transform = ''
+        const r = v.pic.getBoundingClientRect()
+        v.fr.style.transform = `translate(${drag.px - r.left}px, ${drag.py - r.top}px)`
+      }
+    }
+    v.fr.classList.toggle('still', !movable)
+    v.size.textContent = z?.shrunk ? `${f.w} × ${f.h} → ${z.W} × ${z.H}` : `${f.w} × ${f.h}`
+    v.size.title = z?.shrunk ? copy('extendIdeogramShrunk') : copy('extendResultSize')
+    drawLabels(v)
+  }
+  const said = verdict(f)
+  const note = bigEditor.querySelector('.fe-note')
+  note.textContent = said.text
+  note.className = `fe-note ${said.level}`
+  const can = { center: Math.abs(pads.l - pads.r) >= 2 || Math.abs(pads.t - pads.b) >= 2, undo: past.length > 0, redo: future.length > 0, reset: movable }
+  for (const b of frameTools) b.disabled = !can[b.dataset.act]
+}
+function grab(e, kind, v) {
+  if (!picture || active.size || e.button) return
+  if (kind === 'move' && pads.l + pads.r + pads.t + pads.b === 0) return
+  e.preventDefault()
+  e.currentTarget.setPointerCapture(e.pointerId)
+  const r = v.pic.getBoundingClientRect()
+  const box = v.fr.getBoundingClientRect()
+  drag = { kind, v, x: e.clientX, y: e.clientY, from: snapshot(), k: box.width / (picture.w + pads.l + pads.r), px: r.left, py: r.top, box }
+  v.fr.classList.toggle('moving', kind === 'move')
+  if (v === small) openStage()
+}
+function pull(e) {
+  if (!drag) return
+  const dx = (e.clientX - drag.x) / drag.k, dy = (e.clientY - drag.y) / drag.k
+  const p = drag.from.pads
+  if (drag.kind === 'move') {
+    const sx = p.l + p.r, sy = p.t + p.b
+    const snap = (v, span) => Math.round(span * ([0, 0.5, 1].find((s) => Math.abs(v / span - s) < 0.04) ?? v / span))
+    const l = sx ? snap(clamp(p.l + dx, 0, sx), sx) : 0, t = sy ? snap(clamp(p.t + dy, 0, sy), sy) : 0
+    pads = { l, t, r: sx - l, b: sy - t }
+  } else if (drag.kind.length === 2) {
+    const ux = (drag.kind[1] === 'e' ? 1 : -1) * drag.box.width / 2, uy = (drag.kind[0] === 's' ? 1 : -1) * drag.box.height / 2
+    pads = zoomed(p, 1 + ((e.clientX - drag.x) * ux + (e.clientY - drag.y) * uy) / (ux * ux + uy * uy))
+    drawScale()
+  } else {
+    const capX = picture.w * MAX_PAD, capY = picture.h * MAX_PAD
+    pads = {
+      l: drag.kind === 'l' ? clamp(Math.round(p.l - dx), 0, capX) : p.l,
+      t: drag.kind === 't' ? clamp(Math.round(p.t - dy), 0, capY) : p.t,
+      r: drag.kind === 'r' ? clamp(Math.round(p.r + dx), 0, capX) : p.r,
+      b: drag.kind === 'b' ? clamp(Math.round(p.b + dy), 0, capY) : p.b
+    }
+    state.chip = 'custom'
+  }
+  drawEditor()
+}
+function letGo() {
+  if (!drag) return
+  const d = drag
+  drag = null
+  d.v.fr.classList.remove('moving')
+  d.v.fr.style.width = d.v.fr.style.height = d.v.fr.style.transform = ''
+  for (const s of d.kind === 'move' ? [] : d.kind.length === 2 ? SIDES : [d.kind]) {
+    const size = s === 'l' || s === 'r' ? picture.w : picture.h
+    if (pads[s] < size * 0.015) pads = { ...pads, [s]: 0 }
+  }
+  commit(d.from)
+  drawPicture()
+}
+function nudgeEdge(e, s, v) {
+  const out = { l: 'ArrowLeft', t: 'ArrowUp', r: 'ArrowRight', b: 'ArrowDown' }[s]
+  const back = { l: 'ArrowRight', t: 'ArrowDown', r: 'ArrowLeft', b: 'ArrowUp' }[s]
+  if (!picture || active.size || (e.key !== out && e.key !== back)) return
+  e.preventDefault()
+  const size = s === 'l' || s === 'r' ? picture.w : picture.h
+  const by = Math.max(1, Math.round(size * (e.shiftKey ? 0.1 : 0.02)))
+  const before = snapshot()
+  pads = { ...pads, [s]: clamp(pads[s] + (e.key === out ? by : -by), 0, size * MAX_PAD) }
+  state.chip = 'custom'
+  commit(before)
+  drawPicture()
+  if (v === small) openStage()
+}
+function nudgeCorner(e, v) {
+  const out = e.key === 'ArrowUp' || e.key === 'ArrowRight', back = e.key === 'ArrowDown' || e.key === 'ArrowLeft'
+  if (!picture || active.size || (!out && !back)) return
+  e.preventDefault()
+  const by = e.shiftKey ? 0.1 : 0.03
+  const before = snapshot()
+  pads = zoomed(pads, out ? 1 + by : 1 / (1 + by))
+  commit(before)
+  drawPicture()
+  if (v === small) openStage()
+}
+const ACTS = {
+  center() {
+    const sx = pads.l + pads.r, sy = pads.t + pads.b
+    pads = { l: Math.round(sx / 2), t: Math.round(sy / 2), r: sx - Math.round(sx / 2), b: sy - Math.round(sy / 2) }
+  },
+  reset() {
+    pads = { l: 0, t: 0, r: 0, b: 0 }
+    state.chip = 'custom'
+  }
+}
+for (const b of frameTools)
+  b.addEventListener('click', () => {
+    if (!picture || active.size) return
+    const act = b.dataset.act
+    if (act === 'undo') step(past, future)
+    else if (act === 'redo') step(future, past)
+    else {
+      const before = snapshot()
+      ACTS[act]()
+      commit(before)
+      drawPicture()
+    }
+    if (b.closest('.panel')) openStage()
+  })
+addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || !picture || active.size) return
+  if (e.target.closest?.('input, textarea, select')) return
+  e.preventDefault()
+  if (e.shiftKey) step(future, past)
+  else step(past, future)
+})
+for (const zone of [$('drop'), $('stage'), bigEditor.querySelector('.fe-area'), stageEmpty.querySelector('.cs-drop')]) {
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('over') })
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'))
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault()
+    zone.classList.remove('over')
+    const f = e.dataTransfer?.files?.[0]
+    if (f) setPicture(f)
+  })
+}
+function stageInput() {
+  if (picture) return bigEditor
+  stageEmpty.querySelector('b').textContent = copy('stageYourPicture')
+  stageEmpty.querySelector('small').textContent = copy('stageDropPicture')
+  return stageEmpty
+}
+const board = createStage({ root: $('history'), empty: stageInput, assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
+function openStage() {
+  board.showInput()
+  drawEditor()
+}
+
+const gpuOf = (count) => 6 + 5 * count
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
@@ -752,8 +1133,11 @@ async function drawPrice() {
   if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
   const f = frameNow()
   if (!f) { $('goPrice').textContent = ''; return }
-  const workflow = graph({ where: 'cloud', quality: quality.get(), file: '', frame: f, prompt: '', count: state.count, seed: 0 })
-  const est = await priceRun([{ workflow, gpu: gpuOf(quality.get(), state.count) }]).catch(() => null)
+  const paid = modelNow() === 'ideogram'
+  const workflow = paid
+    ? ideogramGraph({ file: '', frame: f, prompt: '', count: state.count, seed: 0, grade: state.grade })
+    : graph({ where: 'cloud', file: '', frame: f, prompt: '', count: state.count, seed: 0, describe: describeNode('cloud') })
+  const est = await priceRun([{ workflow, gpu: paid ? ($('prompt').value.trim() ? 3 : 10) : gpuOf(state.count) }]).catch(() => null)
   if (turn !== priceTurn) return
   $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
@@ -765,18 +1149,25 @@ const allTakes = () => takeDb.all()
 
 function stagesOf(t) {
   const cloudRun = t.where === 'cloud'
+  const ideogram = t.engine === 'ideogram'
   return [
     ...startStages(t),
     t.needs?.length ? { id: 'models', label: 'Getting the models (one time)' } : null,
     { id: 'send', label: 'Sending your picture' },
     { id: 'queue', label: cloudRun ? 'Waiting for a Comfy Cloud machine' : 'Waiting for your computer' },
-    { id: 'load', label: 'Loading the model' },
+    ideogram ? null : { id: 'load', label: 'Loading the model' },
+    (ideogram && t.prompt) || t.describes === false ? null : { id: 'look', label: copy('extendReading') },
     { id: 'draw', label: 'Filling in the new area' },
-    { id: 'save', label: 'Putting your picture back on top' },
+    { id: 'save', label: ideogram ? copy('extendSaving') : 'Putting your picture back on top' },
     { id: 'fetch', label: 'Bringing it to this page' }
   ].filter(Boolean)
 }
 const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
+const runStage = (t) => (t.engine !== 'ideogram' ? 'load' : t.prompt ? 'draw' : 'look')
+function liveStage(t, node) {
+  if (t.engine !== 'ideogram') return node === 'sample' ? 'draw' : ['decode', 'rgb', 'size', 'whole', 'edge', 'put', 'save'].includes(node) ? 'save' : node === 'describe' ? 'look' : 'load'
+  return node === 'save' ? 'save' : /^(fill|batch)\d+$/.test(node) ? 'draw' : runStage(t)
+}
 const active = runs.active
 const wakes = new Map()
 function move(t, stage, at = Date.now()) {
@@ -793,7 +1184,7 @@ function move(t, stage, at = Date.now()) {
 function cloudTimes(t, s) {
   t.times ??= {}
   if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
-  if (s.startedAt && order(t, t.stage) >= order(t, 'load')) t.times.load = s.startedAt
+  if (s.startedAt && order(t, t.stage) >= order(t, runStage(t))) t.times[runStage(t)] = s.startedAt
 }
 function fail(t, error) {
   Object.assign(t, { state: 'failed', error, failedAt: t.stage })
@@ -817,8 +1208,8 @@ function onLive(runId, e, running = [...active.values()]) {
   const t = running.find((x) => x.runId === runId)
   if (!t || t.state !== 'waiting') return
   if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
-  if (e.kind === 'start') move(t, 'load')
-  if (e.kind === 'node' && e.node) move(t, e.node === 'sample' ? 'draw' : ['decode', 'size', 'put', 'save'].includes(e.node) ? 'save' : 'load')
+  if (e.kind === 'start') move(t, runStage(t))
+  if (e.kind === 'node' && e.node) move(t, liveStage(t, e.node))
   if (e.kind === 'progress' && e.node === 'sample' && e.max > 1) {
     move(t, 'draw')
     t.real = e.value / e.max
@@ -858,12 +1249,18 @@ function drawBusy() {
   $('go').firstChild.textContent = busy ? 'Extending ' : 'Extend '
 }
 
-const shapeText = (t) => (t.shape === 'sides' ? `${t.pad}% on every side` : t.shape)
-const summaryOf = (t) => [shapeText(t), t.prompt || 'carry on the scene', t.quality === 'best' ? 'Best' : 'Fast'].join(' · ')
+const shapeText = (t) => {
+  const chip = t.chip ?? t.shape
+  if (chip === 'sides') return `${t.pad}% on every side`
+  if (chip === 'custom') return copy('extendOwnFrame')
+  const name = chip === 'original' ? copy('extendOriginalShape') : chip
+  return t.scale > 1.01 ? copy('extendShapeAt', { name, scale: scaleText(t.scale) }) : name
+}
+const summaryOf = (t) => [shapeText(t), t.prompt || 'carry on the scene'].join(' · ')
 function checkInputs() {
   if (!picture) return 'Pick a picture first.'
-  if (sameShape(frameNow())) return 'Your picture is already this shape. Pick another, or Every side.'
-  return null
+  const v = verdict(frameNow())
+  return v.level === 'bad' ? v.text : null
 }
 
 $('go').addEventListener('click', async () => {
@@ -889,11 +1286,12 @@ $('go').addEventListener('click', async () => {
   const runner = where === 'cloud' ? cloud : here
   const frame = frameNow()
   const input = await sendable(picture, frame)
+  const engine = engineFor(where)
   const take = {
-    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, quality: quality.get(),
-    ...layout(), prompt: $('prompt').value.trim(), frame,
+    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, engine, grade: state.grade,
+    ...legacyOf(), chip: state.chip, scale: scaleOf(pads), pads: { ...pads }, prompt: $('prompt').value.trim(), frame,
     count: state.count, seed: Math.floor(Math.random() * 2 ** 31),
-    model: RECIPE[where].name, input, inExt: input.type === 'image/png' ? 'png' : picture.ext, src: { w: picture.w, h: picture.h },
+    model: engine === 'ideogram' ? IDEOGRAM_NAME : RECIPE[where].name, input, inExt: input.type === 'image/png' ? 'png' : picture.ext, src: { w: picture.w, h: picture.h },
     needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
@@ -926,11 +1324,14 @@ $('go').addEventListener('click', async () => {
     if (!job.live) return
     const file = await job.hold(runner.upload(take.input, `${APP}-${take.id}.${take.inExt}`))
     if (take.stopping) return
-    const g = graph({ where: take.where, quality: take.quality, file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed })
+    if (take.engine !== 'ideogram') take.describes = !!describeNode(take.where)
+    const g = take.engine === 'ideogram'
+      ? ideogramGraph({ file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed, grade: take.grade })
+      : graph({ where: take.where, file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed, describe: describeNode(take.where) })
     move(take, 'queue')
     const live = take.where === 'cloud' ? cloudLive?.() : localLive
     take.graph = g
-    track('run_started', { where: take.where, quality: take.quality })
+    track('run_started', { where: take.where, model: take.engine })
     take.runId = await job.start('run', () => runner.run(g, live?.clientId, queueTag('Extend the Picture', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
     if (take.stopping) return stopRun(take)
     await saveTake(take)
@@ -971,7 +1372,7 @@ async function watch(take, job) {
     let fetching = false
     try {
       const s = await job.hold(runner.status(take.runId))
-      if (s?.startedAt && order(take, take.stage) < order(take, 'load')) move(take, 'load', s.startedAt)
+      if (s?.startedAt && order(take, take.stage) < order(take, runStage(take))) move(take, runStage(take), s.startedAt)
       if (s) cloudTimes(take, s)
       const r = await job.hold(runner.poll(take.runId))
       if (r.state === 'waiting') misses = 0
@@ -1014,9 +1415,8 @@ async function keepInAccount(runId) {
 const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`
 function expectOf(t) {
   const onCloud = t.where === 'cloud'
-  const q = t.quality === 'best' ? 'best' : 'fast'
-  const drawSecs = DRAW[t.where][q] * (onCloud ? 1 + 0.5 * (t.count - 1) : t.count)
-  return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1.5, queue: onCloud ? 6 : 2, load: onCloud ? 8 : LOAD_LOCAL, draw: drawSecs, save: onCloud ? 2 : 4, fetch: 2 * t.count }
+  const drawSecs = t.engine === 'ideogram' ? IDEOGRAM_DRAW * t.count : DRAW[t.where] * (onCloud ? 1 + 0.5 * (t.count - 1) : t.count)
+  return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1.5, queue: onCloud ? 6 : 2, load: onCloud ? 8 : LOAD_LOCAL, look: LOOK[t.where], draw: drawSecs, save: onCloud ? 2 : 4, fetch: 2 * t.count }
 }
 function progressOf(t, now = Date.now()) {
   const stages = stagesOf(t)
@@ -1184,19 +1584,21 @@ const openButton = (t) => t.graph ? h('button', { onclick: openInComfyClick({ gr
 async function useResult(t, i) {
   const blob = t.pictures[i]
   if (!(await setPicture(new File([blob], `extended-${t.id}-${i + 1}.png`, { type: blob.type || 'image/png' })))) return
-  state.fx = state.fy = 0.5
-  drawPicture()
-  say('This result is your picture now. Pick the next shape.')
+  say(copy('extendResultIsPicture'))
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
-function restore(t) {
+function restore(t, lay) {
   $('prompt').value = t.prompt ?? ''
-  state.fx = t.fx ?? 0.5
-  state.fy = t.fy ?? 0.5
-  if (t.pad) setPad(t.pad)
-  if (t.quality) setQuality(t.quality)
+  if (t.engine) setModel(t.engine)
+  if (GRADES.includes(t.grade)) setGrade(t.grade)
   setCount(t.count ?? 1)
-  setShape(t.shape ?? '16:9')
+  const f = t.frame
+  pads = lay?.pads ?? { l: f.x, t: f.y, r: f.w - f.x - f.ow, b: f.h - f.y - f.oh }
+  const chip = lay?.chip ?? t.chip ?? t.shape ?? 'custom'
+  state.chip = chip === 'sides' ? 'original' : chip
+  past.length = future.length = 0
+  drawPicture()
+  openStage()
 }
 async function again(t, run) {
   if (picture?.blob !== t.input) {
@@ -1216,23 +1618,18 @@ async function readExamples() {
     examples = apps.find((a) => a.id === APP)?.examples ?? []
   } catch {}
 }
-async function exampleBefore(r) {
-  const blob = await (await fetch(r.before)).blob()
-  const bmp = await createImageBitmap(blob)
-  const f = frameOf(bmp.width, bmp.height, { shape: r.shape, pad: r.pad ?? 25, fx: r.fx ?? 0.5, fy: r.fy ?? 0.5 })
-  bmp.close()
-  return { f, url: URL.createObjectURL(await beforeOf(blob, f)) }
+function remixPads(w, hgt, r) {
+  if (r.pads) return { l: Math.round(w * (r.pads.l ?? 0)), t: Math.round(hgt * (r.pads.t ?? 0)), r: Math.round(w * (r.pads.r ?? 0)), b: Math.round(hgt * (r.pads.b ?? 0)) }
+  if (r.shape === 'sides') {
+    const x = Math.round((w * (r.pad ?? 25)) / 100), y = Math.round((hgt * (r.pad ?? 25)) / 100)
+    return { l: x, t: y, r: x, b: y }
+  }
+  return zoomedAt(w, hgt, padsOf(w, hgt, r), r.scale ?? 1)
 }
+const remixChip = (r) => (r.pads ? 'custom' : r.shape === 'sides' ? 'original' : r.shape === 'original' || SHAPES[r.shape] ? r.shape : '16:9')
 function exampleCard(ex) {
-  const r = ex.remix ?? {}
   const shot = h('div', { class: 'shot' }, h('img', { src: ex.src, alt: ex.title, loading: 'lazy', style: 'display:block;width:100%' }))
   const tools = h('div', {}, h('span', {}, ex.made ?? ''), h('button', { class: 'first', onclick: () => recreate(ex) }, 'Recreate'))
-  if (r.before)
-    exampleBefore(r).then(({ f, url }) => {
-      const made = shotOf(Promise.resolve(url), ex.src, ex.title, f, null)
-      shot.replaceWith(made.shot)
-      tools.insertBefore(outlineButton(made.cmp), tools.lastChild)
-    }, () => {})
   return h('figure', { class: 'card' }, shot, h('figcaption', { class: 'cap' }, h('p', {}, ex.title), tools))
 }
 function drawExamples() {
@@ -1249,7 +1646,7 @@ async function recreate(ex) {
   } catch {
     return say("Couldn't load that example.", true)
   }
-  restore({ shape: r.shape, pad: r.pad, fx: r.fx, fy: r.fy, prompt: r.prompt, count: 1 })
+  restore({ prompt: r.prompt, count: 1 }, { chip: remixChip(r), pads: remixPads(picture.w, picture.h, r) })
   say(`Recreating "${ex.title}". Pick where to run it, then Extend.`)
   showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
@@ -1274,9 +1671,18 @@ async function ownerChanged() {
   drawBusy()
   await drawHistory()
 }
-addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
+const copyOr = (key, english) => { const text = copy(key); return text === key ? english : text }
+const COPIED = [['data-copy-title', 'title'], ['data-copy-label', 'aria-label'], ['data-copy-alt', 'alt']]
+function drawCopy() {
+  for (const root of [document, bigEditor]) {
+    for (const n of root.querySelectorAll('[data-copy]')) n.textContent = copyOr(n.dataset.copy, n.textContent)
+    for (const [from, to] of COPIED)
+      for (const n of root.querySelectorAll(`[${from}]`)) n.setAttribute(to, copyOr(n.getAttribute(from), n.getAttribute(to)))
+  }
+}
+addEventListener('comfyappscopy', () => { drawCopy(); drawPicture(); drawHistory() })
 
-addEventListener('resize', () => stage.draw())
+addEventListener('resize', () => drawEditor())
 
 const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
@@ -1284,7 +1690,7 @@ mountBuildPicker(desk)
 keepText(`${APP}:text`, () => ({ prompt: $('prompt').value }), (saved) => {
   if (typeof saved.prompt === 'string') $('prompt').value = saved.prompt
 })
-drawHints()
+drawCopy()
 drawPicture()
 await drawHistory()
 await readExamples()
