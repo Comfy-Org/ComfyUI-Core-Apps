@@ -90,8 +90,13 @@ export const LOCAL_NODES = [
 
 const STILL_SIGMAS =
   '1, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0'
-const STILL = { width: 768, height: 1344 }
-const SHOT = { width: 480, height: 864 }
+/** The still and shot sizes for each frame shape a run can ask for; a shape not listed is made tall. */
+const SIZES = {
+  '9:16': { still: { width: 768, height: 1344 }, shot: { width: 480, height: 864 } },
+  '1:1': { still: { width: 1024, height: 1024 }, shot: { width: 640, height: 640 } },
+  '16:9': { still: { width: 1344, height: 768 }, shot: { width: 864, height: 480 } }
+}
+const sizeOf = (ratio) => SIZES[ratio] ?? SIZES['9:16']
 const FPS = 24
 
 const o = (id, i = 0) => [id, i]
@@ -163,12 +168,12 @@ export function localScriptGraph({ photoNames, prompt, seed }) {
 
 /**
  * The graph that makes stills on This computer: Qwen Image 2.1 Turbo draws each of `stills` (`{ n, prompt }`) as a
- * vertical photo, with the product photos and then the first shot `firstName`, when given, as reference pictures.
- * Shot n is saved by node `s<n>_save`.
- * @param {{ photoNames: string[], firstName?: string, stills: { n: number, prompt: string }[], seed: number }} args
+ * photo in the frame shape `ratio` (9:16, 1:1 or 16:9; tall when not given), with the product photos and then the
+ * first shot `firstName`, when given, as reference pictures. Shot n is saved by node `s<n>_save`.
+ * @param {{ photoNames: string[], firstName?: string, ratio?: string, stills: { n: number, prompt: string }[], seed: number }} args
  * @returns {Record<string, { class_type: string, inputs: Record<string, unknown> }>}
  */
-export function localStillsGraph({ photoNames, firstName, stills, seed }) {
+export function localStillsGraph({ photoNames, firstName, ratio, stills, seed }) {
   const g = {}
   const refs = loadPhotos(g, photoNames)
   if (firstName) {
@@ -199,7 +204,7 @@ export function localStillsGraph({ photoNames, firstName, stills, seed }) {
   g.q_sigmas = { class_type: 'ManualSigmas', inputs: { sigmas: STILL_SIGMAS } }
   g.q_size = {
     class_type: 'EmptyLatentImage',
-    inputs: { ...STILL, batch_size: 1 }
+    inputs: { ...sizeOf(ratio).still, batch_size: 1 }
   }
   for (const { n, prompt } of stills) {
     const s = `s${n}`
@@ -254,12 +259,12 @@ export function localStillsGraph({ photoNames, firstName, stills, seed }) {
 
 /**
  * The graph that brings the stills to life on This computer: MiniMax H3 makes each of `shots`
- * (`{ still, prompt, seconds }`) as a video with its own sound, the line it says written in its prompt,
- * then ConcatenateVideo joins them in order and node `save` saves the ad.
- * @param {{ shots: { still: string, prompt: string, seconds: number }[], seed: number }} args
+ * (`{ still, prompt, seconds }`) as a video in the frame shape `ratio` (tall when not given) with its own sound, the
+ * line it says written in its prompt, then ConcatenateVideo joins them in order and node `save` saves the ad.
+ * @param {{ shots: { still: string, prompt: string, seconds: number }[], ratio?: string, seed: number }} args
  * @returns {Record<string, { class_type: string, inputs: Record<string, unknown> }>}
  */
-export function localVideoGraph({ shots, seed }) {
+export function localVideoGraph({ shots, ratio, seed }) {
   const g = {}
   g.h_unet = {
     class_type: 'UNETLoader',
@@ -306,7 +311,7 @@ export function localVideoGraph({ shots, seed }) {
       inputs: {
         clip: o('h_clip'),
         prompt,
-        ...SHOT,
+        ...sizeOf(ratio).shot,
         length: shotFrames(seconds),
         ref_image_size: 'match',
         vae: o('h_vae'),

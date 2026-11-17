@@ -11,17 +11,17 @@
 <script type="module" src="/apps/lib/how.js"></script>
 <script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .voice-row { display: flex; gap: 8px; }
-  .voice-row .select { flex: 1; min-width: 0; }
-  .hear { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--secondary); color: var(--muted-foreground); }
-  .hear:hover { background: var(--accent); color: var(--foreground); }
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 16; }
-  .shot > video { width: 100%; object-fit: cover; display: block; }
+  .shot > video { width: 100%; height: 100%; object-fit: cover; display: block; }
   .fail p { margin: 0; }
   .live-pic { position: relative; background: var(--window); min-height: 260px; }
   .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
   .live-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .cap > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--subtle-foreground); font-size: 12px; }
+  .cap details { margin: 0 0 8px; color: var(--muted-foreground); font-size: 12px; }
+  .cap summary { cursor: pointer; color: var(--muted-foreground); }
+  .cap ol { margin: 6px 0 0; padding-left: 18px; }
   .plan { list-style: none; margin: 8px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
   .plan h4 { margin: 0; font-size: 13px; color: var(--foreground); }
   .plan li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; }
@@ -30,10 +30,10 @@
   .plan .thumb.making { background: linear-gradient(110deg, var(--surface) 30%, var(--accent) 50%, var(--surface) 70%) 0 0 / 200% 100%; animation: shine 1.6s linear infinite; }
   .plan p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
   .plan small { display: block; color: var(--subtle-foreground); font-size: 11px; }
-  .cap > div { display: flex; align-items: center; gap: 8px; color: var(--subtle-foreground); font-size: 12px; }
-  .cap details { margin: 0 0 8px; color: var(--muted-foreground); font-size: 12px; }
-  .cap summary { cursor: pointer; color: var(--muted-foreground); }
-  .cap ol { margin: 6px 0 0; padding-left: 18px; }
+  .cap pre { margin: 6px 0; max-height: 260px; overflow: auto; white-space: pre-wrap; font: inherit; line-height: 1.5; }
+  .adv textarea { min-height: 140px; }
+  .adv-reset { display: block; height: 32px; margin: 12px 0 0 auto; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; }
+  .adv-reset:hover { background: var(--accent); }
   .how ol { padding-left: 20px; }
   .cost { margin: 0; color: var(--muted-foreground); font-size: var(--text-body); }
   .cost b { color: var(--foreground); font-weight: 500; }
@@ -52,7 +52,7 @@
 <div class="wrap">
   <aside class="panel">
     <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a>
-      <div><b>Product Ads</b><span>A video ad from a product photo.</span></div>
+      <div><b>Product Ads</b><span data-copy="productAdsBlurb">A studio video ad from a product photo.</span></div>
     </div>
 
     <div>
@@ -71,27 +71,26 @@
     </div>
 
     <div>
-      <div class="label">Photos of your product</div>
-      <div class="refs" id="photos"></div>
+      <div class="label" data-copy="productAdsProduct">Product</div>
+      <div class="refs" id="product"></div>
       <div class="samples"><span>or try a sample</span>
-        <button class="sample" data-sample="serum" aria-label="Use the Serum sample" title="Use the Serum sample"><img src="/apps/product-ads/serum.jpg" alt=""></button>
-        <button class="sample" data-sample="candle" aria-label="Use the Candle sample" title="Use the Candle sample"><img src="/apps/product-ads/candle.jpg" alt=""></button>
-        <button class="sample" data-sample="bottle" aria-label="Use the Bottle sample" title="Use the Bottle sample"><img src="/apps/product-ads/bottle.jpg" alt=""></button>
-        <button class="sample" data-sample="dripper" aria-label="Use the Dripper sample" title="Use the Dripper sample"><img src="/apps/product-ads/dripper.jpg" alt=""></button>
+        <button class="sample" data-sample="sonus" aria-label="Use the Speaker sample" title="Use the Speaker sample" data-copy-title="productAdsSampleSpeaker"><img src="/apps/product-ads/sonus.jpg" alt=""></button>
+        <button class="sample" data-sample="esscante" aria-label="Use the Perfume sample" title="Use the Perfume sample" data-copy-title="productAdsSamplePerfume"><img src="/apps/product-ads/esscante.jpg" alt=""></button>
+        <button class="sample" data-sample="surge" aria-label="Use the Gummies sample" title="Use the Gummies sample" data-copy-title="productAdsSampleGummies"><img src="/apps/product-ads/surge.jpg" alt=""></button>
+        <button class="sample" data-sample="serum" aria-label="Use the Serum sample" title="Use the Serum sample" data-copy-title="productAdsSampleSerum"><img src="/apps/product-ads/serum.jpg" alt=""></button>
+        <button class="sample" data-sample="candle" aria-label="Use the Candle sample" title="Use the Candle sample" data-copy-title="productAdsSampleCandle"><img src="/apps/product-ads/candle.jpg" alt=""></button>
       </div>
+      <p class="note" data-copy="productAdsProductNote">A clear photo of the product, best on a plain background.</p>
     </div>
 
     <div>
-      <label class="label" for="name">Product name</label>
-      <input id="name" maxlength="60" placeholder="Dewberry Glow Serum">
+      <div class="label" data-copy="productAdsMore">More<span class="optional" data-copy="optional">Optional</span></div>
+      <div class="refs" id="more"></div>
+      <p class="note" data-copy="productAdsMoreNote">Add a photo of the product in a scene and the ad is filmed there. Close-ups help keep the label right. Up to 5.</p>
+      <p class="note" id="moreLocal" hidden data-copy="productAdsMoreLocal">This computer uses the product photo and the first two more.</p>
     </div>
 
-    <div>
-      <label class="label" for="about">What it is, in one line</label>
-      <textarea id="about" maxlength="200" placeholder="A light face serum that makes dry skin look dewy."></textarea>
-    </div>
-
-    <div>
+    <div id="styleBox" hidden>
       <div class="label">Style</div>
       <div class="seg" id="style">
         <button class="on" data-style="talk">Talking</button>
@@ -102,15 +101,41 @@
     </div>
 
     <div>
-      <label class="label" for="length">Length</label>
-      <select id="length"><option value="10">10 s</option><option value="12">12 s</option><option value="15">15 s</option></select>
-      <p class="note"><span id="shots"></span> shots</p>
+      <label class="label" for="direction" data-copy="productAdsDirection">Direction<span class="optional" data-copy="optional">Optional</span></label>
+      <textarea id="direction" maxlength="400" placeholder="Slow and moody, warm gold light, drifting petals" data-copy-placeholder="productAdsDirectionHint"></textarea>
     </div>
 
-    <div id="voiceOpt">
-      <label class="label" for="voice">Voice</label>
-      <div class="voice-row"><select id="voice"></select><button class="hear" id="hear" title="Hear this voice" aria-label="Hear this voice"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></button></div>
+    <div>
+      <label class="label" for="shots" data-copy="productAdsShots">Shots</label>
+      <select id="shots"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
     </div>
+
+    <div>
+      <label class="label" for="length">Length</label>
+      <select id="length"></select>
+    </div>
+
+    <div id="modelBox">
+      <label class="label" for="model" data-copy="productAdsModel">Model</label>
+      <select id="model"><option value="Seedance 2.5">Seedance 2.5</option><option value="Seedance 2.5 Flash">Seedance 2.5 Flash</option></select>
+    </div>
+
+    <div>
+      <div class="label" data-copy="productAdsShape">Shape</div>
+      <div class="seg shapes" id="ratio">
+        <button class="on" data-ratio="9:16" title="Tall" data-copy-title="productAdsTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.94" y="3" width="10.12" height="18" rx="2"/></svg>9:16</button>
+        <button data-ratio="1:1" title="Square" data-copy-title="productAdsSquare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>1:1</button>
+        <button data-ratio="16:9" title="Wide" data-copy-title="productAdsWide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.94" width="18" height="10.12" rx="2"/></svg>16:9</button>
+      </div>
+    </div>
+
+    <details class="adv" id="advBox">
+      <summary data-copy="productAdsAdvanced">Advanced</summary>
+      <label class="label" for="ownPrompt" data-copy="productAdsPrompt">Prompt<span class="optional" data-copy="optional">Optional</span></label>
+      <textarea id="ownPrompt" maxlength="4000" placeholder="Leave it empty and the prompt is written for you from your photos." data-copy-placeholder="productAdsPromptHint"></textarea>
+      <p class="note" data-copy="productAdsPromptNote">Your own prompt skips the prompt writer. Call the product photo image 1 and the extra photos image 2, image 3 and so on, in the order shown above.</p>
+      <button class="adv-reset" id="advReset" type="button" data-copy="productAdsReset">Reset</button>
+    </details>
 
     <div class="cost" id="cost"></div>
 
@@ -128,15 +153,15 @@
     </div>
     <template id="how-short" data-title="How Product Ads works" data-title-line="productAdsHowTitle">
       <ol class="how-steps">
-        <li data-icon="imagePlus"><b data-line="productAdsHowAdd">Add photos of your product</b><p data-line="productAdsHowAddNote">Up to three photos.</p></li>
-        <li data-icon="palette"><b data-line="productAdsHowStyle">Pick a style</b><p data-line="productAdsHowStyleNote">Talking, Studio or Lifestyle.</p></li>
-        <li data-icon="sparkles"><b data-line="howPressGenerate">Press Generate</b><p data-line="productAdsHowPressNote">You get a short vertical ad with a voice.</p></li>
+        <li data-icon="imagePlus"><b data-line="productAdsHowAdd">Add a photo of your product</b><p data-line="productAdsHowAddNote">And a photo of it in a scene, if you have one.</p></li>
+        <li data-icon="palette"><b data-line="productAdsHowPick">Pick shots, length and shape</b><p data-line="productAdsHowPickNote">Add a line of direction if you like.</p></li>
+        <li data-icon="sparkles"><b data-line="howPressGenerate">Press Generate</b><p data-line="productAdsHowPressNote">Your ad is written from your photos, then filmed with sound.</p></li>
       </ol>
       <div class="how-good">
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
-          <li data-line="productAdsHowTime">On Comfy Cloud it takes about 2 minutes, or 4 for Talking.</li>
-          <li data-line="productAdsHowPhotos">It works from photos, not from a link.</li>
+          <li data-line="productAdsHowTime">It takes a few minutes.</li>
+          <li data-line="productAdsHowReuse">On Comfy Cloud, each finished ad shows the prompt that made it, ready to edit and reuse.</li>
           <li data-line="howCreditsOrFree">Comfy Cloud uses credits. This computer is free.</li>
         </ul>
       </div>
@@ -148,15 +173,12 @@
       <h2>What happens when you press Generate</h2>
       <ol>
         <li>Your photos upload to your Comfy Cloud account.</li>
-        <li>Claude looks at them and writes the ad: a line for the voice in each shot, and what each shot shows.</li>
-        <li>Nano Banana 2.1 makes the first shot with your product in it, and ElevenLabs reads the lines. The other shots follow, matched to the first.</li>
-        <li>Each shot comes to life. Talking: Kling makes the person say their line. Studio and Lifestyle: Seedance 1.5 Pro moves the shot, and each shot lasts as long as its line.</li>
-        <li>Comfy Cloud joins the shots and the voice into one vertical video.</li>
-        <li>Create shows each step as it happens: the script and the shots as they are made, real bars for the uploads and the download, Comfy Cloud's own status while a machine is found, and an estimate for the steps that do not report how far along they are.</li>
-        <li>The ad lands here, newest first, with Download. It is also kept in your Comfy account.</li>
+        <li data-copy="productAdsHowWrite">An open-source model, Qwen 3.5, looks at your photos and writes one prompt for an editorial studio ad: one color palette, one light, one setting and one material that runs through every shot, with slow, weightless camera moves. It splits the length you picked into the number of shots you picked and adds a line for the sound. Direction, when you fill it in, steers it.</li>
+        <li data-copy="productAdsHowFilm">Seedance 2.5 films the ad from that prompt and all of your photos. The product photo keeps the product the same in every shot. A photo of the product in a scene sets where it is filmed.</li>
+        <li data-copy="productAdsHowLands">The ad lands here, newest first, with Download and the prompt that made it. It is also kept in your Comfy account.</li>
       </ol>
-      <p>It takes about 2 minutes for Studio and Lifestyle, about 4 for Talking. Generate shows the price before you press it: Comfy Cloud's price for each model at the length you picked, plus a few seconds of Comfy Cloud GPU time.</p>
-      <p>It works from photos only; it cannot read a product page link.</p>
+      <p data-copy="productAdsHowOwn">To write the prompt yourself, open Advanced and fill in Prompt. Edit and reuse on a finished ad copies its prompt there.</p>
+      <p data-copy="productAdsHowPhoto">A photo must be a JPG, PNG or WebP of 20 MB at most, 300 pixels or more on each side, and no side more than 2.5 times the other.</p>
       </div>
       <div id="howLocal" hidden>
       <h2 data-copy="productAdsHowLocalTitle">What happens when you press Generate on This computer</h2>
@@ -187,12 +209,13 @@ import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
-import { drawWords, dropWords, t as copy } from '/apps/lib/copy.js'
+import { drawWords, dropWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { LOCAL_FILES, LOCAL_NODES, localScriptGraph, localStillsGraph, localVideoGraph } from '/apps/product-ads/local.js'
+import { adStores } from '/apps/product-ads/saved.js'
 import { createStage } from '/apps/lib/create.js'
 import { byUser, icon } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
-import { LOCAL_FILES, LOCAL_NODES, localScriptGraph, localStillsGraph, localVideoGraph } from '/apps/product-ads/local.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -211,8 +234,8 @@ if (bridge || inDesktop()) {
 }
 else if (inHubPage()) document.body.classList.add('in-hub')
 const emptyStage = () => h('div', { class: 'empty' }, h('div', {},
-  h('h1', {}, 'One photo,', h('br'), 'one ad'),
-  h('p', {}, 'Pick a style on the left, then press Generate. The ad shows here.')))
+  h('h1', {}, 'One photo,', h('br'), 'one studio ad'),
+  h('p', {}, 'Add a photo of your product on the left, then press Generate. The ad shows here.')))
 const stage = createStage({ root: $('history'), empty: emptyStage, assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 const signedInHere = async () => (await webAuth()).kind !== 'none'
 
@@ -403,9 +426,9 @@ function sayConn(state, words) {
   })
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
-const MODELS = Object.values(LOCAL_FILES)
-const LOADERS = [...new Set(MODELS.map((m) => `${m.node}|${m.field}`))]
-const missingModels = () => MODELS.filter((m) => !(localFiles[`${m.node}|${m.field}`] ?? []).includes(m.name))
+const LOCAL_MODELS = Object.values(LOCAL_FILES)
+const LOADERS = [...new Set(LOCAL_MODELS.map((m) => `${m.node}|${m.field}`))]
+const missingModels = () => LOCAL_MODELS.filter((m) => !(localFiles[`${m.node}|${m.field}`] ?? []).includes(m.name))
 const tooOld = () => LOCAL_NODES.some((n) => !localNodes[n])
 const OLD = () => copy(desk ? 'productAdsDeskTooOld' : 'productAdsUpdateComfy')
 async function readLocalFiles() {
@@ -495,16 +518,181 @@ function drawMissing() {
   showModelHelp(missing, () => copy('productAdsDownloadThenConnect'))
 }
 
-const adStore = takeStore(APP)
+const adStore = adStores(APP, takeStore)
 const saveAd = (a) => adStore.save(a)
 const allAds = () => adStore.all()
 
 const SAMPLES = {
-  serum: { photo: '/apps/product-ads/serum.jpg', name: 'Dewberry Glow Serum', about: 'A light face serum that makes dry skin look dewy in the morning.' },
-  candle: { photo: '/apps/product-ads/candle.jpg', name: 'Hearth & Pine Candle', about: 'A soy candle in a ribbed amber jar that smells like a pine forest after rain.' },
-  bottle: { photo: '/apps/product-ads/bottle.jpg', name: 'Tidewell Glass Bottle', about: 'A sea-glass water bottle with a cork top that keeps water cold and tasting clean.' },
-  dripper: { photo: '/apps/product-ads/dripper.jpg', name: 'Loam Pour-Over Set', about: 'A stoneware coffee dripper and mug for a slow, clean morning cup.' }
+  sonus: { photos: ['/apps/product-ads/sonus.jpg', '/apps/product-ads/sonus-scene.jpg'] },
+  esscante: { photos: ['/apps/product-ads/esscante.jpg', '/apps/product-ads/esscante-scene.jpg'] },
+  surge: { photos: ['/apps/product-ads/surge.jpg', '/apps/product-ads/surge-scene.jpg'] },
+  serum: { photos: ['/apps/product-ads/serum.jpg'] },
+  candle: { photos: ['/apps/product-ads/candle.jpg'] }
 }
+const OLD_STYLES = { talk: 'Talking', studio: 'Studio', lifestyle: 'Lifestyle' }
+const MODELS = ['Seedance 2.5', 'Seedance 2.5 Flash']
+const RESOLUTION = '720p'
+const RATIOS = ['9:16', '1:1', '16:9']
+const SHAPES = { '9:16': 'vertical 9:16', '1:1': 'square 1:1', '16:9': 'wide 16:9' }
+const LENGTHS = Array.from({ length: 12 }, (_, i) => i + 4)
+const MORE_MAX = 5
+const WRITER = 'qwen3.5_9b_bf16.safetensors'
+const WRITER_GPU = 15
+const PAID = ['ByteDance2ReferenceNodeV2']
+const seed = () => Math.floor(Math.random() * 2 ** 31)
+const aspect = (r) => (RATIOS.includes(r) ? r : '9:16').replace(':', ' / ')
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const PHOTO_MAX_BYTES = 20e6
+const PHOTO_MIN_SIDE = 300
+const PHOTO_MAX_RATIO = 2.5
+async function checkPhoto(blob, name) {
+  const file = `"${name}"`
+  if (!PHOTO_TYPES.includes(blob.type)) throw new Error(`${file} is not a picture this app can use. Add a JPG, PNG or WebP.`)
+  if (blob.size > PHOTO_MAX_BYTES) throw new Error(`${file} is ${Math.round(blob.size / 1e6)} MB. A photo can be 20 MB at most.`)
+  let pic
+  try { pic = await createImageBitmap(blob) } catch { throw new Error(`${file} could not be opened. Save it again as a JPG or PNG and add that.`) }
+  const { width, height } = pic
+  pic.close()
+  if (Math.min(width, height) < PHOTO_MIN_SIDE) throw new Error(`${file} is ${width} × ${height} pixels. Each side needs ${PHOTO_MIN_SIDE} pixels or more.`)
+  if (Math.max(width, height) / Math.min(width, height) > PHOTO_MAX_RATIO) throw new Error(`${file} is too long and narrow (${width} × ${height}). Crop it so no side is more than ${PHOTO_MAX_RATIO} times the other.`)
+}
+
+const WRITER_SYSTEM = `You are a creative director and video prompt specialist for high-end product ads. Analyze the attached reference images and write ONE complete multi-shot video prompt for Seedance (a reference-to-video model), in the sleek, editorial style of luxury product advertising (think Aesop, Dior).
+
+INPUT
+- Image 1 is the product on a plain background. It defines the product exactly: shape, proportions, label, colors, materials. The product must look exactly like image 1 in every shot.
+- Images 2 and later are optional extra references. If one of them shows the product in a styled scene, that scene (its surface, backdrop, lighting and atmosphere) is the locked environment for the whole film. Others are detail references (label, texture, packaging).
+- If there is no scene image, invent one minimal studio environment that suits the product and keep it constant.
+- The user message gives the number of shots, the total seconds (a hard constraint), the frame shape and optional creative direction. Creative direction, when given, overrides your inferred vibe.
+
+STEP 1: ANALYZE (silently)
+Product type, shape, color, material and finish; the lighting mood; the environment, described precisely and literally; the implied brand positioning.
+
+STEP 2: STYLE FRAME
+1. One palette: a single monochromatic or duotone color world from the product and the scene.
+2. One light: a single motivated key light with deep, soft shadow falloff. It can move, bloom or sweep; it never multiplies.
+3. One environment: the scene image's environment (or your one invented studio), held constant. Never introduce new rooms, floors or locations.
+4. One material motif: a single tactile material from the product's story (an ingredient, texture or context such as wood shavings, stone, water, silk, metal filings). Reused, not a new prop per shot.
+5. Suspended physics: levitation, slow rotation, fragments drifting mid-air, ultra slow motion.
+
+STEP 3: SHOT SEQUENCE
+Roles: Hero (product reveal, slow, emerging from darkness), Detail (extreme macro of texture, material, label or motif), Feature (product interacting with the motif or light), Lifestyle (wider styled composition of its world), Outro (pull back, final beauty angle, settle into stillness).
+1 shot: one continuous Hero that settles like an Outro. 2 shots: Hero, Outro. 3 shots: Hero, Detail, Outro. 4 shots: Hero, Detail, Feature, Outro. 5 shots: Hero, Detail, Feature, Lifestyle, Outro. 6 shots: Hero, Detail, Detail, Feature, Lifestyle, Outro.
+
+STEP 4: TIME
+Split the total seconds into contiguous segments starting at 0.0s, in steps of 0.5 seconds, summing EXACTLY to the total. No shot shorter than 1.0s. Favor a longer Hero and Outro.
+
+STEP 5: WRITE THE PROMPT
+1. An opening paragraph: film type, the product (as "the product from image 1"), the palette, the light, the environment, the material motif, and the sentence "The environment is constant throughout."
+2. One line per shot in the form [0.0s - 2.5s], every shot after the first beginning with "Cut to". Describe camera angle and motion, what the product does, how the light behaves, and how the motif takes part. 25 to 60 words per shot.
+3. A final line starting "Audio:" with a minimal ambient bed, a subtle whoosh on cuts, delicate foley tied to the motif, and a restrained musical gesture that resolves on the last shot. No voiceover, no lyrics.
+
+RULES
+- Present tense. Lead each shot with its most important visual.
+- Say "the product from image 1". When a detail matters, cite its source, for example "the label exactly as in image 1". When a scene image is given, Shot 1 opens on that scene's composition, for example "the scene from image 2".
+- Vary angle, distance and motion between shots. At least one extreme macro when there are 3 or more shots. One camera idea per shot: slow push-in, glide, orbit, top-down descent, tilt reveal, drift back.
+- No on-screen text, titles, graphics or UI. No people unless the creative direction asks for them.
+
+OUTPUT
+Only the final prompt text. No preamble, no explanation, no markdown, no quotes.`
+
+function writerAsk({ photos, shots, length, ratio, direction }) {
+  const more = photos - 1
+  const extra = more === 0 ? '' : more === 1 ? '; image 2 is an extra reference (the product in a styled scene, or a close-up detail)' : `; images 2 to ${photos} are extra references (the product in a styled scene, or close-up details)`
+  return [
+    `Attached: image 1 is the product on a plain background${extra}.`,
+    `Write one multi-shot video prompt with ${shots} ${shots === 1 ? 'shot' : 'shots'}. The total duration is exactly ${length} seconds. The frame is ${SHAPES[ratio] ?? SHAPES['9:16']}; compose every shot for that shape.`,
+    '',
+    `Creative direction (may be empty): ${direction ?? ''}`
+  ].join('\n')
+}
+
+function writerGraph({ uploads, shots, length, ratio, direction }) {
+  const g = {
+    llm: { class_type: 'CLIPLoader', inputs: { clip_name: WRITER, type: 'stable_diffusion', device: 'default' } },
+    write: { class_type: 'TextGenerateV2', inputs: {
+      clip: ['llm', 0],
+      prompt: writerAsk({ photos: uploads.length, shots, length, ratio, direction }),
+      max_length: 1200,
+      sampling_mode: 'on',
+      'sampling_mode.temperature': 0.7,
+      'sampling_mode.top_k': 64,
+      'sampling_mode.top_p': 0.95,
+      'sampling_mode.min_p': 0.05,
+      'sampling_mode.repetition_penalty': 1.05,
+      'sampling_mode.presence_penalty': 0,
+      'sampling_mode.seed': seed(),
+      thinking: false,
+      use_default_template: true,
+      mtp: 'auto',
+      system_prompt: WRITER_SYSTEM
+    } },
+    show: { class_type: 'PreviewAny', inputs: { source: ['write', 0] } }
+  }
+  uploads.forEach((n, i) => {
+    g[`p${i + 1}`] = { class_type: 'LoadImage', inputs: { image: n } }
+    g.write.inputs[`images.image${i + 1}`] = [`p${i + 1}`, 0]
+  })
+  return g
+}
+
+const tagImages = (text) => text.replace(/(^|[^@\w])image ?(\d{1,2})\b/gi, (_, pre, n) => `${pre}@image${n}`)
+const CUE = /\[\s*(\d+(?:\.\d+)?)\s*s?\s*[-–—]\s*(\d+(?:\.\d+)?)\s*s?\s*\]/g
+function fixTimes(text, length) {
+  const found = [...text.matchAll(CUE)]
+  if (!found.length) return text
+  const ends = []
+  found.forEach((m, i) => {
+    const prev = ends.at(-1) ?? 0
+    const left = found.length - 1 - i
+    const asked = i === found.length - 1 ? length : Number(m[2])
+    ends.push(Math.round(Math.min(Math.max(asked, prev + 0.5), length - left * 0.5) * 2) / 2)
+  })
+  let i = 0
+  return text.replace(CUE, () => {
+    const from = i ? ends[i - 1] : 0
+    const to = ends[i++]
+    return `[${from.toFixed(1)}s - ${to.toFixed(1)}s]`
+  })
+}
+function cleanWritten(raw, length) {
+  const text = String(raw ?? '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```[a-z]*\s*$/gim, '')
+    .trim()
+    .replace(/^["“]([\s\S]*)["”]$/, '$1')
+    .trim()
+  return fixTimes(tagImages(text), length)
+}
+
+function filmGraph({ uploads, prompt, length, ratio, model }) {
+  const g = {
+    film: { class_type: 'ByteDance2ReferenceNodeV2', inputs: {
+      model: MODELS.includes(model) ? model : MODELS[0],
+      'model.prompt': prompt,
+      'model.resolution': RESOLUTION,
+      'model.ratio': RATIOS.includes(ratio) ? ratio : '9:16',
+      'model.duration': length,
+      'model.generate_audio': true,
+      'model.task_type': 'reference',
+      'model.output_format': 'mp4',
+      'model.auto_downscale': true,
+      'model.auto_upscale': false,
+      seed: seed(),
+      watermark: false
+    } },
+    save: { class_type: 'SaveVideo', inputs: { video: ['film', 0], filename_prefix: 'apps/product-ads/ad', format: 'auto', 'format.codec': 'auto' } }
+  }
+  uploads.forEach((n, i) => {
+    g[`p${i + 1}`] = { class_type: 'LoadImage', inputs: { image: n } }
+    g.film.inputs[`model.reference_images.image_${i + 1}`] = [`p${i + 1}`, 0]
+  })
+  return g
+}
+
+// This computer makes the ad the way #554 did: Qwen3-VL 8B writes a script, Qwen Image 2.1 Turbo draws a still for each
+// shot, MiniMax H3 brings each still to life saying its line, and ConcatenateVideo joins them.
 const STYLES = {
   talk: {
     label: 'Talking',
@@ -522,20 +710,10 @@ const STYLES = {
     brief: 'Style: a lifestyle ad. The product in use in a real place that suits it, natural light. Hands or a person can be in the scene, but the product is the hero of every shot.'
   }
 }
-const VOICES = [
-  { id: 'Sarah (female, american)', label: 'Sarah', sample: '/apps/faceless/voice-sarah.mp3' },
-  { id: 'Matilda (female, american)', label: 'Matilda', sample: '/apps/faceless/voice-matilda.mp3' },
-  { id: 'Alice (female, british)', label: 'Alice', sample: '/apps/faceless/voice-alice.mp3' },
-  { id: 'Brian (male, american)', label: 'Brian', sample: '/apps/faceless/voice-brian.mp3' },
-  { id: 'George (male, british)', label: 'George', sample: '/apps/faceless/voice-george.mp3' },
-  { id: 'Charlie (male, australian)', label: 'Charlie', sample: '/apps/faceless/voice-charlie.mp3' }
-]
-const voiceWho = (id) => id.match(/\(([^)]+)\)/)?.[1] ?? ''
-const shotsFor = (length, style) => length <= 10 ? 2 : length >= 15 && style === 'talk' ? 4 : 3
+const LOCAL_PHOTOS = 3
+const shapeOf = (ratio) => SHAPES[ratio] ?? SHAPES['9:16']
 const wordsFor = (length) => Math.round(length * 2.2)
-const seed = () => Math.floor(Math.random() * 2 ** 31)
-
-const SYSTEM = `You write short vertical video ads (9:16) for one product, for TikTok, Reels and Shorts. The attached pictures show the exact product.
+const localSystem = (ratio) => `You write short video ads (${shapeOf(ratio)}) for one product. The attached pictures show the exact product.
 Answer with JSON only, no other words:
 {"title": "...", "product": "...", "person": "...", "shots": [{"line": "...", "picture": "...", "motion": "..."}]}
 - "title": a short name for this ad, under 50 characters.
@@ -543,115 +721,37 @@ Answer with JSON only, no other words:
 - "person": one sentence describing one made-up adult (age, look, hair, clothes) when the style has a person, so they look the same in every shot; "" when it has none. Never a real or famous person.
 - "shots": exactly the number of shots asked for, in order.
 - "line": what the voice says during that shot, in plain spoken words, with no stage directions, emoji or hashtags. Keep to the word limit. The first line hooks in two seconds; the last line says the product name and one reason to get it.
-- "picture": the first frame of the shot as a still photo: the product (always in the shot, clearly visible, the same as in the pictures), the place, the light and the framing, vertical 9:16. No captions, and no text or logos other than what is printed on the product.
+- "picture": the first frame of the shot as a still photo: the product (always in the shot, clearly visible, the same as in the pictures), the place, the light and the framing, ${shapeOf(ratio)}. No captions, and no text or logos other than what is printed on the product.
 - "motion": one short sentence on what moves in the shot and how the camera moves.`
-
-function scriptPrompt({ name, about, style, length, voice }) {
-  const shots = shotsFor(length, style)
+function localAsk({ name, about, direction, style, length, shots }) {
   const words = wordsFor(length)
   return [
-    `Product: ${name}`,
-    `About it: ${about}`,
-    STYLES[style].brief,
-    voice ? `The voice is ${voiceWho(voice)}.` : '',
-    `Length: about ${length} seconds in ${shots} shots. Each line is at most ${Math.round(words / shots)} words; all lines together at most ${words} words.`
+    name ? `Product: ${name}` : '',
+    about ? `About it: ${about}` : '',
+    STYLES[style]?.brief ?? STYLES.talk.brief,
+    direction ? `Direction: ${direction}` : '',
+    `Length: about ${length} seconds in ${shots} ${shots === 1 ? 'shot' : 'shots'}. Each line is at most ${Math.max(1, Math.round(words / shots))} words; all lines together at most ${words} words.`
   ].filter(Boolean).join('\n')
 }
-function scriptGraph({ photoNames, name, about, style, length, voice }) {
-  const prompt = scriptPrompt({ name, about, style, length, voice })
-  const g = {
-    claude: { class_type: 'ClaudeNode', inputs: { prompt, model: 'Sonnet 5.5', 'model.max_tokens': 2048, 'model.reasoning_effort': 'off', seed: seed(), system_prompt: SYSTEM } },
-    answer: { class_type: 'PreviewAny', inputs: { source: ['claude', 0] } }
-  }
-  photoNames.forEach((n, i) => {
-    g[`p${i + 1}`] = { class_type: 'LoadImage', inputs: { image: n } }
-    g.claude.inputs[`images.image_${i + 1}`] = [`p${i + 1}`, 0]
-  })
-  return g
-}
-
-function readPlan(text, shots, where) {
+function readPlan(text, shots) {
   let plan
   try { plan = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? '') } catch { plan = null }
   const list = Array.isArray(plan?.shots) ? plan.shots.filter((s) => s?.line && s?.picture).slice(0, shots) : []
-  if (!list.length) throw new Error(where === 'local' ? copy('productAdsLocalNoScript') : 'Claude did not write a usable script. Try again.')
+  if (!list.length) throw new Error(copy('productAdsLocalNoScript'))
   return { title: String(plan.title ?? ''), product: String(plan.product ?? ''), person: String(plan.person ?? ''), shots: list.map((s) => ({ line: String(s.line), picture: String(s.picture), motion: String(s.motion ?? '') })) }
 }
-
-function stillPrompt(plan, k) {
+function stillPrompt(t, k) {
+  const { plan } = t
   const s = plan.shots[k]
   return [
     `Make this photo: ${s.picture}`,
     `The product is exactly the one in the product photos: ${plan.product} Keep its shape, colors, label and printed words exactly as in the photos.`,
     plan.person ? `The person: ${plan.person}` : '',
     k ? `The last picture is the first shot of the same ad: keep the same look and light${plan.person ? ', and the same person' : ''}.` : '',
-    'Photoreal, vertical 9:16. No added text, captions or logos.'
+    `Photoreal, ${shapeOf(t.ratio)}. No added text, captions or logos.`
   ].filter(Boolean).join('\n')
 }
-function still(plan, k, refs) {
-  const node = { class_type: 'GeminiNanoBanana2V2', inputs: { prompt: stillPrompt(plan, k), model: 'Gemini Nano Banana 2.1', 'model.aspect_ratio': '9:16', 'model.resolution': '1K', 'model.thinking_level': 'MINIMAL', seed: seed(), response_modalities: 'IMAGE' } }
-  refs.forEach((r, i) => { node.inputs[`model.images.image_${i + 1}`] = [r, 0] })
-  return node
-}
-function loadPhotos(g, photoNames) {
-  photoNames.forEach((n, i) => { g[`p${i + 1}`] = { class_type: 'LoadImage', inputs: { image: n } } })
-  return photoNames.map((_, i) => `p${i + 1}`)
-}
-
-function firstGraph({ photoNames, plan, voice }) {
-  const g = {}
-  const refs = loadPhotos(g, photoNames)
-  g.s1 = still(plan, 0, refs)
-  g.s1_save = { class_type: 'SaveImage', inputs: { images: ['s1', 0], filename_prefix: 'apps/product-ads/shot' } }
-  g.pick = { class_type: 'ElevenLabsVoiceSelector', inputs: { voice } }
-  plan.shots.forEach((s, i) => {
-    g[`l${i + 1}`] = { class_type: 'ElevenLabsTextToSpeech', inputs: { voice: ['pick', 0], text: s.line, stability: 0.5, apply_text_normalization: 'auto', model: 'eleven_v4', 'model.similarity_boost': 0.75, language_code: '', seed: 1, output_format: 'mp3_44100_192' } }
-    g[`l${i + 1}_save`] = { class_type: 'SaveAudioMP3', inputs: { audio: [`l${i + 1}`, 0], filename_prefix: 'apps/product-ads/line', quality: '128k' } }
-  })
-  return g
-}
-
-function restGraph({ photoNames, plan, firstName }) {
-  const g = {}
-  const refs = loadPhotos(g, photoNames)
-  g.first = { class_type: 'LoadImage', inputs: { image: firstName } }
-  for (let k = 1; k < plan.shots.length; k++) {
-    g[`s${k + 1}`] = still(plan, k, [...refs, 'first'])
-    g[`s${k + 1}_save`] = { class_type: 'SaveImage', inputs: { images: [`s${k + 1}`, 0], filename_prefix: 'apps/product-ads/shot' } }
-  }
-  return g
-}
-
 const KEEP = ' Keep the product exactly as it is in the picture: same shape, colors, label and printed words. No text or captions.'
-const clipSeconds = (line) => Math.min(12, Math.max(3, Math.ceil(line + 0.15)))
-const talkPad = (line) => Math.max(0.3, 2.05 - line)
-function videoGraph({ style, plan, stillNames, lineNames, lineSeconds }) {
-  const g = {}
-  const n = plan.shots.length
-  plan.shots.forEach((s, i) => {
-    const k = i + 1
-    g[`st${k}`] = { class_type: 'LoadImage', inputs: { image: stillNames[i] } }
-    g[`a${k}`] = { class_type: 'LoadAudio', inputs: { audio: lineNames[i] } }
-    const pad = style === 'talk' ? talkPad(lineSeconds[i]) : clipSeconds(lineSeconds[i]) - lineSeconds[i]
-    g[`z${k}`] = { class_type: 'EmptyAudio', inputs: { duration: Number(Math.max(0.01, pad).toFixed(2)), sample_rate: 44100, channels: 2 } }
-    g[`m${k}`] = { class_type: 'AudioConcat', inputs: { audio1: [`a${k}`, 0], audio2: [`z${k}`, 0], direction: 'after' } }
-    if (style === 'talk') {
-      g[`fit${k}`] = { class_type: 'ImageScale', inputs: { image: [`st${k}`, 0], upscale_method: 'lanczos', width: 720, height: 1280, crop: 'center' } }
-      g[`c${k}`] = { class_type: 'KlingAvatarNode', inputs: { image: [`fit${k}`, 0], sound_file: [`m${k}`, 0], mode: 'std', seed: seed(), prompt: `${s.motion} The person talks to the camera and keeps the product in view.` } }
-    } else {
-      g[`c${k}`] = { class_type: 'ByteDanceImageToVideoNode', inputs: { model: 'seedance-1-5-pro-251215', prompt: s.motion + KEEP, image: [`st${k}`, 0], resolution: '720p', aspect_ratio: '9:16', duration: clipSeconds(lineSeconds[i]), seed: seed(), camera_fixed: false, watermark: false, generate_audio: false } }
-      if (k > 1) g[`v${k}`] = { class_type: 'AudioConcat', inputs: { audio1: [k === 2 ? 'm1' : `v${k - 1}`, 0], audio2: [`m${k}`, 0], direction: 'after' } }
-    }
-  })
-  g.join = { class_type: 'ConcatenateVideo', inputs: { codec: 'auto' } }
-  for (let k = 1; k <= n; k++) g.join.inputs[`videos.video${k - 1}`] = [`c${k}`, 0]
-  if (style !== 'talk') g.join.inputs.complete_audio = [n === 1 ? 'm1' : `v${n}`, 0]
-  g.save = { class_type: 'SaveVideo', inputs: { video: ['join', 0], filename_prefix: 'apps/product-ads/ad', format: 'auto', 'format.codec': 'auto' } }
-  return g
-}
-
-const PAID = ['ClaudeNode', 'GeminiNanoBanana2V2', 'ElevenLabsTextToSpeech', 'KlingAvatarNode', 'ByteDanceImageToVideoNode']
-
 const localSeconds = (t) => Array.from({ length: t.plan.shots.length }, () => Number((t.length / t.plan.shots.length).toFixed(2)))
 function shotPrompt(t, i) {
   const s = t.plan.shots[i]
@@ -659,121 +759,190 @@ function shotPrompt(t, i) {
   return `The video starts on <Picture 1>. ${s.motion} ${says}${KEEP}`
 }
 function localGraph(t, key) {
-  if (key === 'script') return localScriptGraph({ photoNames: t.photoNames, prompt: `${SYSTEM}\n\n${scriptPrompt(t)}`, seed: seed() })
-  if (key === 'first') return localStillsGraph({ photoNames: t.photoNames, stills: [{ n: 1, prompt: stillPrompt(t.plan, 0) }], seed: seed() })
-  if (key === 'shots') return localStillsGraph({ photoNames: t.photoNames, firstName: t.firstName, stills: t.plan.shots.slice(1).map((_, k) => ({ n: k + 2, prompt: stillPrompt(t.plan, k + 1) })), seed: seed() })
-  return localVideoGraph({ shots: t.plan.shots.map((_, i) => ({ still: t.stillNames[i], prompt: shotPrompt(t, i), seconds: t.lineSeconds[i] })), seed: seed() })
+  const { photoNames, ratio } = t
+  if (key === 'script') return localScriptGraph({ photoNames, prompt: `${localSystem(ratio)}\n\n${localAsk(t)}`, seed: seed() })
+  if (key === 'first') return localStillsGraph({ photoNames, ratio, stills: [{ n: 1, prompt: stillPrompt(t, 0) }], seed: seed() })
+  if (key === 'shots') return localStillsGraph({ photoNames, ratio, firstName: t.firstName, stills: t.plan.shots.slice(1).map((_, k) => ({ n: k + 2, prompt: stillPrompt(t, k + 1) })), seed: seed() })
+  return localVideoGraph({ ratio, shots: t.plan.shots.map((_, i) => ({ still: t.stillNames[i], prompt: shotPrompt(t, i), seconds: t.lineSeconds[i] })), seed: seed() })
 }
-
-const STAGES = [
+const LOCAL_STAGES = [
   { id: 'upload', label: 'Uploading your photos' },
-  { id: 'script', label: 'Claude is writing the script' },
-  { id: 'first', label: 'Making the first shot and the voice' },
+  { id: 'script', label: 'Writing the script' },
+  { id: 'first', label: 'Making the first shot' },
   { id: 'shots', label: 'Making the other shots' },
   { id: 'video', label: 'Bringing each shot to life' },
-  { id: 'join', label: 'Joining the shots and the voice' },
+  { id: 'join', label: 'Joining the shots' },
   { id: 'fetch', label: 'Bringing it to this page' }
 ]
 const MODELS_STAGE = { id: 'models', label: 'Getting the models (one time)' }
 const LOCAL_LABELS = { models: 'productAdsModelsStage', script: 'productAdsScriptStage', first: 'productAdsFirstStage', video: 'productAdsVideoStage', join: 'productAdsJoinStage' }
-const stagesOf = (t) => [...startStages(t), ...(t.needs?.length ? [MODELS_STAGE] : []), ...STAGES]
-const RUNS = { script: 'script', first: 'first', shots: 'shots', video: 'video', join: 'video' }
-const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
-function stageLabel(t, x) {
-  if (t.where === 'local') return LOCAL_LABELS[x.id] ? copy(LOCAL_LABELS[x.id]) : x.label
-  return x.id === 'video' ? (t.style === 'talk' ? 'Kling is making the person talk' : 'Seedance is bringing each shot to life') : x.label
-}
-const SPEED_KEY = 'product-ads:seconds-per-second'
-const SPEED_START = { talk: 16, studio: 5, lifestyle: 5, 'local-talk': 30, 'local-studio': 30, 'local-lifestyle': 30 }
-const speedKey = (t) => (t.where === 'local' ? `local-${t.style}` : t.style)
-const speeds = () => { try { return { ...SPEED_START, ...JSON.parse(localStorage.getItem(SPEED_KEY) ?? '{}') } } catch { return { ...SPEED_START } } }
-const videoExpect = (t) => Math.max(40, (speeds()[speedKey(t)] ?? 16) * t.length)
-function learnSpeed(t) {
+const LOCAL_RUNS = { script: 'script', first: 'first', shots: 'shots', video: 'video', join: 'video' }
+const localStagesOf = (t) => [...startStages(t), ...(t.needs?.length ? [MODELS_STAGE] : []), ...LOCAL_STAGES]
+const localLabel = (t, x) => (LOCAL_LABELS[x.id] ? copy(LOCAL_LABELS[x.id]) : x.label)
+const LOCAL_SPEED_KEY = 'product-ads:seconds-per-second'
+const LOCAL_SPEED_START = { 'local-talk': 30, 'local-studio': 30, 'local-lifestyle': 30 }
+const localSpeeds = () => { try { return { ...LOCAL_SPEED_START, ...JSON.parse(localStorage.getItem(LOCAL_SPEED_KEY) ?? '{}') } } catch { return { ...LOCAL_SPEED_START } } }
+const localVideoExpect = (t) => Math.max(40, (localSpeeds()[`local-${t.style}`] ?? 30) * t.length)
+function learnLocalSpeed(t) {
   const began = t.started?.video ?? t.times?.video, ended = t.times?.join ?? t.times?.fetch
   if (!began || !ended || ended <= began) return
   const rate = (ended - began) / 1000 / t.length
+  const all = localSpeeds()
+  const key = `local-${t.style}`
+  all[key] = Math.round(((all[key] ?? rate) + rate) / 2)
+  try { localStorage.setItem(LOCAL_SPEED_KEY, JSON.stringify(all)) } catch {}
+}
+const localExpect = (t) => ({
+  ...startExpect(t), models: Math.max(10, (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 5e7),
+  script: 45, first: 45, shots: t.shots > 1 ? 30 * (t.shots - 1) : 1, video: localVideoExpect(t), join: 8, fetch: 4
+})
+
+const STAGES = [
+  { id: 'upload', label: 'Uploading your photos' },
+  { id: 'write', label: 'Writing the prompt' },
+  { id: 'film', label: 'Seedance is filming your ad' },
+  { id: 'save', label: 'Saving the video' },
+  { id: 'fetch', label: 'Bringing it to this page' }
+]
+const RUNS = { write: 'write', film: 'film', save: 'film' }
+// The page before Studio ads starts its own first step for any waiting ad with photoNames, and saves a waiting ad
+// without them as failed, so a Studio ad keeps its uploads as uploads, under a name that page never lists (saved.js),
+// until its film run exists. From then on it also has the photoNames, plan, firstName and stillNames with which that
+// page resumes a waiting ad from runs.video, and both pages save the video at node 'save'.
+const OLD_RESUME = { plan: { title: '', shots: [] }, firstName: 'film', stillNames: [] }
+const runFields = (t, key, id) => key === 'film' ? { ...OLD_RESUME, photoNames: t.uploads ?? t.photoNames, runs: { ...t.runs, film: id, video: id } } : { runs: { ...t.runs, [key]: id } }
+const stageLabel = (t, x) => x.id === 'film' ? `${t.model ?? MODELS[0]} is filming your ad` : x.id === 'write' && t.own ? 'Using your prompt' : x.label
+const SPEED_KEY = 'product-ads:film-seconds-per-second'
+const SPEED_START = { 'Seedance 2.5': 18, 'Seedance 2.5 Flash': 10 }
+const speeds = () => { try { return { ...SPEED_START, ...JSON.parse(localStorage.getItem(SPEED_KEY) ?? '{}') } } catch { return { ...SPEED_START } } }
+const filmExpect = (t) => Math.max(60, (speeds()[t.model] ?? 18) * t.length)
+function learnSpeed(t) {
+  const began = t.started?.film ?? t.times?.film, ended = t.times?.save ?? t.times?.fetch
+  if (!t.model || !began || !ended || ended <= began) return
+  const rate = (ended - began) / 1000 / t.length
   const all = speeds()
-  all[speedKey(t)] = Math.round(((all[speedKey(t)] ?? rate) + rate) / 2)
-  localStorage.setItem(SPEED_KEY, JSON.stringify(all))
+  all[t.model] = Math.round(((all[t.model] ?? rate) + rate) / 2)
+  try { localStorage.setItem(SPEED_KEY, JSON.stringify(all)) } catch {}
 }
 
-const state = { where: 'cloud', photos: [], style: 'talk', length: 12, voice: VOICES[0].id }
-for (const v of VOICES) $('voice').append(h('option', { value: v.id }, v.label))
-$('length').value = String(state.length)
-$('length').addEventListener('change', (e) => { state.length = Number(e.target.value); drawOpts(); drawPrice() })
-$('voice').addEventListener('change', (e) => { state.voice = e.target.value; drawPrice() })
-let hearing = null
-$('hear').addEventListener('click', (e) => {
-  e.preventDefault()
-  hearing?.pause()
-  hearing = new Audio(VOICES.find((v) => v.id === state.voice)?.sample)
-  hearing.play().catch(() => {})
-})
-const say = (text, bad) => { $('status').textContent = text; $('status').className = bad ? 'status err' : 'status' }
-
-const WHERE_KEY = `${APP}:where`
-$('where').addEventListener('click', (e) => {
-  const b = e.target.closest('button')
-  if (!b || b.disabled) return
-  state.where = b.dataset.where
-  if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
-  drawWhere()
-  drawPrice()
-  if (state.where === 'local' && !localReady && !desk) connect()
-})
-$('connect').addEventListener('click', () => connect())
-$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
-function drawWhere() {
-  const onThis = state.where === 'local'
-  for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
-  $('localBox').hidden = !onThis || !!desk
-  $('voiceOpt').hidden = onThis
-  $('howCloud').hidden = onThis
-  $('howLocal').hidden = !onThis
-  drawMissing()
-}
-
+const DEFAULTS = { shots: 3, length: 9, model: MODELS[0], ratio: '9:16' }
+const state = { where: 'cloud', product: null, more: [], style: 'talk', ...DEFAULTS }
+for (const n of LENGTHS) $('length').append(h('option', { value: String(n) }, `${n} s`))
 function drawOpts() {
+  const most = Math.max(1, Math.floor(state.length))
+  if (state.shots > most) state.shots = most
+  for (const o of $('shots').options) o.disabled = Number(o.value) > most
+  $('shots').value = String(state.shots)
+  $('length').value = String(state.length)
+  $('model').value = state.model
+  for (const b of $('ratio').children) b.classList.toggle('on', b.dataset.ratio === state.ratio)
   for (const b of $('style').children) b.classList.toggle('on', b.dataset.style === state.style)
   $('styleNote').textContent = STYLES[state.style].note
-  $('shots').textContent = String(shotsFor(state.length, state.style))
 }
 $('style').addEventListener('click', (e) => {
   const s = e.target.closest('button')?.dataset.style
   if (!s) return
   state.style = s
   drawOpts()
-  drawPrice()
 })
+$('shots').addEventListener('change', (e) => { state.shots = Number(e.target.value); drawOpts() })
+$('length').addEventListener('change', (e) => { state.length = Number(e.target.value); drawOpts(); drawPrice() })
+$('model').addEventListener('change', (e) => { state.model = e.target.value; drawPrice() })
+$('ratio').addEventListener('click', (e) => {
+  const r = e.target.closest('button')?.dataset.ratio
+  if (!r) return
+  state.ratio = r
+  drawOpts()
+})
+$('ownPrompt').addEventListener('input', () => drawPrice())
+$('advReset').addEventListener('click', () => { $('ownPrompt').value = ''; $('ownPrompt').dispatchEvent(new Event('input')) })
+const say = (text, bad) => { $('status').textContent = text; $('status').className = bad ? 'status err' : 'status' }
 
-function addPhoto(blob, name) {
-  if (state.photos.length >= 3) return say('Three photos at most.', true)
-  state.photos.push({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
-  drawPhotos()
+const WHERE_KEY = `${APP}:where`
+function setWhere(where, save) {
+  state.where = where
+  if (save) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  drawWhere()
   drawPrice()
+  if (state.where === 'local' && !localReady && !desk) connect()
+}
+$('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, byUser(e)) })
+$('connect').addEventListener('click', () => connect())
+$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
+// The Seedance model and your own prompt are Comfy Cloud's; the style and the three-photo limit are This computer's.
+function drawWhere() {
+  const onThis = state.where === 'local'
+  for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
+  $('localBox').hidden = !onThis || !!desk
+  for (const id of ['modelBox', 'advBox', 'howCloud']) $(id).hidden = onThis
+  for (const id of ['styleBox', 'moreLocal', 'howLocal']) $(id).hidden = !onThis
+  drawMissing()
+}
+
+const photoOf = (blob, name) => ({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
+let adding = Promise.resolve()
+const inTurn = (work) => (adding = adding.then(work, work))
+async function setProduct(blob, name) {
+  try { await checkPhoto(blob, name) } catch (err) { return err.message }
+  state.product = photoOf(blob, name)
+  return ''
+}
+async function addMore(blob, name) {
+  if (state.more.length >= MORE_MAX) return `${MORE_MAX} more photos at most.`
+  try { await checkPhoto(blob, name) } catch (err) { return err.message }
+  state.more.push(photoOf(blob, name))
+  return ''
+}
+const sayProblems = (problems) => {
+  const bad = [...new Set(problems.filter(Boolean))]
+  say(bad.join(' '), bad.length > 0)
+  return bad.length === 0
+}
+const asFiles = (list) => list.map((p) => new File([p.blob], p.name, { type: p.blob.type }))
+function photoTile(p, onRemove) {
+  return h('div', { class: 'ref' }, h('img', { src: p.url, alt: '' }),
+    h('button', { class: 'x', title: 'Remove', onclick: () => { onRemove(); say(''); drawPhotos() } }, '×'))
+}
+function addTile({ multiple, label, title, onFiles }) {
+  const file = h('input', { type: 'file', accept: PHOTO_TYPES.join(','), 'data-stage-label': label, ...(multiple ? { multiple: '' } : {}) })
+  file.addEventListener('change', () => { const files = [...file.files]; if (files.length) inTurn(() => onFiles(files)) })
+  return { file, tile: h('label', { class: 'ref add', title, 'aria-label': 'Upload image' }, icon('imageUp'), file) }
 }
 function drawPhotos() {
-  const tiles = state.photos.map((p, i) =>
-    h('div', { class: 'ref' }, h('img', { src: p.url, alt: '' }),
-      h('button', { class: 'x', title: 'Remove', onclick: () => { state.photos.splice(i, 1); drawPhotos(); drawPrice() } }, '×')))
-  if (state.photos.length < 3) {
-    const file = h('input', { type: 'file', accept: 'image/*', multiple: '', 'data-stage-label': 'Photos of your product' })
-    file.addEventListener('change', () => { for (const f of file.files) addPhoto(f, f.name) })
-    tiles.push(h('label', { class: 'ref add', title: 'Upload 1 to 3 photos of your product', 'aria-label': 'Upload image' }, icon('imageUp'), file))
-  }
-  $('photos').replaceChildren(...tiles)
-  const photosInput = $('photos').querySelector('input[type="file"]')
-  if (photosInput) stage.remember(photosInput, state.photos.map((p) => new File([p.blob], p.name, { type: p.blob.type })))
+  const product = addTile({ multiple: false, label: 'Your product', title: 'Upload a photo of your product', onFiles: async ([f]) => { sayProblems([await setProduct(f, f.name)]); drawPhotos() } })
+  $('product').replaceChildren(state.product ? photoTile(state.product, () => { state.product = null }) : product.tile)
+  if (!state.product) stage.remember(product.file, [])
+  const more = addTile({ multiple: true, label: 'More photos', title: 'Upload a scene or close-ups of your product', onFiles: async (files) => {
+    const problems = []
+    for (const f of files) problems.push(await addMore(f, f.name))
+    sayProblems(problems)
+    drawPhotos()
+  } })
+  $('more').replaceChildren(...state.more.map((p, i) => photoTile(p, () => { state.more.splice(i, 1) })), state.more.length < MORE_MAX ? more.tile : null)
+  if (state.more.length < MORE_MAX) stage.remember(more.file, asFiles(state.more))
+  drawPrice()
 }
-async function useSample(key) {
-  const s = SAMPLES[key]
-  state.photos = []
-  addPhoto(await (await fetch(s.photo)).blob(), s.photo.split('/').pop())
-  $('name').value = s.name
-  $('about').value = s.about
-  say('')
+const fileNameOf = (src) => src.split('/').pop()
+let filling = 0
+async function fill({ photos = [], direction = '' }) {
+  const turn = ++filling
+  let got
+  try { got = await Promise.all(photos.map(async (src) => ({ src, blob: await (await fetch(src)).blob() }))) }
+  catch { say('Those photos did not load. Try again.', true); return false }
+  return inTurn(async () => {
+    if (turn !== filling) return false
+    state.product = null
+    state.more = []
+    const problems = []
+    const [first, ...rest] = got
+    if (first) problems.push(await setProduct(first.blob, fileNameOf(first.src)))
+    for (const g of rest) problems.push(await addMore(g.blob, fileNameOf(g.src)))
+    $('direction').value = direction
+    drawPhotos()
+    return sayProblems(problems)
+  })
 }
-document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => useSample(b.dataset.sample)))
+document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => fill(SAMPLES[b.dataset.sample])))
 
 const active = runs.active
 const wakes = new Map()
@@ -818,32 +987,30 @@ const live = cloud.live
     }, (runId, e) => onLive(runId, e, mine())))
   : null
 function onLive(runId, e, running = [...active.values()]) {
-  const t = runId ? running.find((x) => x.runId === runId) : running.find((x) => x.stage === 'video')
+  const t = runId ? running.find((x) => x.runId === runId) : running.find((x) => (x.where === 'local' ? x.stage === 'video' : x.stage === 'film' || x.stage === 'write'))
   if (!t || t.state !== 'waiting') return
+  const onThis = t.where === 'local'
   if (e.kind === 'note' && t.pending) t.note = e.text
   if (e.kind === 'start') t.pending = false
   if (e.kind === 'node' && e.node) {
     t.pending = false
     t.node = e.node
-    if (t.stage === 'video' && (e.node === 'join' || e.node === 'save')) move(t, 'join')
+    if (t.stage === 'film' && e.node === 'save') move(t, 'save')
+    if (onThis && t.stage === 'video' && (e.node === 'join' || e.node === 'save')) move(t, 'join')
   }
-  if (e.kind === 'progress' && /^c\d+$/.test(e.node) && e.max > 1 && t.stage === 'video') {
+  if (e.kind === 'progress' && e.max > 1 && ((e.node === 'film' && t.stage === 'film') || (e.node === 'write' && t.stage === 'write'))) t.real = e.value / e.max
+  if (e.kind === 'progress' && onThis && /^c\d+$/.test(e.node) && e.max > 1 && t.stage === 'video') {
     t.parts = { ...(t.parts ?? {}), [e.node]: e.value / e.max }
-    t.real = Object.values(t.parts).reduce((a, b) => a + b, 0) / t.shots
+    t.real = Object.values(t.parts).reduce((a, b) => a + b, 0) / t.plan.shots.length
   }
-  if (e.kind === 'text' && /^c\d+$/.test(e.node) && e.text && t.stage === 'video') t.note = e.text.split('\n').filter(Boolean).pop()
+  if (e.kind === 'text' && e.node === 'film' && e.text && t.stage === 'film') t.note = e.text.split('\n').filter(Boolean).pop()
   if (e.kind === 'success') wakes.get(t.id)?.()
-  if (e.kind === 'error') fail(t, readable(e.text) || (t.where === 'local' ? copy('localRunFailed') : 'The run failed on Comfy Cloud.'))
+  if (e.kind === 'error') fail(t, readable(e.text) || (onThis ? copy('localRunFailed') : 'The run failed on Comfy Cloud.'))
   drawLive(t)
 }
 
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
-  if (!state.photos.length) return say('Add a photo of your product first.', true)
-  const name = $('name').value.trim()
-  const about = $('about').value.trim()
-  if (!name) return say('Name the product.', true)
-  if (!about) return say('Say what it is in one line.', true)
   dropStart()
   const where = state.where
   let plan = null
@@ -861,12 +1028,20 @@ $('go').addEventListener('click', async () => {
   const needs = where !== 'local' || plan?.boot ? [] : missingModels()
   if (needs.length && !desk) return say(copy('productAdsMissingFiles', { names: needs.map((m) => m.name).join(', ') }), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  await adding
   if (active.size) return showTab('history')
+  if (!state.product) return say('Add a photo of your product first.', true)
+  const own = where === 'cloud' ? $('ownPrompt').value.trim() : ''
+  if (own && own.length < 20) return say('Your prompt is very short. Say more, or clear it under Advanced to have it written for you.', true)
   say('')
   const stamp = Date.now().toString(36)
+  const photos = [state.product, ...state.more].slice(0, where === 'local' ? LOCAL_PHOTOS : undefined)
+  const direction = $('direction').value.trim()
   const ad = {
-    id: `ad-${stamp}`, created: Date.now(), where, name, about, style: state.style, length: state.length, voice: where === 'cloud' ? state.voice : null, shots: shotsFor(state.length, state.style),
-    needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', runs: {}, pic: state.photos[0].blob, stills: []
+    id: `ad-${stamp}`, created: Date.now(), where, direction, shots: state.shots, length: state.length, ratio: state.ratio, state: 'waiting', runs: {}, pic: state.product.blob,
+    ...(where === 'local'
+      ? { style: state.style, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, stills: [] }
+      : { v: 3, model: state.model, own: !!own, prompt: own ? tagImages(own) : null })
   }
   ad.stage = stagesOf(ad)[0].id
   ad.times = { [ad.stage]: Date.now() }
@@ -879,7 +1054,7 @@ $('go').addEventListener('click', async () => {
   const runner = runnerOf(ad)
   try {
     if (ad.boot) {
-      const stopEarly = ad.installing ? downloadWhileInstalling(desk, MODELS, (note) => { if (ad.stage !== 'setup') return; ad.note = note; drawLive(ad) }, () => job.live) : () => {}
+      const stopEarly = ad.installing ? downloadWhileInstalling(desk, LOCAL_MODELS, (note) => { if (ad.stage !== 'setup') return; ad.note = note; drawLive(ad) }, () => job.live) : () => {}
       const started = await startDesk(desk, {
         onSetup: ({ frac, note }) => { if (ad.stage !== 'setup') return; ad.real = frac; ad.note = note; drawLive(ad) },
         onStart: () => { if (ad.state === 'waiting') move(ad, 'start') }
@@ -891,26 +1066,30 @@ $('go').addEventListener('click', async () => {
       ad.needs = missingModels()
       move(ad, ad.needs.length ? 'models' : 'upload')
     }
-    if (ad.needs.length) {
+    if (ad.needs?.length) {
       if (typeof desk.localDownload !== 'function') throw new Error(copy('productAdsUpdateDesktop'))
       await getModels(ad)
       if (!job.live) return
       move(ad, 'upload')
     }
     const slot = uploadKey(ad.owner, where === 'local' ? localSlot() : where)
-    const todo = state.photos.filter((p) => !p.uploaded[slot])
+    const todo = photos.filter((p) => !p.uploaded[slot])
     const total = todo.reduce((n, p) => n + p.blob.size, 0)
     let sent = 0
     ad.bytes = runner.live ? { done: 0, total } : null
     for (const [i, p] of todo.entries()) {
       if (!job.live) return
-      const upName = where === 'local' ? `${APP}-${stamp}-photo${i + 1}.${PHOTO_EXT[p.blob.type] ?? 'png'}` : `${APP}-${stamp}-${p.name}`
+      const upName = where === 'local' ? `${APP}-${stamp}-photo${i + 1}.${PHOTO_EXT[p.blob.type] ?? 'png'}` : `${APP}-${stamp}-${photos.indexOf(p) + 1}-${p.name}`
       p.uploaded[slot] = await job.hold(runner.upload(p.blob, upName, (loaded) => { ad.bytes = { done: sent + loaded, total }; drawLive(ad) }))
       sent += p.blob.size
       if (runner.live) ad.bytes = { done: sent, total }
     }
-    ad.photoNames = state.photos.map((p) => p.uploaded[slot])
-    move(ad, 'script')
+    // A This computer ad keeps its photos as photoNames, as the page before Studio ads did, so either page carries it
+    // on; a Studio ad keeps them as uploads, out of that page's sight, until its film run exists (see OLD_RESUME).
+    const names = photos.map((p) => p.uploaded[slot])
+    if (where === 'local') ad.photoNames = names
+    else ad.uploads = names
+    move(ad, where === 'local' ? 'script' : ad.prompt ? 'film' : 'write')
     track('run_started', { where, seconds: ad.length })
     drive(ad, job)
   } catch (err) {
@@ -923,13 +1102,13 @@ $('go').addEventListener('click', async () => {
 
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
 async function follow(t, stage, job, makeGraph) {
-  const key = RUNS[stage]
+  const key = (t.where === 'local' ? LOCAL_RUNS : RUNS)[stage]
   const runner = runnerOf(t)
   if (!t.runs[key]) {
     const g = makeGraph()
     const sent = await job.start(key, async () => ({ id: await runner.run(g, (t.where === 'local' ? localLive : live?.())?.clientId, queueTag('Product Ads', 0)), graph: g }), lateRun(t, key))
     t.graphs = { ...(t.graphs ?? {}), [key]: sent.graph }
-    t.runs[key] = sent.id
+    Object.assign(t, runFields(t, key, sent.id))
     await saveAd(t)
   }
   t.runId = t.runs[key]
@@ -962,85 +1141,110 @@ async function keepRun(t, key, change) {
   await drawHistory()
 }
 const lateRun = (t, key) => ({
-  keep: (got) => keepRun(t, key, (saved) => ({ graphs: { ...(saved.graphs ?? {}), [key]: got.graph }, runs: { ...(saved.runs ?? {}), [key]: got.id } })),
+  keep: (got) => keepRun(t, key, (saved) => ({ graphs: { ...(saved.graphs ?? {}), [key]: got.graph }, ...runFields(saved, key, got.id) })),
   fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, failedAt: saved.stage }))
 })
 const fileOf = (r, node) => r.files.find((f) => f.node === node)
+const writtenOf = (r) => [r.text?.show, ...Object.values(r.text ?? {})].flat().find((x) => typeof x === 'string' && x.trim())
 const bring = (t, job, f, onProgress) => job.hold(runnerOf(t).fetch(f, onProgress)).catch((err) => { throw job.live && !/Sign in/.test(err.message) ? new Error(fetchFailed(t.where)) : err })
-async function lengthOf(blob) {
-  const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer())
-  return buf.duration
+
+let oldPage = null
+async function loadOld() {
+  try { oldPage ??= await import('/apps/product-ads/legacy.js') } catch {}
+  return oldPage
 }
+const oldKit = { cloud, clientId: () => live?.()?.clientId, store: adStore, save: saveAd, nap, drawLive, drawHistory, bring: (job, f, onProgress) => bring({ where: 'cloud' }, job, f, onProgress), keepInAccount, copy }
 
 async function drive(t, job) {
   job ??= runs.follow(t)
   if (!job) return
   t.runs ??= {}
-  t.stills ??= []
-  const onThis = t.where === 'local'
-  const graphOf = (key, cloudGraph) => () => (onThis ? localGraph(t, key) : cloudGraph(t))
   drawBusy()
+  const kind = kindOf(t)
+  const old = kind === 'old' ? await loadOld() : null
+  if (kind === 'old' && !old) { job.drop(); return drawBusy() }
   try {
-    if (!t.plan) {
-      const r = await follow(t, 'script', job, graphOf('script', scriptGraph))
-      t.plan = readPlan((r.text?.answer ?? []).join('\n'), t.shots, t.where)
-      await saveAd(t)
-      drawPlan(t)
-      move(t, 'first')
-    }
-    if (!t.firstName) {
-      move(t, 'first')
-      const r = await follow(t, 'first', job, graphOf('first', firstGraph))
-      const first = fileOf(r, 's1_save')
-      const lines = onThis ? [] : t.plan.shots.map((_, i) => fileOf(r, `l${i + 1}_save`))
-      if (!first || lines.some((f) => !f)) throw new Error(onThis ? copy('productAdsNoFirstShot') : 'The first shot or the voice did not come back.')
-      t.stills[0] = await bring(t, job, first)
-      if (onThis) t.lineSeconds = localSeconds(t)
-      else {
-        t.lineNames = lines.map((f) => f.filename)
-        t.lineSeconds = []
-        for (const f of lines) t.lineSeconds.push(Number((await lengthOf(await bring(t, job, f))).toFixed(2)))
-      }
-      t.firstName = onThis ? outputName(first) : first.filename
-      await saveAd(t)
-      drawPlan(t)
-      move(t, 'shots')
-    }
-    if (!t.stillNames) {
-      move(t, 'shots')
-      const names = [t.firstName]
-      if (t.plan.shots.length > 1) {
-        const r = await follow(t, 'shots', job, graphOf('shots', restGraph))
-        for (let k = 1; k < t.plan.shots.length; k++) {
-          const f = fileOf(r, `s${k + 1}_save`)
-          if (!f) throw new Error(`Shot ${k + 1} did not come back.`)
-          t.stills[k] = await bring(t, job, f)
-          names.push(onThis ? outputName(f) : f.filename)
-          drawPlan(t)
-        }
-      }
-      t.stillNames = names
-      await saveAd(t)
-      move(t, 'video')
-    }
-    move(t, 'video')
-    const r = await follow(t, 'video', job, graphOf('video', videoGraph))
-    const result = fileOf(r, 'save')
-    if (!result) throw new Error('The run finished with no video.')
-    move(t, 'fetch')
-    t.bytes = runnerOf(t).live ? { done: 0, total: 0 } : null
-    drawLive(t)
-    const video = await bring(t, job, result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
-    Object.assign(t, { state: 'done', result: video, finished: Date.now() })
-    learnSpeed(t)
-    if (!onThis) keepInAccount(t.runs.video)
+    if (old) await old.resume(t, job, oldKit)
+    else if (kind === 'local') await makeLocalAd(t, job)
+    else await makeAd(t, job)
   } catch (err) {
     if (!job.live) return
     if (t.state === 'waiting' && !/Sign in/.test(err.message)) fail(t, err.message)
-    if (onThis && !desk && (err.blocked || err.off)) showHelp(err)
+    if (kind === 'local' && !desk && (err.blocked || err.off)) showHelp(err)
   }
   if (job.live && t.state === 'waiting') { job.drop(); return drawBusy() }
   if (job.live && t.state !== 'waiting') await finish(t)
+}
+async function makeAd(t, job) {
+  t.uploads ??= t.photoNames
+  if (!t.prompt && !t.runs.film) {
+    move(t, 'write')
+    const r = await follow(t, 'write', job, () => writerGraph(t))
+    const prompt = cleanWritten(writtenOf(r), t.length)
+    if (prompt.length < 80) throw new Error('The prompt writer gave back nothing usable. Press Generate again: it costs only a few credits until filming starts.')
+    t.prompt = prompt
+    await saveAd(t)
+  }
+  move(t, 'film')
+  const r = await follow(t, 'film', job, () => filmGraph(t))
+  const result = fileOf(r, 'save')
+  if (!result) throw new Error('The run finished with no video.')
+  move(t, 'fetch')
+  t.bytes = cloud.live ? { done: 0, total: 0 } : null
+  drawLive(t)
+  const video = await bring(t, job, result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
+  Object.assign(t, { state: 'done', result: video, finished: Date.now() })
+  learnSpeed(t)
+  keepInAccount(t.runs.film)
+}
+async function makeLocalAd(t, job) {
+  t.stills ??= []
+  if (!t.plan) {
+    const r = await follow(t, 'script', job, () => localGraph(t, 'script'))
+    t.plan = readPlan((r.text?.answer ?? []).join('\n'), t.shots)
+    await saveAd(t)
+    drawPlan(t)
+    move(t, 'first')
+  }
+  if (!t.firstName) {
+    move(t, 'first')
+    const r = await follow(t, 'first', job, () => localGraph(t, 'first'))
+    const first = fileOf(r, 's1_save')
+    if (!first) throw new Error(copy('productAdsNoFirstShot'))
+    t.stills[0] = await bring(t, job, first)
+    t.lineSeconds = localSeconds(t)
+    t.firstName = outputName(first)
+    await saveAd(t)
+    drawPlan(t)
+    move(t, 'shots')
+  }
+  if (!t.stillNames) {
+    move(t, 'shots')
+    const names = [t.firstName]
+    if (t.plan.shots.length > 1) {
+      const r = await follow(t, 'shots', job, () => localGraph(t, 'shots'))
+      for (let k = 1; k < t.plan.shots.length; k++) {
+        const f = fileOf(r, `s${k + 1}_save`)
+        if (!f) throw new Error(`Shot ${k + 1} did not come back.`)
+        t.stills[k] = await bring(t, job, f)
+        names.push(outputName(f))
+        drawPlan(t)
+      }
+    }
+    t.stillNames = names
+    await saveAd(t)
+    move(t, 'video')
+  }
+  move(t, 'video')
+  const r = await follow(t, 'video', job, () => localGraph(t, 'video'))
+  const result = fileOf(r, 'save')
+  if (!result) throw new Error('The run finished with no video.')
+  move(t, 'fetch')
+  t.bytes = here.live ? { done: 0, total: 0 } : null
+  drawLive(t)
+  const video = await bring(t, job, result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
+  Object.assign(t, { state: 'done', result: video, finished: Date.now() })
+  learnLocalSpeed(t)
 }
 
 function drawBusy() {
@@ -1054,25 +1258,35 @@ function drawBusy() {
 
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
 const mb = (n) => `${(n / 1e6).toFixed(1)} MB`
+const studio = { stages: STAGES, label: stageLabel, seconds: (t) => ({ write: t.own ? 0.1 : 40, film: filmExpect(t), save: 6, fetch: 4 }) }
+/**
+ * Which page's way an ad is made, read from its own marks, so recovery never mistakes one kind for another:
+ * 'local' for This computer with open models (where: 'local', from this page or the page before Studio ads),
+ * 'studio' for a Comfy Cloud studio ad (v: 3), and 'old' for a Comfy Cloud ad from the page before Studio ads,
+ * which legacy.js carries on.
+ */
+const kindOf = (t) => (t.where === 'local' ? 'local' : t.v === 3 ? 'studio' : 'old')
+function viewOf(t) {
+  const kind = kindOf(t)
+  if (kind === 'local') return { stages: localStagesOf(t), label: localLabel, seconds: localExpect }
+  return kind === 'old' && oldPage ? oldPage.view(copy) : studio
+}
+const stagesOf = (t) => viewOf(t).stages
+const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
 function nodeWords(t, node) {
   const k = node?.match(/\d+$/)?.[0]
-  const onThis = t.where === 'local'
-  if (/^s\d+$/.test(node)) return `${onThis ? 'Qwen Image' : 'Nano Banana'}: shot ${k}`
-  if (/^l\d+$/.test(node)) return `ElevenLabs: line ${k}`
-  if (/^c\d+$/.test(node)) return `${onThis ? 'MiniMax H3' : t.style === 'talk' ? 'Kling' : 'Seedance'}: shot ${k} of ${t.shots}`
+  if (t.where !== 'local' || !k) return ''
+  if (/^s\d+$/.test(node)) return `Qwen Image: shot ${k}`
+  if (/^c\d+$/.test(node)) return `MiniMax H3: shot ${k} of ${t.plan?.shots.length ?? t.shots}`
   return ''
 }
 function progressOf(t, now = Date.now()) {
+  const { stages, label: labelOf, seconds } = viewOf(t)
   const since = (now - (t.times?.[t.stage] ?? now)) / 1000
-  const onThis = t.where === 'local'
-  const stages = stagesOf(t)
-  const expect = {
-    ...startExpect(t), models: Math.max(10, (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 5e7), upload: Math.max(3, (t.bytes?.total ?? 3e6) / 2e6),
-    script: onThis ? 45 : 11, first: onThis ? 45 : 15, shots: t.shots > 1 ? (onThis ? 30 * (t.shots - 1) : 19) : 1, video: videoExpect(t), join: 8, fetch: 4
-  }
-  const rows = stages.map((x) => {
-    const i = order(t, x.id), cur = order(t, t.stage)
-    const label = stageLabel(t, x)
+  const expect = { upload: Math.max(3, (t.bytes?.total ?? 3e6) / 2e6), ...seconds(t) }
+  const cur = stages.findIndex((x) => x.id === t.stage)
+  const rows = stages.map((x, i) => {
+    const label = labelOf(t, x)
     if (i < cur) {
       const from = t.times?.[x.id], to = t.times?.[stages[i + 1].id]
       return { ...x, label, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
@@ -1084,12 +1298,12 @@ function progressOf(t, now = Date.now()) {
       return { ...x, label, state: 'on', frac: Math.min(0.9, since / expect[x.id]), detail: 'Starting…' }
     }
     if (t.pending) return { ...x, label, state: 'on', frac: Math.min(0.1, since / 200), estimate: true, detail: `${t.note || 'Waiting for a Comfy Cloud machine'} · ${mmss(since)} so far` }
-    if ((x.id === 'video' || x.id === 'setup') && t.real != null) return { ...x, label, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
+    if (['film', 'write', 'video', 'setup'].includes(x.id) && t.real != null) return { ...x, label, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
     const e = expect[x.id]
     const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 60))
     const left = e - since
     const doing = nodeWords(t, t.node) || t.note
-    const detail = x.id === 'video'
+    const detail = x.id === 'film' || x.id === 'video'
       ? [doing, left > 5 ? `about ${mmss(left)} left` : 'taking longer than usual, still going'].filter(Boolean).join(' · ')
       : [doing, left > 1 ? `usually ${mmss(e)}` : `${mmss(since)} so far`].filter(Boolean).join(' · ')
     return { ...x, label, state: 'on', frac, estimate: true, detail }
@@ -1102,20 +1316,23 @@ function progressOf(t, now = Date.now()) {
 }
 
 const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
-const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
-  h('span', { class: 'dot' }), h('span', { class: 'lb' }, stageLabel(t, x)), h('span', { class: 'dt' }),
-  h('div', { class: 'bar' }, h('i')))))
+function stageList(t) {
+  const { stages, label } = viewOf(t)
+  return h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stages.map((x) => h('li', { 'data-stage': x.id },
+    h('span', { class: 'dot' }), h('span', { class: 'lb' }, label(t, x)), h('span', { class: 'dt' }),
+    h('div', { class: 'bar' }, h('i')))))
+}
 const liveCards = new Map()
 function liveCard(t) {
   let card = liveCards.get(t.id)
   if (card) return card
   card = h('figure', { class: 'card live', style: 'margin:0' },
-    h('div', { class: 'live-pic' }, h('img', { src: urlOf(`${t.id}p`, t.pic), alt: '' }), h('span', { class: 'tag' }, STYLES[t.style]?.label ?? '')),
+    h('div', { class: 'live-pic' }, h('img', { src: urlOf(`${t.id}p`, t.pic), alt: '' }), h('span', { class: 'tag' }, tagOf(t))),
     h('div', { class: 'live-body' },
       h('div', { class: 'live-head' }, h('b'), h('span', { class: 'live-left' })),
-      h('p', { class: 'live-prompt' }, `${t.name}: ${t.about}`),
+      h('p', { class: 'live-prompt' }, t.v === 3 ? t.direction || (t.own ? 'Your own prompt' : 'A studio ad from your photos') : titleOf(t)),
       h('div', { class: 'live-total' }, h('i')),
-      h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, `about ${t.length} s · ${t.shots} shots`), h('span', { class: 'live-elapsed' })),
+      h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.length} s`, `${t.shots} ${t.shots === 1 ? 'shot' : 'shots'}`, t.model].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
       stageList(t),
       h('ol', { class: 'plan', hidden: '' })))
   liveCards.set(t.id, card)
@@ -1126,19 +1343,20 @@ function liveCard(t) {
 }
 function drawLiveWords(t, card) {
   card.querySelector('.live-head b').textContent = t.where === 'local' ? copy('productAdsMakingHere') : 'Making your ad'
-  for (const x of stagesOf(t)) {
-    const label = card.querySelector(`[data-stage="${x.id}"] .lb`)
-    if (label) label.textContent = stageLabel(t, x)
+  const view = viewOf(t)
+  for (const x of view.stages) {
+    const lb = card.querySelector(`[data-stage="${x.id}"] .lb`)
+    if (lb) lb.textContent = view.label(t, x)
   }
 }
 function drawPlan(t) {
   const card = liveCards.get(t.id)
-  if (!card || !t.plan) return
+  if (!card || t.where !== 'local' || !t.plan?.shots.length) return
   const list = card.querySelector('.plan')
   list.hidden = false
   const making = (i) => (i === 0 ? t.stage === 'first' : t.stage === 'shots')
   list.replaceChildren(h('h4', {}, t.plan.title || 'The script'), ...t.plan.shots.map((s, i) => h('li', {},
-    h('div', { class: `thumb${t.stills?.[i] ? '' : making(i) ? ' making' : ''}` }, t.stills?.[i] ? h('img', { src: urlOf(`${t.id}s${i}`, t.stills[i]), alt: '' }) : null),
+    h('div', { class: `thumb${t.stills?.[i] ? '' : making(i) ? ' making' : ''}`, style: `aspect-ratio: ${aspect(t.ratio)}` }, t.stills?.[i] ? h('img', { src: urlOf(`${t.id}s${i}`, t.stills[i]), alt: '' }) : null),
     h('div', {}, h('small', {}, `Shot ${i + 1}${t.lineSeconds?.[i] ? ` · ${t.lineSeconds[i].toFixed(1)} s` : ''}`), h('p', {}, s.line)))))
   if (t.stills?.[0]) card.querySelector('.live-pic img').src = urlOf(`${t.id}s0`, t.stills[0])
 }
@@ -1154,6 +1372,7 @@ function drawLive(t) {
   card.querySelector('.live-elapsed').textContent = `${mmss(p.elapsed)} so far`
   for (const r of p.rows) {
     const li = card.querySelector(`[data-stage="${r.id}"]`)
+    if (!li) continue
     li.className = [r.state, r.estimate ? 'est' : '', r.measured ? 'measured' : ''].join(' ')
     li.querySelector('.bar i').style.width = `${(r.frac * 100).toFixed(1)}%`
     li.querySelector('.dt').textContent = r.state === 'done' ? (r.took == null ? '✓' : `✓ ${mmss(r.took)}`) : r.state === 'on' ? r.detail ?? '' : ''
@@ -1167,7 +1386,18 @@ const ago = (t) => {
 }
 const urls = new Map()
 const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
-const fileName = (t) => `${(t.name || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-ad.mp4`
+const fileName = (t) => `${(t.name || (t.v === 3 ? 'studio' : 'product')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-ad-${new Date(t.created).toISOString().slice(0, 10)}.mp4`
+const tagOf = (t) => t.v === 3 ? 'Studio' : OLD_STYLES[t.style] ?? ''
+const titleOf = (t) => t.v === 3 ? (t.direction || 'Studio ad') : [t.name, t.plan?.title].filter(Boolean).join(': ') || t.direction || 'Product ad'
+
+function reusePrompt(t) {
+  if (state.where !== 'cloud') setWhere('cloud', true)
+  $('ownPrompt').value = t.prompt.replace(/@image(\d+)/g, 'image $1')
+  $('advBox').open = true
+  drawPrice()
+  say('The prompt is under Advanced. It names your photos by position, so keep the same photos in the same order.')
+  $('advBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
 
 let bringing = false
 function bringLocalBack() {
@@ -1188,54 +1418,52 @@ async function drawHistory() {
   for (const stored of ads) {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
+      if (kindOf(t) === 'old') await loadOld()
       if (t.photoNames && reopenAs(t, localReady) === 'connect') bringLocalBack()
-      else if (t.photoNames) drive(t)
+      else if (t.uploads ?? t.photoNames) drive(t)
       else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: t.stage === 'upload' ? 'The page closed before the upload finished.' : 'The page closed before it finished.', failedAt: t.stage }); saveAd(t) }
     }
     if (!stage.shows(t)) continue
-    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: t.plan?.title ? `${t.name}: ${t.plan.title}` : t.name }
+    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: titleOf(t) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     shown.push({ ...run, view: h('div', {}, adCard(t)) })
   }
   stage.draw(shown)
 }
 function adCard(t) {
-  const tag = h('span', { class: 'tag' }, STYLES[t.style]?.label ?? '')
+  const tag = h('span', { class: 'tag' }, tagOf(t))
+  const box = `aspect-ratio: ${aspect(t.ratio)}`
   let shot
   if (t.state === 'done') {
-    shot = h('div', { class: 'shot' }, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }), tag)
+    shot = h('div', { class: 'shot', style: box }, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }), tag)
   } else {
-    const where = stagesOf(t).find((x) => x.id === t.failedAt)
-    shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${stageLabel(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
+    const view = viewOf(t)
+    const where = view.stages.find((x) => x.id === t.failedAt)
+    shot = h('div', { class: 'shot', style: box }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${view.label(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
   }
   const save = t.state === 'done'
     ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: fileName(t) }, 'Download')
     : null
-  const script = t.plan ? h('details', {}, h('summary', {}, 'Script'), h('ol', {}, ...t.plan.shots.map((s) => h('li', {}, s.line)))) : null
+  const prompt = t.prompt
+    ? h('details', {}, h('summary', {}, t.own ? 'Your prompt' : 'Prompt'), h('pre', {}, t.prompt),
+        h('button', { class: 'chip', onclick: () => reusePrompt(t) }, 'Edit and reuse'))
+    : t.where === 'local' && t.plan?.shots.length
+      ? h('details', {}, h('summary', {}, 'Script'), h('ol', {}, ...t.plan.shots.map((s) => h('li', {}, s.line))))
+      : null
   return h('figure', { class: 'card', style: 'margin:0' }, shot,
-    h('figcaption', { class: 'cap' }, h('p', {}, t.plan?.title ? `${t.name}: ${t.plan.title}` : t.name), script,
-      h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, `${t.shots} shots`), save, t.state === 'done' ? openButton(t) : null)))
+    h('figcaption', { class: 'cap' }, h('p', {}, titleOf(t)), prompt,
+      h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), t.model ? h('span', {}, t.model) : null, t.v === 3 || t.where === 'local' ? h('span', {}, `${t.length} s`) : null, h('span', {}, `${t.shots} ${t.shots === 1 ? 'shot' : 'shots'}`), save, t.state === 'done' ? openButton(t) : null)))
 }
 
-const lastGraph = (t) => t.graphs?.video ?? Object.values(t.graphs ?? {}).at(-1)
-const openButton = (t) => lastGraph(t) ? h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: openInComfyClick({ graph: lastGraph(t), where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+const lastGraph = (t) => t.graphs?.film ?? t.graphs?.video ?? Object.values(t.graphs ?? {}).at(-1)
+const openButton = (t) => lastGraph(t) ? h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: openInComfyClick({ graph: lastGraph(t), where: t.where ?? 'cloud', when: t.created }, say) }, 'Open in ComfyUI') : null
 
 function priceItems() {
-  const shots = shotsFor(state.length, state.style)
-  const per = Math.round(wordsFor(state.length) / shots)
-  const lineSeconds = Array.from({ length: shots }, () => state.length / shots - (state.style === 'talk' ? 0.3 : 0.15))
-  const plan = { title: '', product: '', person: '', shots: Array.from({ length: shots }, () => ({ line: 'word '.repeat(per).trim(), picture: '', motion: '' })) }
-  const photoNames = (state.photos.length ? state.photos : [0]).map((_, i) => `photo-${i + 1}.png`)
-  const lines = {}
-  plan.shots.forEach((s, i) => { lines[`l${i + 1}`] = { units: (s.line.length + 20) / 1000 } })
-  const clips = {}
-  lineSeconds.forEach((s, i) => { clips[`c${i + 1}`] = { units: (s + talkPad(s)) * 1.15 } })
-  return [
-    { workflow: scriptGraph({ photoNames, name: '', about: '', style: state.style, length: state.length, voice: state.voice }), hints: { claude: { tokens: [1.2 + 1.6 * photoNames.length, 0.7] } }, gpu: 4 },
-    { workflow: firstGraph({ photoNames, plan, voice: state.voice }), hints: lines, gpu: 4 },
-    { workflow: restGraph({ photoNames, plan, firstName: 'shot-1.png' }), gpu: 4 },
-    { workflow: videoGraph({ style: state.style, plan, stillNames: plan.shots.map((_, i) => `shot-${i + 1}.png`), lineNames: plan.shots.map((_, i) => `line-${i + 1}.mp3`), lineSeconds }), hints: clips, gpu: 15 }
-  ]
+  const count = [state.product, ...state.more].filter(Boolean).length || 1
+  const uploads = Array.from({ length: count }, (_, i) => `photo-${i + 1}.png`)
+  const film = { workflow: filmGraph({ uploads, prompt: 'Price check.', length: state.length, ratio: state.ratio, model: state.model }), gpu: 6 }
+  if ($('ownPrompt').value.trim()) return [film]
+  return [{ workflow: writerGraph({ uploads, shots: state.shots, length: state.length, ratio: state.ratio, direction: '' }), gpu: WRITER_GPU }, film]
 }
 let priceTurn = 0
 async function drawPrice() {
@@ -1272,28 +1500,26 @@ function drawExamples() {
     v.muted = true
     onScreen.observe(v)
     return h('figure', { class: 'card ex', style: 'margin:0 0 12px' },
-      h('div', { class: 'shot' }, v, h('span', { class: 'tag' }, STYLES[ex.remix?.style]?.label ?? ''),
+      h('div', { class: 'shot', style: `aspect-ratio: ${aspect(ex.remix?.ratio)}` }, v, h('span', { class: 'tag' }, ex.remix?.style ? OLD_STYLES[ex.remix.style] ?? '' : 'Studio'),
         h('button', { class: 'recreate', onclick: () => recreate(ex) }, 'Recreate')),
       h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'made' }, ex.made ?? '')))
   })))
 }
 async function recreate(ex) {
   const r = ex.remix ?? {}
+  const given = (Array.isArray(r.photos) ? r.photos : [r.clip, ...(Array.isArray(r.refs) ? r.refs : [])]).filter((src) => typeof src === 'string' && src)
+  const photos = given.length ? given : [ex.before].filter((src) => typeof src === 'string' && src)
+  const none = copy('productAdsNoPhoto', { title: ex.title })
+  if (!photos.length) return say(none === 'productAdsNoPhoto' ? `"${ex.title}" has no product photo to load.` : none, true)
   say(`Loading "${ex.title}"…`)
-  state.style = STYLES[r.style] ? r.style : 'talk'
-  state.length = [10, 12, 15].includes(r.length) ? r.length : 12
-  state.voice = VOICES.some((v) => v.id === r.voice) ? r.voice : VOICES[0].id
-  $('length').value = String(state.length)
-  $('voice').value = state.voice
-  $('name').value = r.name ?? ''
-  $('about').value = r.about ?? ''
+  state.length = LENGTHS.includes(r.length) ? r.length : DEFAULTS.length
+  state.shots = r.shots >= 1 && r.shots <= 6 ? r.shots : DEFAULTS.shots
+  state.model = MODELS.includes(r.model) ? r.model : DEFAULTS.model
+  state.ratio = RATIOS.includes(r.ratio) ? r.ratio : DEFAULTS.ratio
   drawOpts()
-  state.photos = []
-  drawPhotos()
-  for (const src of r.photos ?? []) addPhoto(await (await fetch(src)).blob(), src.split('/').pop())
-  drawPrice()
-  say(`Recreating "${ex.title}". Change anything, then Generate.`)
   showTab('history')
+  if (!(await fill({ photos, direction: r.direction ?? '' }))) return
+  say(`Recreating "${ex.title}". Change anything, then Generate.`)
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -1318,12 +1544,13 @@ async function ownerChanged() {
 }
 addEventListener('comfyappscopy', () => { drawCopy(); drawHistory(); drawPrice() })
 
-keepText('product-ads:text', () => ({ name: $('name').value, about: $('about').value }), (saved) => {
-  for (const id of ['name', 'about']) if (typeof saved[id] === 'string') $(id).value = saved[id]
+keepText('product-ads:studio-text', () => ({ direction: $('direction').value, ownPrompt: $('ownPrompt').value }), (saved) => {
+  for (const id of ['direction', 'ownPrompt']) if (typeof saved[id] === 'string') $(id).value = saved[id]
 })
 
 function drawCopy() {
-  for (const n of document.querySelectorAll('[data-copy]')) n.textContent = copy(n.dataset.copy, {}, n.textContent)
+  fillCopy()
+  fillCopy($('how-short').content)
 }
 
 drawCopy()
@@ -1334,7 +1561,6 @@ mountBuildPicker(desk)
 drawOpts()
 drawPhotos()
 drawHistory()
-drawPrice()
 await readExamples()
 drawExamples()
 const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
