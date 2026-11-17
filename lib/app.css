@@ -291,9 +291,10 @@ select, input[type='text'], input:not([type]), .addr input, input.field {
   display: inline-flex; align-items: center; backdrop-filter: blur(8px);
 }
 .cap a:hover, .cap button:hover { background: oklch(0 0 0 / 0.75); }
-#history .grid:not(:has(video, audio, .cmp, .hint3d)) > .card:not(.live) > .cap { opacity: 0; transition: opacity 0.15s; }
-#history .card:not(.live):hover .cap, #history .card:not(.live):focus-within .cap { opacity: 1; }
-@media (hover: none) { #history .card .cap { opacity: 1; } }
+#history .grid:not(:has(video, audio, .cmp, .hint3d)) > .card:not(.live) > .cap { transition: opacity 0.15s; }
+@media (hover: hover) {
+  #history .grid:not(:has(video, audio, .cmp, .hint3d)) > .card:not(.live, :hover, :focus-within) > .cap { opacity: 0; }
+}
 
 .outputs-modal #history .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .outputs-modal #history .card.output { cursor: pointer; background: none; transition: filter 0.15s; }

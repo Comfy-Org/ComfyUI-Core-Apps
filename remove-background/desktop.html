@@ -123,6 +123,7 @@ import { deskRun, track } from '/apps/lib/track.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
+import { t as copy } from '/apps/lib/copy.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
@@ -1008,7 +1009,20 @@ function resultCard(t) {
     h('span', { class: 'push' }), dl)
   return h('figure', { class: 'card' }, shot,
     h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), tools,
-      h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('span', {}, t.model ?? ''), h('button', { class: 'act push', onclick: () => again(t) }, 'Again'), openButton(t), h('button', { class: 'act', onclick: () => forget(t) }, 'Delete'))))
+      h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('span', {}, t.model ?? ''), h('button', { class: 'act push', onclick: () => again(t) }, 'Again'), openButton(t), deleteButton(t))))
+}
+const copyOr = (key, english) => { const text = copy(key); return text === key ? english : text }
+function deleteButton(t) {
+  const b = h('button', { class: 'act' }, copyOr('deleteResult', 'Delete'))
+  let armed = 0
+  const disarm = () => { clearTimeout(armed); armed = 0; b.textContent = copyOr('deleteResult', 'Delete') }
+  b.addEventListener('click', () => {
+    if (armed) return forget(t)
+    b.textContent = copyOr('deleteResultConfirm', 'Click again to delete')
+    armed = setTimeout(disarm, 4000)
+  })
+  b.addEventListener('blur', disarm)
+  return b
 }
 async function forget(t) {
   await dropTake(t)
