@@ -23,6 +23,7 @@ const GIVE_UP_MS = 24 * 60 * 60 * 1000
 const runner = pickRunner()
 const view = document.getElementById('view')
 const account = document.getElementById('account')
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 let apps = []
 let auth = { signedIn: false }
@@ -99,7 +100,8 @@ function renderList() {
     const cover = el('div', { class: 'cover' })
     cover.style.setProperty('--a', app.accent?.[0] ?? '#444')
     cover.style.setProperty('--b', app.accent?.[1] ?? '#666')
-    if (app.cover) cover.style.backgroundImage = `url("${app.cover}")`
+    const picture = (reducedMotion.matches && app.still) || app.cover
+    if (picture) cover.style.backgroundImage = `url("${picture}")`
     const isNew = fresh && !knownIds.has(app.id)
     return el(
       'a',
