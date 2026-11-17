@@ -8,23 +8,20 @@
 <link rel="stylesheet" href="/apps/lib/app.css">
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
+<script type="module" src="/apps/lib/how.js"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .label .r { margin-left: auto; color: var(--subtle-foreground); font-weight: 500; }
-  .seg button:disabled { opacity: .4; cursor: default; }
   .shapes { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
-  .drop { display: block; position: relative; border-radius: var(--radius-card); border: 1.5px dashed var(--border-strong); background: var(--secondary); cursor: pointer; overflow: hidden; }
-  .drop.over { border-color: var(--foreground); background: var(--accent); }
-  .drop-empty { display: grid; place-items: center; text-align: center; gap: 4px; padding: 40px 18px; color: var(--muted-foreground); font-size: 12px; }
-  .drop-empty b { color: var(--foreground); font-size: 14px; }
   .stage { position: relative; display: grid; place-items: center; border-radius: 14px; overflow: hidden; background: var(--window); touch-action: none; padding: 8px; }
   .stage canvas { display: block; max-width: 100%; max-height: 420px; }
   .stage.move canvas { cursor: grab; }
   .stage.move.dragging canvas { cursor: grabbing; }
-  .stage .hint { position: absolute; left: 14px; bottom: 14px; padding: 3px 9px; border-radius: 7px; background: var(--media-overlay); font-size: 11px; font-weight: 600; pointer-events: none; }
-  .chainbar { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--muted-foreground); font-size: 12px; }
+  .stage .hint { position: absolute; left: 14px; bottom: 14px; padding: 3px 9px; border-radius: 7px; background: var(--media-overlay); font-size: var(--text-body); font-weight: 500; pointer-events: none; }
+  .chainbar { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted-foreground); font-size: var(--text-body); }
   .chainbar span { margin-right: auto; }
-  .chainbar button, .chainbar label { height: 28px; padding: 0 10px; border-radius: 8px; background: var(--secondary); color: var(--muted-foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; }
-  .chainbar button:disabled { opacity: .4; cursor: default; }
+  .chainbar button, .chainbar label { height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; display: inline-flex; align-items: center; cursor: pointer; }
+  .chainbar button:hover, .chainbar label:hover { background: var(--accent); }
+  .chainbar button:disabled { opacity: .5; cursor: default; }
   .card { overflow: hidden; margin: 0; }
   .shot { position: relative; }
   .tag.r { left: auto; right: 8px; }
@@ -34,6 +31,7 @@
   .cap .lined.on { background: var(--foreground); color: var(--window); }
   .cmp { position: relative; user-select: none; touch-action: pan-y; cursor: ew-resize; --at: 50%; }
   .cmp img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .cs-view .cmp > img:not(.cmp-before) { width: auto; max-width: 100cqw; max-height: 100cqh; }
   .cmp .cmp-before { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0 calc(100% - var(--at)) 0 0); }
   .cmp .cmp-line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: var(--foreground); pointer-events: none; box-shadow: 0 0 6px var(--media-overlay); }
   .cmp .cmp-line i { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--foreground); box-shadow: 0 2px 8px var(--media-overlay); }
@@ -42,21 +40,15 @@
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="/apps/"><i></i>Comfy Apps</a>
-  <div class="spacer"></div>
-  <span class="who" id="who"></span>
-</header>
-
 <div class="wrap">
   <aside class="panel">
     <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>Extend the Picture</b><span>Give a picture a new shape and fill in the rest. Your picture stays as it was.</span></div></div>
 
     <div>
       <div class="label">Run on</div>
-      <div class="seg" id="where">
-        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
-        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+      <div class="seg run-on" id="where">
+        <button class="on" data-where="cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
       </div>
     </div>
 
@@ -70,7 +62,7 @@
     <div>
       <div class="label">Your picture</div>
       <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
-      <label class="drop" id="drop" for="file"><div class="drop-empty"><b>Pick a picture</b><span>or drop it here. PNG, JPG or WebP, up to 50 MB.</span></div></label>
+      <label class="drop" id="drop" for="file" title="PNG, JPG or WebP, up to 50 MB"><span class="drop-hint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg><span>Upload image</span></span></label>
       <div id="editor" hidden>
         <div class="stage" id="stage"><canvas id="pic"></canvas><span class="hint" id="stageHint" hidden></span></div>
         <div class="chainbar"><span id="picMeta"></span><button id="center">Center</button><label for="file">Change</label></div>
@@ -80,14 +72,14 @@
     <div>
       <div class="label">New shape</div>
       <div class="seg shapes" id="shape">
-        <button class="on" data-shape="16:9">16:9<small>wide</small></button>
-        <button data-shape="9:16">9:16<small>tall</small></button>
-        <button data-shape="4:5">4:5<small>portrait</small></button>
-        <button data-shape="1:1">1:1<small>square</small></button>
-        <button data-shape="21:9">21:9<small>cinema</small></button>
-        <button data-shape="sides">Every side<small>add room</small></button>
+        <button class="on" data-shape="16:9" title="Wide">16:9</button>
+        <button data-shape="9:16" title="Tall">9:16</button>
+        <button data-shape="4:5" title="Portrait">4:5</button>
+        <button data-shape="1:1" title="Square">1:1</button>
+        <button data-shape="21:9" title="Cinema">21:9</button>
+        <button data-shape="sides" title="Add room on every side">Every side</button>
       </div>
-      <div class="seg" id="pad" style="margin-top:6px" hidden>
+      <div class="seg" id="pad" style="margin-top:8px" hidden>
         <button data-pad="10">10%</button>
         <button class="on" data-pad="25">25%</button>
         <button data-pad="50">50%</button>
@@ -95,15 +87,15 @@
     </div>
 
     <div>
-      <div class="label">What goes in the new area <span class="r">optional</span></div>
+      <label class="label" for="prompt">What goes in the new area<span class="optional">Optional</span></label>
       <textarea id="prompt" placeholder="Leave it empty to carry on what is there, or say what to add: more beach, a pier on the left"></textarea>
     </div>
 
     <div>
       <div class="label">Quality</div>
       <div class="seg" id="quality">
-        <button class="on" data-quality="fast">Fast<small></small></button>
-        <button data-quality="best">Best<small></small></button>
+        <button class="on" data-quality="fast">Fast</button>
+        <button data-quality="best">Best</button>
       </div>
     </div>
 
@@ -116,16 +108,33 @@
       </div>
     </div>
 
-    <button class="go" id="go">Extend <small id="goPrice"></small></button>
+    <button class="go" id="go">Extend<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
   </aside>
 
   <main class="main">
-    <div class="tabs">
-      <button class="on" data-tab="history">My generations</button>
-      <button data-tab="examples">Examples</button>
-      <button data-tab="how">How it works</button>
+    <div class="tab-row">
+      <div class="tabs">
+        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
+        <button data-tab="examples">Examples</button>
+      </div>
+      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
     </div>
+    <template id="how-short" data-title="How Extend the Picture works" data-title-line="extendPictureHowTitle">
+      <ol class="how-steps">
+        <li data-icon="imagePlus"><b data-line="extendPictureHowAdd">Add a picture</b><p data-line="extendPictureHowAddNote">PNG, JPG or WebP.</p></li>
+        <li data-icon="frame"><b data-line="extendPictureHowShape">Pick a new shape</b><p data-line="extendPictureHowShapeNote">Drag your picture to where it should sit.</p></li>
+        <li data-icon="sparkles"><b data-line="extendPictureHowPress">Press Extend</b><p data-line="extendPictureHowPressNote">Only the new area is made. Your picture stays as it is.</p></li>
+      </ol>
+      <div class="how-good">
+        <b data-line="howGoodToKnow">Good to know</b>
+        <ul>
+          <li data-line="extendPictureHowEmpty">Leave the text empty to carry on the scene.</li>
+          <li data-line="extendPictureHowQuality">Best is sharper. Fast is quicker.</li>
+          <li data-line="howCreditsOrFree">Comfy Cloud uses credits. This computer is free.</li>
+        </ul>
+      </div>
+    </template>
     <section id="history"></section>
     <section id="examples" hidden></section>
     <section id="how" class="how" hidden>
@@ -158,6 +167,10 @@ import { whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { comfyFileAttr } from '/apps/lib/outputs.js'
+import { createStage } from '/apps/lib/create.js'
+import { byUser } from '/apps/lib/panel.js'
+import { keepText } from '/apps/lib/keep.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const APP = 'extend-picture'
@@ -174,9 +187,9 @@ const bridge = window.comfyDesktopApps
 const desk = localDesk(bridge)
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
-  document.querySelector('.top .mark').lastChild.textContent = '← All apps'
 }
 else if (inHubPage()) document.body.classList.add('in-hub')
+const board = createStage({ root: $('history'), assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 
 const SHAPES = { '16:9': [16, 9], '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1], '21:9': [21, 9] }
 const RECIPE = {
@@ -552,7 +565,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b || b.disabled) return
   state.where = b.dataset.where
-  if (e.isTrusted) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawHints()
@@ -625,6 +638,7 @@ async function setPicture(file) {
   }
   picture?.bmp?.close()
   picture = { ...p, name: file.name || `picture.${p.ext}` }
+  board.remember($('file'), [file])
   say(p.scaled ? `This picture is big, so it is scaled to ${p.w} × ${p.h}.` : '')
   drawPicture()
   return true
@@ -842,7 +856,6 @@ function drawBusy() {
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Extending ' : 'Extend '
-  $('goPrice').hidden = busy
 }
 
 const shapeText = (t) => (t.shape === 'sides' ? `${t.pad}% on every side` : t.shape)
@@ -871,7 +884,7 @@ $('go').addEventListener('click', async () => {
   if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Extend once it says Connected.', true) }
   const needs = where !== 'local' || plan?.boot ? [] : missingModels()
   if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(' and ')}.`, true)
-  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const runner = where === 'cloud' ? cloud : here
   const frame = frameNow()
@@ -977,7 +990,7 @@ async function watch(take, job) {
             drawLive(take)
           })))
         }
-        Object.assign(take, { state: 'done', pictures, finished: Date.now() })
+        Object.assign(take, { state: 'done', pictures, files: take.where === 'local' ? r.files : [], finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
@@ -1084,12 +1097,12 @@ async function beforeOf(source, f) {
   bmp.close()
   return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.9))
 }
-function compare(before, after, alt, f) {
+function compare(before, after, alt, f, file) {
   const old = h('img', { class: 'cmp-before', alt: 'Before', draggable: 'false' })
   before.then((src) => { old.src = src }, () => old.remove())
   const pct = (a, b) => `${((a / b) * 100).toFixed(3)}%`
   const box = h('div', { class: 'cmp' },
-    h('img', { src: after, alt, draggable: 'false' }),
+    h('img', { src: after, alt, draggable: 'false', ...comfyFileAttr(file) }),
     old,
     h('div', { class: 'outline', style: `left:${pct(f.x, f.w)};top:${pct(f.y, f.h)};width:${pct(f.ow, f.w)};height:${pct(f.oh, f.h)}` }),
     h('div', { class: 'cmp-line' }, h('i')))
@@ -1099,8 +1112,8 @@ function compare(before, after, alt, f) {
   box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); follow(e) })
   return box
 }
-function shotOf(before, after, alt, f, where) {
-  const cmp = compare(before, after, alt, f)
+function shotOf(before, after, alt, f, where, file) {
+  const cmp = compare(before, after, alt, f, file)
   return { cmp, shot: h('div', { class: 'shot' }, cmp, h('span', { class: 'tag' }, 'Before'), h('span', { class: 'tag r' }, 'After'), where ? h('span', { class: 'tag b' }, where) : null) }
 }
 function outlineButton(cmp) {
@@ -1128,11 +1141,8 @@ function bringLocalBack() {
 }
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
-  if (!takes.length) {
-    $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {}, h('h1', {}, 'More room', h('br'), 'around it'), h('p', {}, 'Pick a picture and a new shape. The rest gets filled in, and your picture stays as it was. On Comfy Cloud with credits, or free on your own computer with your ComfyUI.'))))
-    return
-  }
-  const cards = []
+  board.unfinished(takes)
+  const shown = []
   for (const stored of takes) {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
@@ -1141,18 +1151,21 @@ async function drawHistory() {
       else if (next === 'connect') bringLocalBack()
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
-    if (t.state === 'waiting') { cards.push(liveCard(t)); continue }
+    if (!board.shows(t)) continue
+    const run = { id: t.id, created: t.created, title: summaryOf(t) }
+    if (t.state === 'waiting') { shown.push({ ...run, state: 'waiting', live: liveCard(t) }); continue }
     const where = whereText(t)
     const meta = [h('span', {}, ago(t.created)), h('span', {}, t.model ?? '')]
     if (t.state === 'failed' || !t.pictures?.length) {
       const stage = stagesOf(t).find((x) => x.id === t.failedAt)
-      cards.push(h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.')), where ? h('span', { class: 'tag' }, where) : null),
-        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input ? h('button', { class: 'first', onclick: () => again(t, false) }, 'Set it up again') : null))))
+      shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.')), where ? h('span', { class: 'tag' }, where) : null),
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input ? h('button', { class: 'first', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
       continue
     }
+    const cards = []
     for (const [i, result] of t.pictures.entries()) {
       const after = urlOf(`${t.id}-${i}`, result)
-      const { cmp, shot } = shotOf(beforeUrl(t), after, summaryOf(t), t.frame, where)
+      const { cmp, shot } = shotOf(beforeUrl(t), after, summaryOf(t), t.frame, where, t.files?.[i])
       cards.push(h('figure', { class: 'card' }, shot,
         h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta,
           outlineButton(cmp),
@@ -1161,8 +1174,9 @@ async function drawHistory() {
           h('button', { title: 'Make this result your picture, to extend it again', onclick: () => useResult(t, i) }, 'Extend this'),
           openButton(t)))))
     }
+    shown.push({ ...run, state: 'done', view: h('div', {}, ...cards) })
   }
-  $('history').replaceChildren(h('div', { class: 'grid' }, ...cards))
+  board.draw(shown)
 }
 
 const openButton = (t) => t.graph ? h('button', { onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
@@ -1237,6 +1251,7 @@ async function recreate(ex) {
   }
   restore({ shape: r.shape, pad: r.pad, fx: r.fx, fy: r.fy, prompt: r.prompt, count: 1 })
   say(`Recreating "${ex.title}". Pick where to run it, then Extend.`)
+  showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -1248,7 +1263,6 @@ function showTab(tab) {
   for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
   $('history').hidden = tab !== 'history'
   $('examples').hidden = tab !== 'examples'
-  $('how').hidden = tab !== 'how'
 }
 
 async function ownerChanged() {
@@ -1258,23 +1272,20 @@ async function ownerChanged() {
   befores.clear()
   liveCards.clear()
   drawBusy()
-  await drawAuth()
   await drawHistory()
 }
 addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
 
-async function drawAuth() {
-  const on = await cloud.signedIn()
-  $('who').textContent = on ? (inDesktop() ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
-}
 addEventListener('resize', () => stage.draw())
 
 const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
+keepText(`${APP}:text`, () => ({ prompt: $('prompt').value }), (saved) => {
+  if (typeof saved.prompt === 'string') $('prompt').value = saved.prompt
+})
 drawHints()
 drawPicture()
-drawAuth()
 await drawHistory()
 await readExamples()
 drawExamples()

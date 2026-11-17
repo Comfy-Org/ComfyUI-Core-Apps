@@ -8,18 +8,15 @@
 <link rel="stylesheet" href="/apps/lib/app.css">
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
+<script type="module" src="/apps/lib/how.js"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .drop { position: relative; display: grid; place-items: center; min-height: 180px; border-radius: var(--radius-card); overflow: hidden;
-          background: var(--secondary); border: 1.5px dashed var(--border-strong); cursor: pointer; text-align: center; color: var(--muted-foreground); }
-  .drop.over { border-color: var(--foreground); background: var(--accent); }
-  .drop.has { border-style: solid; border-color: var(--border); }
-  .drop img, .drop video { display: block; width: 100%; max-height: 300px; object-fit: contain; background: var(--secondary); }
-  .drop .ask b { display: block; color: var(--foreground); font-size: 15px; margin-bottom: 4px; }
-  .drop .ask span { font-size: 12px; }
-  .src-info { display: flex; gap: 8px; align-items: baseline; margin-top: 6px; font-size: 12px; color: var(--muted-foreground); }
-  .src-info b { color: var(--foreground); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .src-info button { margin-left: auto; flex: none; height: 26px; padding: 0 10px; border-radius: 8px; background: var(--secondary); color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
-  .src-note { margin: 4px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  .drop.has { cursor: pointer; }
+  .src-info { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: var(--text-body); color: var(--muted-foreground); }
+  .src-info b { color: var(--foreground); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .src-info button { margin-left: auto; flex: none; height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; }
+  .src-info button:hover { background: var(--accent); }
+  .src-note { margin: 8px 0 0; font-size: var(--text-body); color: var(--muted-foreground); }
   .screen { margin: 0 0 12px; color: var(--subtle-foreground); font-size: 12px; }
   .screen b { color: var(--foreground); font-weight: 600; }
   .card { overflow: hidden; margin: 0; }
@@ -33,6 +30,7 @@
   .how h2:first-child { margin-top: 0; }
   .how b { color: var(--foreground); }
   .cmp { position: relative; width: 100%; overflow: hidden; background: var(--window); user-select: none; --x: 50%; }
+  .cs-view .cmp { width: min(100cqw, 100cqh * var(--ratio, 1.333)); }
   .cmp img, .cmp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   .cmp .before { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
   .cmp .line { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 6px var(--media-overlay); pointer-events: none; z-index: 2; }
@@ -46,21 +44,15 @@
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="/apps/"><i></i>Comfy Apps</a>
-  <div class="spacer"></div>
-  <span class="who" id="who"></span>
-</header>
-
 <div class="wrap">
   <aside class="panel">
     <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>SDR to HDR</b><span>Give a normal picture or video brighter, HDR highlights.</span></div></div>
 
     <div>
       <div class="label">Run on</div>
-      <div class="seg" id="where">
-        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
-        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+      <div class="seg run-on" id="where">
+        <button class="on" data-where="cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
       </div>
     </div>
 
@@ -73,8 +65,8 @@
 
     <div>
       <div class="label">Your picture or video</div>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Pick a picture or video">
-        <div class="ask" id="ask"><b>Drop a picture or video here</b><span>or click to pick one. PNG, JPG, WebP, MP4, MOV or WebM.</span></div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image or video" title="PNG, JPG, WebP, MP4, MOV or WebM">
+        <span class="drop-hint" id="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>Upload image or video</span></span>
       </div>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
       <div class="src-info" id="srcInfo" hidden><b id="srcName"></b><span id="srcMeta"></span><button id="change">Change</button></div>
@@ -84,22 +76,39 @@
     <div>
       <div class="label">How bright the brightest parts get</div>
       <div class="seg" id="bright">
-        <button data-bright="gentle">Gentle<small>400 nits</small></button>
-        <button class="on" data-bright="normal">Normal<small>650 nits</small></button>
-        <button data-bright="strong">Strong<small>1000 nits</small></button>
+        <button data-bright="gentle" title="400 nits">Gentle</button>
+        <button class="on" data-bright="normal" title="650 nits">Normal</button>
+        <button data-bright="strong" title="1000 nits">Strong</button>
       </div>
     </div>
 
-    <button class="go" id="go">Make HDR <small id="goPrice"></small></button>
+    <button class="go" id="go">Make HDR<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
   </aside>
 
   <main class="main">
-    <div class="tabs">
-      <button class="on" data-tab="history">My generations</button>
-      <button data-tab="examples">Examples</button>
-      <button data-tab="how">How it works</button>
+    <div class="tab-row">
+      <div class="tabs">
+        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
+        <button data-tab="examples">Examples</button>
+      </div>
+      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
     </div>
+    <template id="how-short" data-title="How SDR to HDR works" data-title-line="sdrToHdrHowTitle">
+      <ol class="how-steps">
+        <li data-icon="imagePlus"><b data-line="howAddPictureOrVideo">Add a picture or video</b><p data-line="sdrToHdrHowAddNote">Drop it in the panel or in Create.</p></li>
+        <li data-icon="cloud"><b data-line="howPickWhere">Pick where it runs</b><p data-line="howWhereFastFree">Comfy Cloud is fast. This computer is free.</p></li>
+        <li data-icon="sun"><b data-line="sdrToHdrHowPress">Press Make HDR</b><p data-line="sdrToHdrHowPressNote">You get an HDR file. Lights and sky get brighter.</p></li>
+      </ol>
+      <div class="how-good">
+        <b data-line="howGoodToKnow">Good to know</b>
+        <ul>
+          <li data-line="sdrToHdrHowWhite">Pure white parts stay white.</li>
+          <li data-line="sdrToHdrHowVideos">Videos: first 10 seconds, up to 1920 px.</li>
+          <li data-line="sdrToHdrHowScreen">You see the difference only on an HDR screen.</li>
+        </ul>
+      </div>
+    </template>
     <p class="screen" id="screen"></p>
     <section id="history"></section>
     <section id="examples" hidden></section>
@@ -136,6 +145,9 @@ import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { comfyFileAttr } from '/apps/lib/outputs.js'
+import { createStage } from '/apps/lib/create.js'
+import { byUser } from '/apps/lib/panel.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -152,9 +164,9 @@ const bridge = window.comfyDesktopApps
 const desk = localDesk(bridge)
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
-  document.querySelector('.top .mark').lastChild.textContent = '← All apps'
 }
 else if (inHubPage()) document.body.classList.add('in-hub')
+const stage = createStage({ root: $('history'), assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 
 const NITS = { gentle: 400, normal: 650, strong: 1000 }
 const MAX_SIDE = 3840
@@ -423,7 +435,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b) return
   state.where = b.dataset.where
-  if (e.isTrusted) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawPrice()
@@ -484,9 +496,11 @@ async function takeFile(file) {
     if (!meta) notes.push(`This browser can't play it, so there is no preview. It can still be made, at ${VIDEO_SIDE} pixels on the long side.`)
     source = { kind, blob: file, name: file.name || 'video.mp4', w: meta?.w ?? null, h: meta?.h ?? null, duration: meta?.duration ?? null, note: notes.join(' ') }
   }
+  stage.remember($('file'), [file])
   drawSource()
   drawPrice()
 }
+const ask = $('ask')
 function drawSource() {
   const drop = $('drop')
   drop.classList.toggle('has', !!source)
@@ -494,7 +508,7 @@ function drawSource() {
   $('srcNote').hidden = !source?.note
   if (srcUrl) URL.revokeObjectURL(srcUrl)
   srcUrl = null
-  if (!source) { drop.replaceChildren($('ask')); return }
+  if (!source) { drop.replaceChildren(ask); return }
   const url = (srcUrl = URL.createObjectURL(source.blob))
   const media = source.kind === 'video' ? h('video', { src: url, controls: '', playsinline: '', preload: 'metadata' }) : h('img', { src: url, alt: 'Your picture' })
   if (source.kind === 'video') media.muted = true
@@ -631,7 +645,6 @@ function drawBusy() {
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Making HDR ' : 'Make HDR '
-  $('goPrice').hidden = busy
 }
 
 const uploadName = (t) => {
@@ -653,7 +666,7 @@ $('go').addEventListener('click', async () => {
     }
   }
   if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Make HDR once it says Connected.', true) }
-  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const runner = where === 'cloud' ? cloud : here
   const take = {
@@ -760,7 +773,7 @@ async function watch(take, job) {
             throw err
           }
         }
-        Object.assign(take, got, { state: 'done', finished: Date.now() })
+        Object.assign(take, got, { state: 'done', files: take.where === 'local' ? files : [], finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
@@ -864,21 +877,22 @@ function drawLive(t) {
 }
 setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
 
-function compare({ before, after, fallback, kind, w, hgt, poster }) {
-  const make = (src, cls) => {
+function compare({ before, after, fallback, kind, w, hgt, poster, file }) {
+  const make = (src, cls, file) => {
     if (kind !== 'video') {
-      const img = h('img', { class: cls, src, alt: cls === 'before' ? 'Before' : 'HDR', draggable: 'false' })
-      if (cls === 'after' && fallback && fallback !== src) img.addEventListener('error', () => { img.src = fallback }, { once: true })
+      const img = h('img', { class: cls, src, alt: cls === 'before' ? 'Before' : 'HDR', draggable: 'false', ...comfyFileAttr(file) })
+      if (cls === 'after' && fallback && fallback !== src) img.addEventListener('error', () => { img.removeAttribute('data-comfy-file'); img.src = fallback }, { once: true })
       return img
     }
-    const v = h('video', { class: cls, src, loop: '', playsinline: '', autoplay: '', preload: 'auto', ...(poster ? { poster } : {}) })
+    const v = h('video', { class: cls, src, loop: '', playsinline: '', autoplay: '', preload: 'auto', ...(poster ? { poster } : {}), ...comfyFileAttr(file) })
     v.muted = true
     return v
   }
-  const a = make(after, 'after')
+  const a = make(after, 'after', file)
   const b = make(before, 'before')
   const slider = h('input', { type: 'range', min: '0', max: '100', value: '50', step: '0.1', 'aria-label': 'Slide between before and HDR' })
-  const box = h('div', { class: 'cmp', style: `aspect-ratio: ${w && hgt ? `${w} / ${hgt}` : kind === 'video' ? '16 / 9' : '4 / 3'}` },
+  const ratio = w && hgt ? w / hgt : kind === 'video' ? 16 / 9 : 4 / 3
+  const box = h('div', { class: 'cmp', style: `aspect-ratio: ${ratio}; --ratio: ${ratio}` },
     a, b, h('div', { class: 'line' }), h('span', { class: 'side l' }, 'Before'), h('span', { class: 'side r' }, 'HDR'), slider)
   slider.addEventListener('input', () => box.style.setProperty('--x', `${slider.value}%`))
   if (kind === 'video') {
@@ -912,11 +926,8 @@ function bringLocalBack() {
 }
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
-  if (!takes.length) {
-    $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {}, h('h1', {}, 'Normal in,', h('br'), 'HDR out'), h('p', {}, 'Drop in a normal picture or video and get an HDR version back, with brighter lights and highlights. On Comfy Cloud with credits, or free on your own computer with your ComfyUI.'))))
-    return
-  }
-  const cards = []
+  stage.unfinished(takes)
+  const shown = []
   for (const stored of takes) {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
@@ -925,12 +936,14 @@ async function drawHistory() {
       else if (next === 'connect') bringLocalBack()
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
-    if (t.state === 'waiting') { cards.push(liveCard(t)); continue }
+    if (!stage.shows(t)) continue
+    const run = { id: t.id, created: t.created, title: t.name }
+    if (t.state === 'waiting') { shown.push({ ...run, state: 'waiting', live: liveCard(t) }); continue }
     const tag = () => whereLabel(t, 'tag')
     if (t.state === 'failed') {
       const where = stagesOf(t).find((x) => x.id === t.failedAt)
-      cards.push(h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${where.label}`) : null, t.error || 'It failed.')), tag()),
-        h('figcaption', { class: 'cap' }, h('p', {}, t.name), h('div', { class: 'acts' }, h('span', {}, ago(t.created)), t.source ? h('button', { onclick: () => again(t) }, 'Try again') : null))))
+      shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${where.label}`) : null, t.error || 'It failed.')), tag()),
+        h('figcaption', { class: 'cap' }, h('p', {}, t.name), h('div', { class: 'acts' }, h('span', {}, ago(t.created)), t.source ? h('button', { onclick: () => again(t) }, 'Try again') : null)))) })
       continue
     }
     const before = urlOf(`${t.id}-src`, t.source)
@@ -946,15 +959,15 @@ async function drawHistory() {
           t.preview ? h('a', { href: fallback, download: `${base}-preview.png` }, 'Preview') : null
         ]
     const formats = video ? FORMAT.video : [t.avif ? FORMAT.avif : null, t.exr ? FORMAT.exr : null].filter(Boolean).join('  ·  ')
-    cards.push(h('figure', { class: 'card' },
-      h('div', { class: 'shot' }, compare({ before, after, fallback, kind: t.kind, w: t.w, hgt: t.h }), tag()),
+    shown.push({ ...run, state: 'done', view: h('div', {}, h('figure', { class: 'card' },
+      h('div', { class: 'shot' }, compare({ before, after, fallback, kind: t.kind, w: t.w, hgt: t.h, file: t.files?.find((f) => f.role === (video ? 'video' : t.avif ? 'avif' : 'preview')) }), tag()),
       h('figcaption', { class: 'cap' },
         h('p', {}, t.name),
         formats ? h('div', { class: 'fmt' }, formats) : null,
         t.missing ? h('div', { class: 'warn' }, 'This shows a toned-down preview. Update Comfy Desktop to bring the HDR picture and EXR into the app.') : null,
-        h('div', { class: 'acts' }, h('span', {}, `${ago(t.created)} · ${t.nits} nits · ${t.engine ?? ''}`), openButton(t), ...downloads))))
+        h('div', { class: 'acts' }, h('span', {}, `${ago(t.created)} · ${t.nits} nits · ${t.engine ?? ''}`), openButton(t), ...downloads)))) })
   }
-  $('history').replaceChildren(h('div', { class: 'grid' }, ...cards))
+  stage.draw(shown)
 }
 
 const openButton = (t) => t.graph ? h('button', { onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
@@ -983,6 +996,7 @@ async function recreate(ex) {
     } catch { return say("Couldn't load that example. Try again.", true) }
   }
   say(`Loaded "${ex.title}". Press Make HDR to make it yourself.`)
+  showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 async function again(t) {
@@ -1000,8 +1014,6 @@ function showTab(tab) {
   for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
   $('history').hidden = tab !== 'history'
   $('examples').hidden = tab !== 'examples'
-  $('how').hidden = tab !== 'how'
-  $('screen').hidden = tab === 'how'
 }
 $('screen').replaceChildren(...(hdrScreen
   ? [h('b', {}, 'Your screen shows HDR.'), document.body.classList.contains('outputs-modal') ? '' : ' Slide across a picture to see the brighter highlights.']
@@ -1012,20 +1024,13 @@ async function ownerChanged() {
   urls.clear()
   liveCards.clear()
   drawBusy()
-  await drawAuth()
   await drawHistory()
 }
 addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
 
-async function drawAuth() {
-  const on = await cloud.signedIn()
-  $('who').textContent = on ? (inDesktop() ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
-}
-
 const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
-drawAuth()
 drawPrice()
 await drawHistory()
 await readExamples()

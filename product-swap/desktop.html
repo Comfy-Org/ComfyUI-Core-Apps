@@ -8,16 +8,9 @@
 <link rel="stylesheet" href="/apps/lib/app.css">
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
+<script type="module" src="/apps/lib/how.js"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .note { margin: -4px 2px 0; color: var(--muted-foreground); font-size: 12px; }
-  .link { color: var(--foreground); font-weight: 600; font-size: 12px; }
-  .drop { position: relative; border: 1px dashed var(--border-strong); border-radius: var(--radius-card); background: var(--secondary); padding: 16px;
-          text-align: center; color: var(--muted-foreground); }
-  .drop:hover { border-color: var(--ring); }
-  .drop strong { display: block; color: var(--foreground); font-weight: 600; margin: 6px 0 2px; }
-  .drop small { font-size: 12px; }
-  .drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-  .plus { width: 34px; height: 34px; margin: 0 auto; border-radius: 10px; background: var(--border); display: grid; place-items: center; font-size: 20px; color: var(--foreground); }
   .clip { border-radius: 14px; overflow: hidden; background: var(--window); position: relative; }
   .clip video { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--window); }
   .clip .x { position: absolute; top: 8px; right: 8px; }
@@ -35,13 +28,34 @@
   .trim-play { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.45); pointer-events: none; }
   .trim.short { cursor: default; }
   .trim.short .trim-keep, .trim.short .trim-grip { display: none; }
-  .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 6px 2px 0; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 8px 2px 0; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
   .trim-note b { color: var(--foreground); font-weight: 600; }
   .trim-note.err { color: var(--destructive); }
-  .prompt { background: var(--secondary); border-radius: 14px; padding: 10px 12px; }
-  .prompt label { display: block; color: var(--muted-foreground); font-size: 12px; margin-bottom: 4px; }
-  .prompt textarea::placeholder { color: var(--subtle-foreground); }
-  .opt b { font-weight: 600; }
+  .drop.full { border-style: solid; border-color: var(--border); background: transparent; cursor: default; }
+  .pic-row { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .pic { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: default; }
+  .pic img { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-control); background: var(--secondary); }
+  .pic em { color: var(--muted-foreground); font-size: var(--text-body); font-style: normal; }
+  .pic .x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; line-height: 22px; }
+  .prompt-field { position: relative; }
+  .prompt-field textarea { padding: 8px 12px 44px; }
+  .at-open {
+    position: absolute; left: 8px; bottom: 8px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 50%; background: var(--accent); color: var(--muted-foreground); font-size: var(--text-body); font-weight: 500;
+  }
+  .at-open:hover, .at-open[aria-expanded="true"] { color: var(--foreground); }
+  .at-menu {
+    position: fixed; inset: auto; margin: 0; min-width: 180px; padding: 4px;
+    border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: var(--foreground); box-shadow: var(--shadow-popover);
+  }
+  .at-menu:popover-open:not([data-placed]) { visibility: hidden; }
+  .at-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 8px; border-radius: var(--radius-control); font-size: var(--text-body); text-align: left; }
+  .at-menu button:hover, .at-menu button:focus-visible { background: var(--secondary); outline: none; }
+  .at-thumb { flex: none; width: 28px; height: 28px; border-radius: 6px; overflow: hidden; background: var(--secondary); }
+  .at-thumb.none { border: 1px dashed var(--border-strong); background: transparent; }
+  .at-text { display: flex; flex-direction: column; }
+  .at-text small { color: var(--muted-foreground); font-size: var(--text-body); }
+  .at-thumb img, .at-thumb video { display: block; width: 100%; height: 100%; object-fit: cover; }
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 12; }
   .shot > video { width: 100%; object-fit: cover; display: block; }
@@ -61,7 +75,6 @@
   #examples .card.example .cmp > .line, #examples .card.example .cmp > input[type=range] { display: block; }
   #examples .card.example .cmp > .side { display: block; top: 8px; bottom: auto; }
   #examples .card.example .ex-use { z-index: 4; }
-  .wait b { display: block; color: var(--foreground); font-size: 22px; font-variant-numeric: tabular-nums; }
   .live-pic { position: relative; background: var(--window); min-height: 220px; }
   .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
   .live-pic .nopic { position: absolute; inset: 0; background: linear-gradient(110deg, var(--surface) 30%, var(--secondary) 50%, var(--surface) 70%) 0 0 / 200% 100%; animation: shine 1.6s linear infinite; }
@@ -75,23 +88,11 @@
   .ex .recreate { opacity: 0; transition: opacity .15s; }
   .ex:hover .recreate, .recreate:focus-visible { opacity: 1; }
   @media (hover: none) { .ex .recreate { opacity: 1; } }
-  .ex .made { color: var(--subtle-foreground); font-size: 12px; }
-  .recreate { position: absolute; right: 8px; bottom: 8px; height: 32px; padding: 0 12px; border-radius: 9px; background: var(--foreground); color: var(--window); font-weight: 700; font-size: 12px; }
-  .acct { margin-top: 22px; }
-  .acct h3 { margin: 0 0 10px; font-size: 14px; color: var(--muted-foreground); font-weight: 600; }
+  .ex .made { color: var(--muted-foreground); font-size: var(--text-body); }
+  .recreate { position: absolute; right: 8px; bottom: 8px; height: 32px; padding: 0 12px; border-radius: 9px; background: var(--foreground); color: var(--window); font-weight: 600; font-size: var(--text-body); }
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="/apps/"><i></i>Comfy</a>
-  <nav class="nav">
-    <a href="/apps/">Apps</a>
-    <a class="on" href="./desktop.html"><span id="navName">Product Swap</span><span class="badge">Proof</span></a>
-  </nav>
-  <div class="spacer"></div>
-  <span class="who" id="who"></span>
-</header>
-
 <div class="wrap">
   <aside class="panel">
     <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a>
@@ -101,12 +102,17 @@
     <p class="note" id="cloudOnly">Runs on Comfy Cloud. This app uses partner models.</p>
 
     <div>
-      <div id="clipPick" class="drop">
-        <input type="file" accept="video/*" id="clipFile">
-        <div class="plus">+</div>
-        <strong>Add a clip with a product in it</strong>
-        <small id="clipHint"></small><br>
-        <button class="link" id="useSample" data-copy="productSwapSampleClip" style="position:relative;z-index:1;margin-top:8px">Use the sample clip</button>
+      <div class="label">Your product</div>
+      <div id="refs"></div>
+    </div>
+
+    <div>
+      <div class="label">Your video</div>
+      <div id="clipPick">
+        <label class="drop" id="clipDrop">
+          <input type="file" accept="video/*" id="clipFile" data-stage-label="Your video" data-stage-hint="The clip with the product to swap">
+          <span class="drop-hint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span>Upload video</span></span>
+        </label>
       </div>
       <div id="clipShow" hidden>
         <div class="clip"><video id="clipVideo" muted loop playsinline autoplay></video><button class="x" id="clipClear" title="Remove">×</button></div>
@@ -126,44 +132,49 @@
     </div>
 
     <div>
-      <div class="label">Your product</div>
-      <div class="refs" id="refs"></div>
-      <div class="samples" style="margin-top:8px"><span data-copy="productSwapBags">Bags:</span>
-        <button class="chip" data-sample="/apps/product-swap/red-bag.jpg" data-copy="productSwapRedBag">Red bag</button>
-        <button class="chip" data-sample="/apps/product-swap/black-bag.jpg" data-copy="productSwapBlackBag">Black bag</button>
-        <button class="chip" data-sample="/apps/product-swap/straw-bag.jpg" data-copy="productSwapStrawBag">Straw bag</button>
+      <label class="label" for="prompt">What to swap</label>
+      <div class="prompt-field">
+        <textarea id="prompt">Replace the product in @video1 with the one in @image1.</textarea>
+        <button type="button" class="at-open" id="atOpen" aria-haspopup="menu" aria-label="Add a tag" title="Add a tag">@</button>
       </div>
-      <div class="samples" style="margin-top:6px"><span data-copy="productSwapOutfits">Outfits:</span>
-        <button class="chip" data-sample="/apps/product-swap/green-dress.jpg" data-copy="productSwapGreenDress">Green dress</button>
-        <button class="chip" data-sample="/apps/product-swap/black-suit.jpg" data-copy="productSwapBlackSuit">Black suit</button>
-        <button class="chip" data-sample="/apps/product-swap/trench-coat.jpg" data-copy="productSwapTrenchCoat">Trench coat</button>
-      </div>
-    </div>
-
-    <div class="prompt">
-      <label for="prompt">What to swap</label>
-      <textarea id="prompt">Replace the product in @video1 with the one in @image1.</textarea>
       <div class="samples" id="quick"><span data-copy="productSwapTry">Try:</span>
-        <button class="chip" data-prompt="bag" data-copy="productSwapBag">Swap the bag</button>
-        <button class="chip" data-prompt="outfit" data-copy="productSwapOutfit">Swap the outfit</button>
+        <button type="button" class="chip" data-prompt="bag" data-copy="productSwapBag">Swap the bag</button>
+        <button type="button" class="chip" data-prompt="outfit" data-copy="productSwapOutfit">Swap the outfit</button>
       </div>
-      <div class="samples" id="ats"></div>
     </div>
 
-    <div class="opts">
-      <label class="opt"><span>Quality</span><select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select></label>
+    <div>
+      <label class="label" for="quality">Quality</label>
+      <select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select>
     </div>
 
-    <button class="go" id="go">Generate <small id="goPrice"></small></button>
+    <button class="go" id="go">Generate<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
   </aside>
 
   <main class="main">
-    <div class="tabs">
-      <button class="on" data-tab="history">My generations</button>
-      <button data-tab="examples">Examples</button>
-      <button data-tab="how">How it works</button>
+    <div class="tab-row">
+      <div class="tabs">
+        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
+        <button data-tab="examples">Examples</button>
+      </div>
+      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
     </div>
+    <template id="how-short" data-title="How Product Swap works" data-title-line="productSwapHowTitle">
+      <ol class="how-steps">
+        <li data-icon="imagePlus"><b data-line="productSwapHowAdd">Add your product</b><p data-line="productSwapHowAddNote">Up to three pictures of it.</p></li>
+        <li data-icon="film"><b data-line="howAddClip">Add a clip</b><p data-line="howClipSeconds" data-min="4" data-max="15">Pick 4 to 15 seconds of it.</p></li>
+        <li data-icon="sparkles"><b data-line="howPressGenerate">Press Generate</b><p data-line="productSwapHowPressNote">Your clip comes back with your product in it.</p></li>
+      </ol>
+      <div class="how-good">
+        <b data-line="howGoodToKnow">Good to know</b>
+        <ul>
+          <li data-line="productSwapHowSay">Say what to swap, like the bottle in her hand.</li>
+          <li data-line="productSwapHowRest">The rest of the clip stays the same.</li>
+          <li data-line="howCloudCredits">It runs on Comfy Cloud and uses credits.</li>
+        </ul>
+      </div>
+    </template>
     <section id="history"></section>
     <section id="examples" hidden></section>
     <section id="how" class="how" hidden></section>
@@ -182,6 +193,10 @@ import { cloudRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed } from '/apps/lib/cloud-output.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
 import { t as copy } from '/apps/lib/copy.js'
+import { createStage } from '/apps/lib/create.js'
+import { icon } from '/apps/lib/panel.js'
+import { keepText } from '/apps/lib/keep.js'
+import { popoverFor, tryExamples } from '/apps/lib/try-examples.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -247,9 +262,9 @@ const h = (tag, attrs = {}, ...kids) => {
 }
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
-  document.querySelector('.top .mark').lastChild.textContent = '← All apps'
 }
 else if (inHubPage()) document.body.classList.add('in-hub')
+const stage = createStage({ root: $('history'), assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 const signedInHere = async () => (await webAuth()).kind !== 'none'
 const say = (text, bad) => { $('status').textContent = text; $('status').className = bad ? 'status err' : 'status' }
 
@@ -375,7 +390,7 @@ function drawHow() {
     h('h2', {}, `${MODEL_NAME} on Comfy Cloud`),
     h('ol', {}, ...STEPS.map((s) => h('li', {}, h('b', {}, s.title), `. ${s.how}`))))
 }
-$('clipHint').textContent = `You pick ${LIMITS.min} to ${LIMITS.max} seconds of it`
+$('clipDrop').title = `A clip with a product in it. You pick ${LIMITS.min} to ${LIMITS.max} seconds of it.`
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawPrice() })
 
 const CLIP_EXT = /\.(mp4|mov|webm)$/i
@@ -388,6 +403,7 @@ async function setClip(blob, name) {
   if (v.duration < LIMITS.min) { say(`Pick a clip at least ${LIMITS.min} seconds long.`, true); return clearClip() }
   if (state.clip) URL.revokeObjectURL(state.clip.url)
   state.clip = { blob, name, ext: (name.match(CLIP_EXT)?.[1] ?? 'mp4').toLowerCase(), url, duration: v.duration, w: v.videoWidth || 1280, h: v.videoHeight || 720, uploaded: {}, pieces: {} }
+  stage.remember($('clipFile'), [new File([blob], name, { type: blob.type })])
   state.start = 0
   state.end = 0
   fitSpan(state.length)
@@ -406,6 +422,7 @@ function clearClip() {
   $('clipPick').hidden = false
   $('clipShow').hidden = true
   $('clipFile').value = ''
+  stage.remember($('clipFile'), [])
 }
 
 function fitSpan(length = state.end - state.start) {
@@ -549,10 +566,21 @@ function followPlayback() {
 $('clipVideo').addEventListener('playing', () => { if (!following) { following = true; requestAnimationFrame(followPlayback) } })
 $('clipVideo').addEventListener('seeked', () => { if (state.clip) $('trimPlay').style.left = `${($('clipVideo').currentTime / state.clip.duration) * 100}%` })
 $('clipFile').addEventListener('change', (e) => e.target.files[0] && setClip(e.target.files[0], e.target.files[0].name))
-$('useSample').addEventListener('click', async (e) => {
-  e.preventDefault()
-  setClip(await (await fetch(SAMPLE_CLIP)).blob(), SAMPLE_CLIP.split('/').pop())
-})
+const CLIP_SAMPLES = [{ src: SAMPLE_CLIP, label: said('productSwapNeonWalk', 'Neon street walk'), kind: 'video' }]
+const PIC_SAMPLES = [
+  { src: '/apps/product-swap/red-bag.jpg', label: said('productSwapRedBag', 'Red bag') },
+  { src: '/apps/product-swap/black-bag.jpg', label: said('productSwapBlackBag', 'Black bag') },
+  { src: '/apps/product-swap/straw-bag.jpg', label: said('productSwapStrawBag', 'Straw bag') },
+  { src: '/apps/product-swap/green-dress.jpg', label: said('productSwapGreenDress', 'Green dress') },
+  { src: '/apps/product-swap/black-suit.jpg', label: said('productSwapBlackSuit', 'Black suit') },
+  { src: '/apps/product-swap/trench-coat.jpg', label: said('productSwapTrenchCoat', 'Trench coat') }
+]
+const MAX_REFS = 3
+const PICS_COPY = { label: 'Your product', hint: 'What to put in the video' }
+const sampleOf = async (src) => [await (await fetch(src)).blob(), src.split('/').pop()]
+const clipExamples = tryExamples({ samples: CLIP_SAMPLES, onPick: async ({ src }) => setClip(...(await sampleOf(src))) })
+$('clipDrop').querySelector('.drop-hint').before(clipExamples.fan)
+$('clipDrop').append(clipExamples.button)
 $('clipClear').addEventListener('click', clearClip)
 
 async function pieceOf(clip, from, to) {
@@ -567,29 +595,46 @@ async function pieceOf(clip, from, to) {
 
 const pictureSize = (blob) => createImageBitmap(blob).then((b) => { const size = [b.width, b.height]; b.close(); return size }, () => null)
 async function addRef(blob, name) {
-  if (state.refs.length >= 3) return say('Three pictures at most.', true)
+  if (state.refs.length >= MAX_REFS) return say('Three pictures at most.', true)
   const size = await pictureSize(blob)
   if (!size) return say('This picture would not open here. Try a PNG or JPG.', true)
   const [w, ht] = size
   if (Math.min(w, ht) < 300) return say(`This picture is ${w}×${ht}. Pick one at least 300 pixels on each side.`, true)
   if (Math.max(w / ht, ht / w) > 2.5) return say('This picture is too long and thin. Pick one no wider than 5:2 and no taller than 2:5.', true)
-  if (state.refs.length >= 3) return say('Three pictures at most.', true)
+  if (state.refs.length >= MAX_REFS) return say('Three pictures at most.', true)
   state.refs.push({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
   say('')
   drawRefs()
 }
+function picTile(url, tag, onRemove) {
+  const remove = h('button', { type: 'button', class: 'x', title: 'Remove', 'aria-label': `Remove ${tag}` }, '×')
+  remove.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); onRemove() })
+  return h('span', { class: 'pic' }, h('img', { src: url, alt: '' }), h('em', {}, tag), remove)
+}
+function picZone({ input, tiles, hint, full, onPick, onFiles }) {
+  const zone = h('label', { class: `drop${full ? ' full' : ''}` }, input)
+  const examples = tiles.length ? null : tryExamples({ samples: PIC_SAMPLES, onPick })
+  zone.append(tiles.length ? h('span', { class: 'pic-row' }, ...tiles) : examples.fan)
+  if (!full) zone.append(h('span', { class: 'drop-hint' }, tiles.length ? null : icon('imageUp'), h('span', {}, hint)))
+  if (examples) zone.append(examples.button)
+  zone.addEventListener('dragover', (e) => { if (e.target !== input) e.preventDefault() })
+  zone.addEventListener('drop', (e) => {
+    if (e.target === input || full || !e.dataTransfer?.files?.length) return
+    e.preventDefault()
+    onFiles(e.dataTransfer.files)
+  })
+  return zone
+}
 function drawRefs() {
-  const tiles = state.refs.map((r, i) =>
-    h('div', { class: 'ref' }, h('img', { src: r.url, alt: '' }), h('em', {}, `@image${i + 1}`),
-      h('button', { class: 'x', title: 'Remove', onclick: () => { state.refs.splice(i, 1); drawRefs() } }, '×')))
-  if (state.refs.length < 3) {
-    const file = h('input', { type: 'file', accept: 'image/*', multiple: '' })
-    file.addEventListener('change', async () => { for (const f of file.files) await addRef(f, f.name) })
-    tiles.push(h('label', { class: 'ref add', title: 'Add pictures of your product' }, '+', file))
-  }
-  $('refs').replaceChildren(...tiles)
-  const tags = ['@video1', ...state.refs.map((_, i) => `@image${i + 1}`)]
-  $('ats').replaceChildren('Add:', ...tags.map((t) => h('button', { class: 'chip', onclick: () => insert(t) }, t)))
+  const full = state.refs.length >= MAX_REFS
+  const file = h('input', { type: 'file', accept: 'image/*', multiple: '', 'data-stage-label': PICS_COPY.label, 'data-stage-hint': PICS_COPY.hint, ...(full ? { disabled: '', hidden: '' } : {}) })
+  const addAll = async (files) => { for (const f of files) await addRef(f, f.name) }
+  file.addEventListener('change', () => addAll(file.files))
+  const tiles = state.refs.map((r, i) => picTile(r.url, `@image${i + 1}`, () => { state.refs.splice(i, 1); drawRefs() }))
+  const zone = picZone({ input: file, tiles, full, hint: tiles.length ? 'Add more' : 'Upload image', onFiles: addAll, onPick: async ({ src }) => addRef(...(await sampleOf(src))) })
+  zone.title = `Upload up to ${MAX_REFS} pictures of your product`
+  $('refs').replaceChildren(zone)
+  stage.remember(file, state.refs.map((r) => new File([r.blob], r.name, { type: r.blob.type })))
   drawPrice()
 }
 function insert(text) {
@@ -599,8 +644,33 @@ function insert(text) {
   ta.focus()
   ta.selectionStart = ta.selectionEnd = at + text.length + 1
 }
-document.querySelectorAll('[data-sample]').forEach((b) =>
-  b.addEventListener('click', async () => addRef(await (await fetch(b.dataset.sample)).blob(), b.dataset.sample.split('/').pop())))
+function atTags() {
+  const pictures = Math.min(MAX_REFS, Math.max(1, state.refs.length))
+  return [
+    { tag: '@video1', url: state.clip?.url, kind: 'video', missing: 'No video yet' },
+    ...Array.from({ length: pictures }, (_, i) => ({ tag: `@image${i + 1}`, url: state.refs[i]?.url, kind: 'image', missing: 'No picture yet' }))
+  ]
+}
+function atThumb({ url, kind }) {
+  if (!url) return h('span', { class: 'at-thumb none', 'aria-hidden': 'true' })
+  const media = kind === 'video' ? h('video', { src: `${url}#t=0.5`, muted: '', playsinline: '', preload: 'metadata' }) : h('img', { src: url, alt: '' })
+  return h('span', { class: 'at-thumb', 'aria-hidden': 'true' }, media)
+}
+const atMenu = h('div', { class: 'at-menu', role: 'menu', 'aria-label': 'Tags' })
+atMenu.addEventListener('beforetoggle', (e) => {
+  if (e.newState !== 'open') return
+  atMenu.replaceChildren(...atTags().map((item) => h('button', { type: 'button', role: 'menuitem', tabindex: '-1', onclick: () => { atMenu.hidePopover(); insert(item.tag) } }, atThumb(item),
+    h('span', { class: 'at-text' }, item.tag, item.url ? null : h('small', {}, item.missing)))))
+})
+atMenu.addEventListener('keydown', (e) => {
+  const items = [...atMenu.querySelectorAll('[role="menuitem"]')]
+  const at = items.indexOf(document.activeElement)
+  const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }[e.key]
+  if (next == null) return
+  e.preventDefault()
+  items[(next + items.length) % items.length]?.focus()
+})
+popoverFor($('atOpen'), atMenu, { align: 'start', onOpen: () => atMenu.querySelector('[role="menuitem"]')?.focus() })
 document.querySelectorAll('[data-prompt]').forEach((b) =>
   b.addEventListener('click', () => { $('prompt').value = PROMPTS[b.dataset.prompt]; $('prompt').focus() }))
 
@@ -694,7 +764,6 @@ function drawBusy() {
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Generating ' : 'Generate '
-  $('goPrice').hidden = busy
 }
 
 $('go').addEventListener('click', async () => {
@@ -704,7 +773,7 @@ $('go').addEventListener('click', async () => {
   if (!state.refs.length) return say('Add a picture of your product.', true)
   const prompt = $('prompt').value.trim()
   if (!prompt) return say('Say what to swap.', true)
-  if (!(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
+  if (!(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const stamp = Date.now().toString(36)
   const secs = seconds()
@@ -905,19 +974,17 @@ const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectUR
 
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
-  if (!takes.length) {
-    $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {},
-      h('h1', {}, 'One clip,', h('br'), 'your product'),
-      h('p', {}, 'Add a short clip and a picture of your product. You get the clip back with your product in place of the thing in it.'))))
-    return
-  }
-  $('history').replaceChildren(h('div', { class: 'grid' }, ...takes.map((stored) => {
+  stage.unfinished(takes)
+  const shown = []
+  for (const stored of takes) {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
       if (reopenAs(t) === 'watch') watch(t)
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
-    if (t.state === 'waiting') return liveCard(t)
+    if (!stage.shows(t)) continue
+    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: t.prompt }
+    if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     let shot
     if (t.state === 'done') {
       shot = h('div', { class: 'shot' }, t.source
@@ -930,12 +997,12 @@ async function drawHistory() {
     const save = t.state === 'done'
       ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: `product-swap-${t.id}.mp4` }, 'Download')
       : null
-    return h('figure', { class: 'card', style: 'margin:0' }, shot,
+    shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card', style: 'margin:0' }, shot,
       h('figcaption', { class: 'cap' }, h('p', {}, t.prompt), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, `${t.secs} s`), save,
         t.state === 'done' ? openButton(t) : null,
-        h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete'))))
-  })))
-  drawAccount(takes)
+        h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete'))))) })
+  }
+  stage.draw(shown)
 }
 
 const openButton = (t) => t.graph ? h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
@@ -947,31 +1014,6 @@ async function keepInAccount(runId) {
     for (const a of (await res.json()).assets ?? [])
       await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: ['app:product-swap'] }) })
   } catch {}
-}
-async function drawAccount(takes) {
-  $('acct')?.remove()
-  if (bridge || !(await signedInHere())) return
-  let assets = []
-  try {
-    const q = new URLSearchParams({ tags_all: 'app:product-swap', limit: '48', sort: 'created_at', order: 'desc' })
-    assets = (await (await web(`/assets?${q}`)).json()).assets ?? []
-  } catch { return }
-  const here = new Set(takes.map((t) => t.runId))
-  const away = assets.filter((a) => !here.has(a.job_id) && /result/.test(a.name ?? '') && (a.mime_type ?? '').startsWith('video/'))
-  if (!away.length) return
-  const grid = h('div', { class: 'grid' })
-  for (const a of away) {
-    const shot = h('div', { class: 'shot' }, h('div', { class: 'wait' }, h('div', {}, 'Loading')))
-    const save = h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', download: a.name, hidden: '' }, 'Download')
-    grid.append(h('figure', { class: 'card', style: 'margin:0' }, shot, h('figcaption', { class: 'cap' }, h('div', {}, h('span', {}, ago(Date.parse(a.created_at))), save))))
-    web(`/assets/${a.id}/content`).then((r) => r.blob()).then((b) => {
-      const src = URL.createObjectURL(b)
-      shot.replaceChildren(h('video', { src, muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }))
-      save.href = src
-      save.hidden = false
-    }).catch(() => shot.replaceChildren(h('div', { class: 'fail' }, 'Could not load')))
-  }
-  $('history').append(h('div', { class: 'acct', id: 'acct' }, h('h3', {}, `In your Comfy account: ${away.length} made on another computer or in another browser`), grid))
 }
 
 let examples = []
@@ -1007,6 +1049,7 @@ async function recreate(ex) {
   drawRefs()
   if (r.clip) await setClip(await (await fetch(r.clip)).blob(), r.clip.split('/').pop())
   say(`Recreating "${ex.title}". Change anything, then Generate.`)
+  showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -1018,7 +1061,6 @@ function showTab(tab) {
   for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
   $('history').hidden = tab !== 'history'
   $('examples').hidden = tab !== 'examples'
-  $('how').hidden = tab !== 'how'
 }
 
 async function ownerChanged() {
@@ -1026,7 +1068,6 @@ async function ownerChanged() {
   urls.clear()
   liveCards.clear()
   drawBusy()
-  await drawAuth()
   await drawHistory()
 }
 addEventListener('comfyappscopy', () => { drawName(); drawCloudOnly(); drawCopy(); drawHistory() })
@@ -1043,7 +1084,6 @@ function drawName() {
   const name = copy('productSwap')
   if (name === 'productSwap') return
   document.title = `${name} · Comfy`
-  $('navName').textContent = name
   $('appName').textContent = name
 }
 function drawCloudOnly() {
@@ -1051,18 +1091,14 @@ function drawCloudOnly() {
   if (line !== 'cloudOnlyPartner') $('cloudOnly').textContent = line
 }
 
-async function drawAuth() {
-  const on = await cloud.signedIn().catch(() => false)
-  const how = inDesktop() ? 'through Comfy Desktop' : 'with your Comfy account'
-  $('who').textContent = on ? `Signed in ${how}` : ''
-}
-
+keepText(`${APP}:prompt`, () => ({ prompt: $('prompt').value }), (saved) => {
+  if (typeof saved.prompt === 'string' && saved.prompt.trim()) $('prompt').value = saved.prompt
+})
 drawCloudOnly()
 drawName()
 drawCopy()
 drawRefs()
 drawHow()
-drawAuth()
 drawHistory()
 await readExamples()
 drawExamples()

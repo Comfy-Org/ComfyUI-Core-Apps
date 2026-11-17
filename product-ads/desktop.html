@@ -8,16 +8,13 @@
 <link rel="stylesheet" href="/apps/lib/app.css">
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
+<script type="module" src="/apps/lib/how.js"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .note { margin: -4px 2px 0; color: var(--muted-foreground); font-size: 12px; }
-  .block label.head { display: block; color: var(--muted-foreground); font-size: 12px; margin: 0 2px 6px; }
-  .ref.add:hover { border-color: var(--ring); }
-  .prompt { background: var(--secondary); border-radius: 14px; padding: 10px 12px; }
-  .prompt label { display: block; color: var(--muted-foreground); font-size: 12px; margin-bottom: 4px; }
-  .prompt input { width: 100%; border: 0; outline: 0; background: none; line-height: 1.5; }
-  .prompt input::placeholder, .prompt textarea::placeholder { color: var(--subtle-foreground); }
-  .opt b { font-weight: 600; }
-  .hear { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: var(--muted-foreground); font-size: 11px; }
+  .voice-row { display: flex; gap: 8px; }
+  .voice-row .select { flex: 1; min-width: 0; }
+  .hear { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--secondary); color: var(--muted-foreground); }
+  .hear:hover { background: var(--accent); color: var(--foreground); }
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 16; }
   .shot > video { width: 100%; object-fit: cover; display: block; }
@@ -38,8 +35,8 @@
   .cap summary { cursor: pointer; color: var(--muted-foreground); }
   .cap ol { margin: 6px 0 0; padding-left: 18px; }
   .how ol { padding-left: 20px; }
-  .cost { margin: -4px 0 0; color: var(--muted-foreground); font-size: 12px; }
-  .cost b { color: var(--foreground); font-weight: 600; }
+  .cost { margin: 0; color: var(--muted-foreground); font-size: var(--text-body); }
+  .cost b { color: var(--foreground); font-weight: 500; }
   .cost ul { margin: 4px 0 0; padding: 0; list-style: none; }
   .cost li { display: flex; justify-content: space-between; gap: 10px; }
   .montage { columns: 3 220px; column-gap: 12px; }
@@ -49,21 +46,9 @@
   @media (hover: none) { .ex .recreate { opacity: 1; } }
   .ex .made { color: var(--subtle-foreground); font-size: 12px; }
   .recreate { position: absolute; right: 8px; bottom: 8px; height: 32px; padding: 0 12px; border-radius: 9px; background: var(--foreground); color: var(--window); font-weight: 700; font-size: 12px; }
-  .acct { margin-top: 22px; }
-  .acct h3 { margin: 0 0 10px; font-size: 14px; color: var(--muted-foreground); font-weight: 600; }
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="/apps/"><i></i>Comfy</a>
-  <nav class="nav">
-    <a href="/apps/">Apps</a>
-    <a class="on" href="./desktop.html">Product Ads<span class="badge">Proof</span></a>
-  </nav>
-  <div class="spacer"></div>
-  <span class="who" id="who"></span>
-</header>
-
 <div class="wrap">
   <aside class="panel">
     <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a>
@@ -72,9 +57,9 @@
 
     <div>
       <div class="label" data-copy="productAdsRunOn">Run on</div>
-      <div class="seg" id="where">
-        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
-        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+      <div class="seg run-on" id="where">
+        <button class="on" data-where="cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
       </div>
     </div>
 
@@ -85,50 +70,77 @@
       <div class="help" id="help" hidden></div>
     </div>
 
-    <div class="block">
-      <label class="head">Photos of your product, 1 to 3</label>
+    <div>
+      <div class="label">Photos of your product</div>
       <div class="refs" id="photos"></div>
-      <div class="samples" style="margin-top:8px">Samples:
-        <button class="chip" data-sample="serum">Serum</button>
-        <button class="chip" data-sample="candle">Candle</button>
-        <button class="chip" data-sample="bottle">Bottle</button>
-        <button class="chip" data-sample="dripper">Dripper</button>
+      <div class="samples"><span>or try a sample</span>
+        <button class="sample" data-sample="serum" aria-label="Use the Serum sample" title="Use the Serum sample"><img src="/apps/product-ads/serum.jpg" alt=""></button>
+        <button class="sample" data-sample="candle" aria-label="Use the Candle sample" title="Use the Candle sample"><img src="/apps/product-ads/candle.jpg" alt=""></button>
+        <button class="sample" data-sample="bottle" aria-label="Use the Bottle sample" title="Use the Bottle sample"><img src="/apps/product-ads/bottle.jpg" alt=""></button>
+        <button class="sample" data-sample="dripper" aria-label="Use the Dripper sample" title="Use the Dripper sample"><img src="/apps/product-ads/dripper.jpg" alt=""></button>
       </div>
     </div>
 
-    <div class="prompt">
-      <label for="name">Product name</label>
+    <div>
+      <label class="label" for="name">Product name</label>
       <input id="name" maxlength="60" placeholder="Dewberry Glow Serum">
     </div>
-    <div class="prompt">
-      <label for="about">What it is, in one line</label>
+
+    <div>
+      <label class="label" for="about">What it is, in one line</label>
       <textarea id="about" maxlength="200" placeholder="A light face serum that makes dry skin look dewy."></textarea>
     </div>
 
-    <div class="seg" id="style">
-      <button class="on" data-style="talk">Talking</button>
-      <button data-style="studio">Studio</button>
-      <button data-style="lifestyle">Lifestyle</button>
+    <div>
+      <div class="label">Style</div>
+      <div class="seg" id="style">
+        <button class="on" data-style="talk">Talking</button>
+        <button data-style="studio">Studio</button>
+        <button data-style="lifestyle">Lifestyle</button>
+      </div>
+      <p class="note" id="styleNote"></p>
     </div>
-    <p class="note" id="styleNote"></p>
 
-    <div class="opts">
-      <label class="opt"><span>Length</span><select id="length"><option value="10">10 s</option><option value="12">12 s</option><option value="15">15 s</option></select></label>
-      <label class="opt" id="voiceOpt"><span>Voice</span><select id="voice"></select><button class="hear" id="hear" title="Hear this voice">▶</button></label>
-      <div class="opt"><span>Shots</span><b id="shots"></b></div>
+    <div>
+      <label class="label" for="length">Length</label>
+      <select id="length"><option value="10">10 s</option><option value="12">12 s</option><option value="15">15 s</option></select>
+      <p class="note"><span id="shots"></span> shots</p>
     </div>
+
+    <div id="voiceOpt">
+      <label class="label" for="voice">Voice</label>
+      <div class="voice-row"><select id="voice"></select><button class="hear" id="hear" title="Hear this voice" aria-label="Hear this voice"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></button></div>
+    </div>
+
     <div class="cost" id="cost"></div>
 
-    <button class="go" id="go">Generate <small id="goPrice"></small></button>
+    <button class="go" id="go">Generate<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
   </aside>
 
   <main class="main">
-    <div class="tabs">
-      <button class="on" data-tab="history">My generations</button>
-      <button data-tab="examples">Examples</button>
-      <button data-tab="how">How it works</button>
+    <div class="tab-row">
+      <div class="tabs">
+        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
+        <button data-tab="examples">Examples</button>
+      </div>
+      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
     </div>
+    <template id="how-short" data-title="How Product Ads works" data-title-line="productAdsHowTitle">
+      <ol class="how-steps">
+        <li data-icon="imagePlus"><b data-line="productAdsHowAdd">Add photos of your product</b><p data-line="productAdsHowAddNote">Up to three photos.</p></li>
+        <li data-icon="palette"><b data-line="productAdsHowStyle">Pick a style</b><p data-line="productAdsHowStyleNote">Talking, Studio or Lifestyle.</p></li>
+        <li data-icon="sparkles"><b data-line="howPressGenerate">Press Generate</b><p data-line="productAdsHowPressNote">You get a short vertical ad with a voice.</p></li>
+      </ol>
+      <div class="how-good">
+        <b data-line="howGoodToKnow">Good to know</b>
+        <ul>
+          <li data-line="productAdsHowTime">On Comfy Cloud it takes about 2 minutes, or 4 for Talking.</li>
+          <li data-line="productAdsHowPhotos">It works from photos, not from a link.</li>
+          <li data-line="howCreditsOrFree">Comfy Cloud uses credits. This computer is free.</li>
+        </ul>
+      </div>
+    </template>
     <section id="history"></section>
     <section id="examples" hidden></section>
     <section id="how" class="how" hidden>
@@ -140,8 +152,8 @@
         <li>Nano Banana 2.1 makes the first shot with your product in it, and ElevenLabs reads the lines. The other shots follow, matched to the first.</li>
         <li>Each shot comes to life. Talking: Kling makes the person say their line. Studio and Lifestyle: Seedance 1.5 Pro moves the shot, and each shot lasts as long as its line.</li>
         <li>Comfy Cloud joins the shots and the voice into one vertical video.</li>
-        <li>My generations shows each step as it happens: the script and the shots as they are made, real bars for the uploads and the download, Comfy Cloud's own status while a machine is found, and an estimate for the steps that do not report how far along they are.</li>
-        <li>The ad lands here, newest first, with Download. It is also kept in your Comfy account, so another computer shows it under My generations too.</li>
+        <li>Create shows each step as it happens: the script and the shots as they are made, real bars for the uploads and the download, Comfy Cloud's own status while a machine is found, and an estimate for the steps that do not report how far along they are.</li>
+        <li>The ad lands here, newest first, with Download. It is also kept in your Comfy account.</li>
       </ol>
       <p>It takes about 2 minutes for Studio and Lifestyle, about 4 for Talking. Generate shows the price before you press it: Comfy Cloud's price for each model at the length you picked, plus a few seconds of Comfy Cloud GPU time.</p>
       <p>It works from photos only; it cannot read a product page link.</p>
@@ -177,6 +189,9 @@ import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { drawWords, dropWords, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { createStage } from '/apps/lib/create.js'
+import { byUser, icon } from '/apps/lib/panel.js'
+import { keepText } from '/apps/lib/keep.js'
 import { LOCAL_FILES, LOCAL_NODES, localScriptGraph, localStillsGraph, localVideoGraph } from '/apps/product-ads/local.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
@@ -193,9 +208,12 @@ const bridge = window.comfyDesktopApps
 const desk = localDesk(bridge)
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
-  document.querySelector('.top .mark').lastChild.textContent = '← All apps'
 }
 else if (inHubPage()) document.body.classList.add('in-hub')
+const emptyStage = () => h('div', { class: 'empty' }, h('div', {},
+  h('h1', {}, 'One photo,', h('br'), 'one ad'),
+  h('p', {}, 'Pick a style on the left, then press Generate. The ad shows here.')))
+const stage = createStage({ root: $('history'), empty: emptyStage, assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 const signedInHere = async () => (await webAuth()).kind !== 'none'
 
 async function web(path, init = {}) {
@@ -698,7 +716,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b || b.disabled) return
   state.where = b.dataset.where
-  if (e.isTrusted) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   drawWhere()
   drawPrice()
   if (state.where === 'local' && !localReady && !desk) connect()
@@ -739,11 +757,13 @@ function drawPhotos() {
     h('div', { class: 'ref' }, h('img', { src: p.url, alt: '' }),
       h('button', { class: 'x', title: 'Remove', onclick: () => { state.photos.splice(i, 1); drawPhotos(); drawPrice() } }, '×')))
   if (state.photos.length < 3) {
-    const file = h('input', { type: 'file', accept: 'image/*', multiple: '' })
+    const file = h('input', { type: 'file', accept: 'image/*', multiple: '', 'data-stage-label': 'Photos of your product' })
     file.addEventListener('change', () => { for (const f of file.files) addPhoto(f, f.name) })
-    tiles.push(h('label', { class: 'ref add', title: 'Add photos of your product' }, '+', file))
+    tiles.push(h('label', { class: 'ref add', title: 'Upload 1 to 3 photos of your product', 'aria-label': 'Upload image' }, icon('imageUp'), file))
   }
   $('photos').replaceChildren(...tiles)
+  const photosInput = $('photos').querySelector('input[type="file"]')
+  if (photosInput) stage.remember(photosInput, state.photos.map((p) => new File([p.blob], p.name, { type: p.blob.type })))
 }
 async function useSample(key) {
   const s = SAMPLES[key]
@@ -840,7 +860,7 @@ $('go').addEventListener('click', async () => {
   if (where === 'local' && !desk && tooOld()) return say(OLD(), true)
   const needs = where !== 'local' || plan?.boot ? [] : missingModels()
   if (needs.length && !desk) return say(copy('productAdsMissingFiles', { names: needs.map((m) => m.name).join(', ') }), true)
-  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   if (active.size) return showTab('history')
   say('')
   const stamp = Date.now().toString(36)
@@ -1030,7 +1050,6 @@ function drawBusy() {
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Generating ' : 'Generate '
-  $('goPrice').hidden = busy
 }
 
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
@@ -1164,37 +1183,38 @@ addEventListener('focus', retryLocal)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') retryLocal() })
 async function drawHistory() {
   const ads = (await allAds()).sort((a, b) => b.created - a.created)
-  if (!ads.length) {
-    $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {},
-      h('h1', {}, 'One photo,', h('br'), 'one ad'),
-      h('p', {}, 'Add photos of a product, pick a style, and get a short vertical video ad with a voice.'))))
-    return
-  }
-  $('history').replaceChildren(h('div', { class: 'grid' }, ...ads.map((stored) => {
+  stage.unfinished(ads)
+  const shown = []
+  for (const stored of ads) {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
       if (t.photoNames && reopenAs(t, localReady) === 'connect') bringLocalBack()
       else if (t.photoNames) drive(t)
-      else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: 'The page closed before the upload finished.', failedAt: 'upload' }); saveAd(t) }
+      else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: t.stage === 'upload' ? 'The page closed before the upload finished.' : 'The page closed before it finished.', failedAt: t.stage }); saveAd(t) }
     }
-    if (t.state === 'waiting') return liveCard(t)
-    const tag = h('span', { class: 'tag' }, STYLES[t.style]?.label ?? '')
-    let shot
-    if (t.state === 'done') {
-      shot = h('div', { class: 'shot' }, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }), tag)
-    } else {
-      const where = stagesOf(t).find((x) => x.id === t.failedAt)
-      shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${stageLabel(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
-    }
-    const save = t.state === 'done'
-      ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: fileName(t) }, 'Download')
-      : null
-    const script = t.plan ? h('details', {}, h('summary', {}, 'Script'), h('ol', {}, ...t.plan.shots.map((s) => h('li', {}, s.line)))) : null
-    return h('figure', { class: 'card', style: 'margin:0' }, shot,
-      h('figcaption', { class: 'cap' }, h('p', {}, t.plan?.title ? `${t.name}: ${t.plan.title}` : t.name), script,
-        h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, `${t.shots} shots`), save, t.state === 'done' ? openButton(t) : null)))
-  })))
-  drawAccount(ads)
+    if (!stage.shows(t)) continue
+    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: t.plan?.title ? `${t.name}: ${t.plan.title}` : t.name }
+    if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
+    shown.push({ ...run, view: h('div', {}, adCard(t)) })
+  }
+  stage.draw(shown)
+}
+function adCard(t) {
+  const tag = h('span', { class: 'tag' }, STYLES[t.style]?.label ?? '')
+  let shot
+  if (t.state === 'done') {
+    shot = h('div', { class: 'shot' }, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }), tag)
+  } else {
+    const where = stagesOf(t).find((x) => x.id === t.failedAt)
+    shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${stageLabel(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
+  }
+  const save = t.state === 'done'
+    ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: fileName(t) }, 'Download')
+    : null
+  const script = t.plan ? h('details', {}, h('summary', {}, 'Script'), h('ol', {}, ...t.plan.shots.map((s) => h('li', {}, s.line)))) : null
+  return h('figure', { class: 'card', style: 'margin:0' }, shot,
+    h('figcaption', { class: 'cap' }, h('p', {}, t.plan?.title ? `${t.name}: ${t.plan.title}` : t.name), script,
+      h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, `${t.shots} shots`), save, t.state === 'done' ? openButton(t) : null)))
 }
 
 const lastGraph = (t) => t.graphs?.video ?? Object.values(t.graphs ?? {}).at(-1)
@@ -1238,32 +1258,6 @@ async function keepInAccount(runId) {
       await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: ['app:product-ads'] }) })
   } catch {}
 }
-async function drawAccount(ads) {
-  $('acct')?.remove()
-  if (bridge || !(await signedInHere())) return
-  let assets = []
-  try {
-    const q = new URLSearchParams({ tags_all: 'app:product-ads', limit: '48', sort: 'created_at', order: 'desc' })
-    assets = (await (await web(`/assets?${q}`)).json()).assets ?? []
-  } catch { return }
-  const here = new Set(ads.map((t) => t.runs?.video))
-  const away = assets.filter((a) => !here.has(a.job_id) && (a.mime_type ?? '').startsWith('video/'))
-  if (!away.length) return
-  const grid = h('div', { class: 'grid' })
-  for (const a of away) {
-    const shot = h('div', { class: 'shot' }, h('div', { class: 'wait' }, h('div', {}, 'Loading')))
-    const save = h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', download: a.name, hidden: '' }, 'Download')
-    grid.append(h('figure', { class: 'card', style: 'margin:0' }, shot, h('figcaption', { class: 'cap' }, h('div', {}, h('span', {}, ago(Date.parse(a.created_at))), save))))
-    web(`/assets/${a.id}/content`).then((r) => r.blob()).then((b) => {
-      const src = URL.createObjectURL(b)
-      shot.replaceChildren(h('video', { src, muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }))
-      save.href = src
-      save.hidden = false
-    }).catch(() => shot.replaceChildren(h('div', { class: 'fail' }, 'Could not load')))
-  }
-  $('history').append(h('div', { class: 'acct', id: 'acct' }, h('h3', {}, `In your Comfy account: ${away.length} made on another computer or in another browser`), grid))
-}
-
 let examples = []
 async function readExamples() {
   const all = await (await fetch('/apps/apps.json', { cache: 'no-store' })).json().catch(() => [])
@@ -1299,6 +1293,7 @@ async function recreate(ex) {
   for (const src of r.photos ?? []) addPhoto(await (await fetch(src)).blob(), src.split('/').pop())
   drawPrice()
   say(`Recreating "${ex.title}". Change anything, then Generate.`)
+  showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -1310,13 +1305,6 @@ function showTab(tab) {
   for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
   $('history').hidden = tab !== 'history'
   $('examples').hidden = tab !== 'examples'
-  $('how').hidden = tab !== 'how'
-}
-
-async function drawAuth() {
-  const on = await cloud.signedIn()
-  const how = inDesktop() ? 'through Comfy Desktop' : 'with your Comfy account'
-  $('who').textContent = on ? `Signed in ${how}` : ''
 }
 
 async function ownerChanged() {
@@ -1325,18 +1313,17 @@ async function ownerChanged() {
   for (const id of liveCards.keys()) dropWords(`live ${id}`)
   liveCards.clear()
   drawBusy()
-  await drawAuth()
   await drawHistory()
   drawPrice()
 }
 addEventListener('comfyappscopy', () => { drawCopy(); drawHistory(); drawPrice() })
 
-function said(key, english) {
-  const line = copy(key)
-  return line === key ? english : line
-}
+keepText('product-ads:text', () => ({ name: $('name').value, about: $('about').value }), (saved) => {
+  for (const id of ['name', 'about']) if (typeof saved[id] === 'string') $(id).value = saved[id]
+})
+
 function drawCopy() {
-  for (const n of document.querySelectorAll('[data-copy]')) n.textContent = said(n.dataset.copy, n.textContent)
+  for (const n of document.querySelectorAll('[data-copy]')) n.textContent = copy(n.dataset.copy, {}, n.textContent)
 }
 
 drawCopy()
@@ -1346,7 +1333,6 @@ markLocalOff(desk)
 mountBuildPicker(desk)
 drawOpts()
 drawPhotos()
-drawAuth()
 drawHistory()
 drawPrice()
 await readExamples()

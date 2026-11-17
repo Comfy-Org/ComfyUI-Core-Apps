@@ -8,24 +8,21 @@
 <link rel="stylesheet" href="/apps/lib/app.css">
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
+<script type="module" src="/apps/lib/how.js"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .drop { position: relative; display: grid; place-items: center; min-height: 180px; border-radius: var(--radius-card); overflow: hidden; cursor: pointer;
-          background: var(--secondary); border: 1.5px dashed var(--border-strong); text-align: center; color: var(--muted-foreground); font-size: 13px; }
-  .drop.over { border-color: var(--foreground); background: var(--accent); }
-  .drop.has { border-style: solid; border-color: var(--border); cursor: default; }
-  .drop b { display: block; color: var(--foreground); font-size: 14px; margin-bottom: 4px; }
-  .drop img, .drop video { display: block; width: 100%; max-height: 320px; object-fit: contain; background: var(--secondary); }
-  .file-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted-foreground); }
+  .file-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: var(--text-body); color: var(--muted-foreground); }
   .file-row span { flex: 1; min-width: 0; }
-  .file-row button, .file-row label { height: 28px; padding: 0 10px; border-radius: 8px; background: var(--secondary); color: var(--muted-foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; flex: none; }
-  .note { margin: 6px 0 0; font-size: 12px; color: var(--subtle-foreground); }
+  .file-row button, .file-row label { height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; display: inline-flex; align-items: center; cursor: pointer; flex: none; }
+  .file-row button:hover, .file-row label:hover { background: var(--accent); }
   .card { overflow: hidden; margin: 0; }
   .shot { position: relative; }
   .shot > img, .shot > video { display: block; width: 100%; }
-  .shot.bg-transparent { background: repeating-conic-gradient(var(--muted-foreground) 0 25%, var(--foreground) 0 50%) 0 0 / 20px 20px; }
-  .shot.bg-white { background: var(--foreground); }
-  .shot.bg-black { background: #000000; }
-  .shot.bg-green { background: #00b140; }
+  .shot.bg-transparent, .cs-view .shot.bg-transparent > :is(img, video):not(.inset) { background: repeating-conic-gradient(var(--muted-foreground) 0 25%, var(--foreground) 0 50%) 0 0 / 20px 20px; }
+  .shot.bg-white, .cs-view .shot.bg-white > :is(img, video):not(.inset) { background: var(--foreground); }
+  .shot.bg-black, .cs-view .shot.bg-black > :is(img, video):not(.inset) { background: #000000; }
+  .shot.bg-green, .cs-view .shot.bg-green > :is(img, video):not(.inset) { background: #00b140; }
+  .cs-view .shot[class*='bg-'] { background: none; }
   .shot > .inset { position: absolute; right: 8px; bottom: 8px; width: 26%; max-height: 40%; object-fit: cover; border-radius: 8px; border: 2px solid var(--window); background: var(--window); }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--subtle-foreground); font-size: 12px; }
   .row .push { margin-left: auto; }
@@ -41,21 +38,15 @@
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="/apps/"><i></i>Comfy Apps</a>
-  <div class="spacer"></div>
-  <span class="who" id="who"></span>
-</header>
-
 <div class="wrap">
   <aside class="panel">
     <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>Remove Background</b><span>Cut the subject out of a picture or video. On Comfy Cloud or your own computer.</span></div></div>
 
     <div>
       <div class="label">Run on</div>
-      <div class="seg" id="where">
-        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
-        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+      <div class="seg run-on" id="where">
+        <button class="on" data-where="cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
       </div>
     </div>
 
@@ -68,10 +59,10 @@
 
     <div>
       <div class="label">Your picture or video</div>
-      <div class="drop" id="drop" tabindex="0"><div id="dropHint"><b>Drop a picture or video here</b>or click to choose one</div></div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image or video" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>Upload image or video</span></span></div>
       <div class="file-row" id="fileRow" hidden>
         <span id="fileInfo"></span>
-        <label>Change<input type="file" id="file2" accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" hidden></label>
+        <label>Change<input type="file" id="file2" accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" hidden data-stage-skip data-stage-for="file"></label>
         <button id="clearFile">Clear</button>
       </div>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" hidden>
@@ -80,24 +71,41 @@
     <div id="bgBox" hidden>
       <div class="label">Video background</div>
       <div class="seg" id="bg">
-        <button class="on" data-bg="transparent">See-through<small>WEBM</small></button>
-        <button data-bg="green">Green<small>MP4</small></button>
-        <button data-bg="white">White<small>MP4</small></button>
-        <button data-bg="black">Black<small>MP4</small></button>
+        <button class="on" data-bg="transparent" title="Saved as WEBM">See-through</button>
+        <button data-bg="green" title="Saved as MP4">Green</button>
+        <button data-bg="white" title="Saved as MP4">White</button>
+        <button data-bg="black" title="Saved as MP4">Black</button>
       </div>
       <p class="note" id="bgNote"></p>
     </div>
 
-    <button class="go" id="go">Remove background <small id="goPrice"></small></button>
+    <button class="go" id="go">Remove background<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
   </aside>
 
   <main class="main">
-    <div class="tabs">
-      <button class="on" data-tab="history">My generations</button>
-      <button data-tab="examples">Examples</button>
-      <button data-tab="how">How it works</button>
+    <div class="tab-row">
+      <div class="tabs">
+        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
+        <button data-tab="examples">Examples</button>
+      </div>
+      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
     </div>
+    <template id="how-short" data-title="How Remove Background works" data-title-line="removeBackgroundHowTitle">
+      <ol class="how-steps">
+        <li data-icon="imagePlus"><b data-line="howAddPictureOrVideo">Add a picture or video</b><p data-line="removeBackgroundHowAddNote">The app finds what is in front.</p></li>
+        <li data-icon="cloud"><b data-line="howPickWhere">Pick where it runs</b><p data-line="howWhereFastFree">Comfy Cloud is fast. This computer is free.</p></li>
+        <li data-icon="scissors"><b data-line="removeBackgroundHowPress">Press Remove background</b><p data-line="removeBackgroundHowPressNote">Everything behind it becomes see-through.</p></li>
+      </ol>
+      <div class="how-good">
+        <b data-line="howGoodToKnow">Good to know</b>
+        <ul>
+          <li data-line="removeBackgroundHowColor">For a video, pick see-through or a color first.</li>
+          <li data-line="removeBackgroundHowCloud">Comfy Cloud videos: first 20 seconds, 5 cents a second.</li>
+          <li data-line="removeBackgroundHowLocal">This computer: videos use the first 10 seconds.</li>
+        </ul>
+      </div>
+    </template>
     <section id="history"></section>
     <section id="examples" hidden></section>
     <section id="how" class="how" hidden>
@@ -127,6 +135,9 @@ import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { comfyFileAttr } from '/apps/lib/outputs.js'
+import { createStage } from '/apps/lib/create.js'
+import { byUser } from '/apps/lib/panel.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -143,9 +154,9 @@ const bridge = window.comfyDesktopApps
 const desk = localDesk(bridge)
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
-  document.querySelector('.top .mark').lastChild.textContent = '← All apps'
 }
 else if (inHubPage()) document.body.classList.add('in-hub')
+const stage = createStage({ root: $('history'), assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 
 const MAX_SECONDS = { cloud: 20, local: 10 }
 const LOCAL_SIDE = 1280
@@ -486,7 +497,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b) return
   state.where = b.dataset.where
-  if (e.isTrusted) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawPicked()
@@ -546,10 +557,12 @@ async function choose(file, bg) {
   } catch (err) {
     return say(err.message, true)
   }
+  stage.remember($('file'), [file])
   drawPicked()
   drawPrice()
 }
 const pickedUrl = { blob: null, url: null }
+const dropHint = $('dropHint')
 function drawPicked() {
   const has = !!picked
   $('drop').classList.toggle('has', has)
@@ -559,7 +572,7 @@ function drawPicked() {
     if (pickedUrl.url) URL.revokeObjectURL(pickedUrl.url)
     pickedUrl.blob = null
     pickedUrl.url = null
-    $('drop').replaceChildren(h('div', {}, h('b', {}, 'Drop a picture or video here'), 'or click to choose one'))
+    $('drop').replaceChildren(dropHint)
     return
   }
   if (pickedUrl.blob !== picked.blob) {
@@ -715,7 +728,6 @@ function drawBusy() {
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Removing background ' : 'Remove background '
-  $('goPrice').hidden = busy
 }
 
 $('go').addEventListener('click', async () => {
@@ -738,7 +750,7 @@ $('go').addEventListener('click', async () => {
   if (where === 'local' && !plan?.boot && seeThrough && !localAlpha) return say(tooOld, true)
   const needs = where !== 'local' || plan?.boot ? [] : missingModels()
   if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(' and ')}.`, true)
-  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const p = picked
   const runner = where === 'cloud' ? cloud : here
@@ -838,7 +850,7 @@ async function watch(take, job) {
           take.bytes = { done, total: total || done }
           drawLive(take)
         }))
-        Object.assign(take, { state: 'done', result, resultName: f.filename, finished: Date.now() })
+        Object.assign(take, { state: 'done', result, resultName: f.filename, file: take.where === 'local' ? f : null, finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
@@ -977,14 +989,14 @@ function swatches(shot, onPick, start = 'transparent') {
   })
   return row
 }
-function media(kind, src, alt, ext) {
+function media(kind, src, alt, ext, file) {
   if (kind === 'video') {
-    const v = h('video', { src, muted: '', autoplay: '', loop: '', playsinline: '', 'aria-label': alt })
+    const v = h('video', { src, muted: '', autoplay: '', loop: '', playsinline: '', 'aria-label': alt, ...comfyFileAttr(file) })
     v.muted = true
     if (ext === 'mp4') v.controls = true
     return v
   }
-  return h('img', { src, alt, loading: 'lazy' })
+  return h('img', { src, alt, loading: 'lazy', ...comfyFileAttr(file) })
 }
 const openButton = (t) => t.graph ? h('button', { class: 'act', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
 function resultCard(t) {
@@ -992,7 +1004,7 @@ function resultCard(t) {
   const ext = extOf(t.resultName, t.kind === 'video' ? (t.bg === 'transparent' ? 'webm' : 'mp4') : 'png')
   const seeThrough = t.kind === 'image' || t.bg === 'transparent'
   const shot = h('div', { class: `shot bg-${seeThrough ? 'transparent' : t.bg}` },
-    media(t.kind, src, `${t.name}, cut out`, ext),
+    media(t.kind, src, `${t.name}, cut out`, ext, t.file),
     whereLabel(t, 'tag'),
     t.kind === 'image' && t.source ? h('img', { class: 'inset', src: urlOf(`${t.id}-src`, t.source), alt: 'Before' }) : null)
   let view = 'transparent'
@@ -1035,11 +1047,8 @@ function bringLocalBack() {
 }
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
-  if (!takes.length) {
-    $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {}, h('h1', {}, 'Drop it in,', h('br'), 'get a cutout'), h('p', {}, 'Pick a picture or a short video. The background goes, the subject stays. On Comfy Cloud with credits, or free on your own computer with your ComfyUI.'))))
-    return
-  }
-  const cards = []
+  stage.unfinished(takes)
+  const shown = []
   for (const stored of takes) {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
@@ -1048,16 +1057,18 @@ async function drawHistory() {
       else if (next === 'connect') bringLocalBack()
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
-    if (t.state === 'waiting') { cards.push(liveCard(t)); continue }
-    if (t.state === 'failed') {
+    if (!stage.shows(t)) continue
+    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'failed' ? 'failed' : 'done', title: whatOf(t) }
+    if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
+    if (run.state === 'failed') {
       const where = stagesOf(t).find((x) => x.id === t.failedAt)
-      cards.push(h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${labelOf(where, t)}`) : null, t.error || 'It failed.')), whereLabel(t, 'tag')),
-        h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('button', { class: 'act push', onclick: () => again(t) }, 'Again'), h('button', { class: 'act', onclick: () => forget(t) }, 'Delete')))))
+      shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${labelOf(where, t)}`) : null, t.error || 'It failed.')), whereLabel(t, 'tag')),
+        h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('button', { class: 'act push', onclick: () => again(t) }, 'Again'), h('button', { class: 'act', onclick: () => forget(t) }, 'Delete'))))) })
       continue
     }
-    cards.push(resultCard(t))
+    shown.push({ ...run, view: h('div', {}, resultCard(t)) })
   }
-  $('history').replaceChildren(h('div', { class: 'grid' }, ...cards))
+  stage.draw(shown)
 }
 
 let examples = []
@@ -1088,6 +1099,7 @@ async function recreate(ex) {
     return say("Couldn't load that example.", true)
   }
   say(`"${ex.title}" is ready. Press Remove background, or drop in your own.`)
+  showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 async function again(t) {
@@ -1105,7 +1117,6 @@ function showTab(tab) {
   for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
   $('history').hidden = tab !== 'history'
   $('examples').hidden = tab !== 'examples'
-  $('how').hidden = tab !== 'how'
 }
 
 async function ownerChanged() {
@@ -1113,21 +1124,14 @@ async function ownerChanged() {
   urls.clear()
   liveCards.clear()
   drawBusy()
-  await drawAuth()
   await drawHistory()
 }
 addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
-
-async function drawAuth() {
-  const on = await cloud.signedIn()
-  $('who').textContent = on ? (inDesktop() ? 'Signed in through Comfy Desktop' : 'Signed in with your Comfy account') : ''
-}
 
 const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
 drawPicked()
-drawAuth()
 drawPrice()
 await drawHistory()
 await readExamples()
