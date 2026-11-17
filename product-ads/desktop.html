@@ -69,7 +69,21 @@
     <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a>
       <div><b>Product Ads</b><span>A video ad from a product photo.</span></div>
     </div>
-    <p class="note" id="cloudOnly">Runs on Comfy Cloud. This app uses partner models.</p>
+
+    <div>
+      <div class="label" data-copy="productAdsRunOn">Run on</div>
+      <div class="seg" id="where">
+        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
+        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+      </div>
+    </div>
+
+    <div class="local" id="localBox" hidden>
+      <div class="label" style="margin:0" data-copy="productAdsYourComfy">Your ComfyUI</div>
+      <div class="addr"><input id="addr" spellcheck="false"><button id="connect" data-copy="productAdsConnect">Connect</button></div>
+      <p class="conn" id="conn"></p>
+      <div class="help" id="help" hidden></div>
+    </div>
 
     <div class="block">
       <label class="head">Photos of your product, 1 to 3</label>
@@ -100,7 +114,7 @@
 
     <div class="opts">
       <label class="opt"><span>Length</span><select id="length"><option value="10">10 s</option><option value="12">12 s</option><option value="15">15 s</option></select></label>
-      <label class="opt"><span>Voice</span><select id="voice"></select><button class="hear" id="hear" title="Hear this voice">▶</button></label>
+      <label class="opt" id="voiceOpt"><span>Voice</span><select id="voice"></select><button class="hear" id="hear" title="Hear this voice">▶</button></label>
       <div class="opt"><span>Shots</span><b id="shots"></b></div>
     </div>
     <div class="cost" id="cost"></div>
@@ -118,6 +132,7 @@
     <section id="history"></section>
     <section id="examples" hidden></section>
     <section id="how" class="how" hidden>
+      <div id="howCloud">
       <h2>What happens when you press Generate</h2>
       <ol>
         <li>Your photos upload to your Comfy Cloud account.</li>
@@ -130,21 +145,39 @@
       </ol>
       <p>It takes about 2 minutes for Studio and Lifestyle, about 4 for Talking. Generate shows the price before you press it: Comfy Cloud's price for each model at the length you picked, plus a few seconds of Comfy Cloud GPU time.</p>
       <p>It works from photos only; it cannot read a product page link.</p>
+      </div>
+      <div id="howLocal" hidden>
+      <h2 data-copy="productAdsHowLocalTitle">What happens when you press Generate on This computer</h2>
+      <ol>
+        <li data-copy="productAdsHowLocalPhotos">Your photos go to your ComfyUI on this computer. Nothing goes to Comfy's servers, and you need no sign-in or credits.</li>
+        <li data-copy="productAdsHowLocalScript">Qwen3-VL 8B looks at them and writes the ad: the line said in each shot, and what each shot shows.</li>
+        <li data-copy="productAdsHowLocalFirst">Qwen Image 2.1 Turbo makes the first shot with your product in it. The other shots follow, matched to the first.</li>
+        <li data-copy="productAdsHowLocalVideo">MiniMax H3 brings each shot to life with its own sound, and the line is said in the shot. There is no separate voice to pick.</li>
+        <li data-copy="productAdsHowLocalJoin">Your ComfyUI joins the shots into one vertical video.</li>
+        <li data-copy="productAdsHowLocalLands">The ad lands here, newest first, marked This computer, with Download. It stays on this computer.</li>
+      </ol>
+      <p data-copy="productAdsHowLocalModels">The open models take about 59 GB, the same files Character Swap uses. In Comfy Desktop, the first run downloads them one time. With your own ComfyUI in a browser, you install them yourself: Connect lists each file and the models folder it goes in.</p>
+      <p data-copy="productAdsHowPhotosOnly">It works from photos only; it cannot read a product page link.</p>
+      </div>
     </section>
   </main>
 </div>
 
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
-import { openLive } from '/apps/lib/live.js'
+import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
+import { downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { queueTag } from '/apps/lib/local-queue.js'
+import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
-import { cloudRunState } from '/apps/lib/run-state.js'
-import { t as copy } from '/apps/lib/copy.js'
-import { cloudOutput, fetchFailed } from '/apps/lib/cloud-output.js'
+import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { drawWords, dropWords, t as copy } from '/apps/lib/copy.js'
+import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { LOCAL_FILES, LOCAL_NODES, localScriptGraph, localStillsGraph, localVideoGraph } from '/apps/product-ads/local.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -155,7 +188,9 @@ const h = (tag, attrs = {}, ...kids) => {
   return n
 }
 
+const APP = 'product-ads'
 const bridge = window.comfyDesktopApps
+const desk = localDesk(bridge)
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
   document.querySelector('.top .mark').lastChild.textContent = '← All apps'
@@ -254,7 +289,195 @@ const cloud = bridge
       fetch: (f, onProgress) => cloudOutput(web, f, onProgress)
     }
 
-const adStore = takeStore('product-ads')
+const ADDR_KEY = `${APP}:comfyui`
+const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
+let localFiles = {}
+let localNodes = {}
+let localReady = false
+let localVersion = ''
+let connWords = () => ''
+let localLive = null
+let localConn = 0
+const localSlot = () => ['local', localConn, desk ? '' : localUrl()].join(' ')
+const fault = (key, values = {}, more = {}) => Object.assign(new Error(copy(key, values)), { words: () => copy(key, values) }, more)
+async function local(path, init = {}) {
+  if (desk) {
+    let got
+    try {
+      got = await desk.localFetch({ method: init.method ?? 'GET', path, body: init.body, fileName: init.fileName })
+    } catch {
+      throw fault('productAdsDeskNoReach', {}, { off: true })
+    }
+    const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
+    if (!res.ok) throw fault('productAdsLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })
+    return res
+  }
+  let res
+  try {
+    res = await fetch(`${localUrl()}${path}`, { ...init, credentials: 'omit' })
+  } catch {
+    const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
+    throw up
+      ? fault('productAdsLocalBlocks', { url: localUrl() }, { blocked: true })
+      : fault('productAdsNothingAt', { url: localUrl() }, { off: true })
+  }
+  if (res.status === 403) throw fault('productAdsTurnedAway', {}, { blocked: true })
+  if (!res.ok) throw fault('productAdsLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })
+  return res
+}
+const here = {
+  live: true,
+  async upload(blob, name) {
+    let init
+    if (desk) init = { method: 'POST', body: new Uint8Array(await blob.arrayBuffer()), fileName: name }
+    else {
+      const form = new FormData()
+      form.append('image', blob, name)
+      form.append('overwrite', 'true')
+      init = { method: 'POST', body: form }
+    }
+    const got = await (await local('/upload/image', init)).json()
+    return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
+  },
+  async run(graph, clientId, tag) {
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: graph, client_id: clientId, extra_data: tag }) })
+    const body = await res.json()
+    const bad = Object.values(body.node_errors ?? {})[0]
+    if (bad) throw new Error(copy('productAdsLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message }))
+    return body.prompt_id
+  },
+  status: async () => null,
+  async poll(id) {
+    const r = await localRunState(local, id)
+    return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs).map((f) => ({ ...f, runId: id })), text: textsOf(r.outputs) } : r
+  },
+  async fetch(f, onProgress) {
+    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output', prompt_id: f.runId })
+    return readBlob(await local(`/view?${q}`), onProgress)
+  }
+}
+const runnerOf = (t) => (t.where === 'local' ? here : cloud)
+const PHOTO_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
+const outputName = (f) => `${f.subfolder ? `${f.subfolder}/` : ''}${f.filename} [output]`
+
+function showHelp(err) {
+  const site = location.origin
+  $('help').hidden = false
+  drawWords('help', () => $('help').replaceChildren(
+    h('b', {}, err.words?.() ?? err.message), h('br'),
+    ...(err.off
+      ? [copy('productAdsStartComfy', { comfyui: 'http://127.0.0.1:8188', desktop: 'http://127.0.0.1:8000' })]
+      : []),
+    ...(err.blocked
+      ? [copy('productAdsAllowSite'), h('code', {}, `--enable-cors-header ${site}`),
+         h('p', { style: 'margin:8px 0 0' }, copy('productAdsAllowInDesktop', { site }))]
+      : [])
+  ))
+}
+function showModelHelp(missing, lead) {
+  $('help').hidden = false
+  drawWords('help', () => $('help').replaceChildren(h('b', {}, lead()), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, h('a', { href: m.url, style: 'text-decoration:underline' }, m.name), ' ', copy('productAdsIntoFolder', { folder: m.folder })))))
+}
+function sayConn(state, words) {
+  drawWords('conn', () => {
+    $('conn').className = state
+    $('conn').textContent = words()
+  })
+}
+const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+const MODELS = Object.values(LOCAL_FILES)
+const LOADERS = [...new Set(MODELS.map((m) => `${m.node}|${m.field}`))]
+const missingModels = () => MODELS.filter((m) => !(localFiles[`${m.node}|${m.field}`] ?? []).includes(m.name))
+const tooOld = () => LOCAL_NODES.some((n) => !localNodes[n])
+const OLD = () => copy(desk ? 'productAdsDeskTooOld' : 'productAdsUpdateComfy')
+async function readLocalFiles() {
+  localFiles = {}
+  localNodes = {}
+  for (const n of LOCAL_NODES) localNodes[n] = !!(await (await local(`/object_info/${n}`)).json())[n]
+  for (const key of LOADERS) {
+    const [node, field] = key.split('|')
+    const info = await (await local(`/object_info/${node}`)).json()
+    localFiles[key] = comboOptions(info[node]?.input?.required?.[field])
+  }
+}
+function onDownload(d) {
+  const t = [...active.values()].find((x) => x.stage === 'models' && x.needs?.some((m) => m.name === d.name))
+  if (!t) return
+  t.got ??= {}
+  t.got[d.name] = { done: d.done ?? 0, total: d.total || t.needs.find((m) => m.name === d.name).size }
+  const all = t.needs.map((m) => t.got[m.name] ?? { done: 0, total: m.size })
+  t.bytes = { done: all.reduce((n, x) => n + x.done, 0), total: all.reduce((n, x) => n + x.total, 0) }
+  const now = t.needs.find((m) => (t.got[m.name]?.done ?? 0) < (t.got[m.name]?.total ?? m.size))
+  t.note = now ? copy('productAdsDownloading', { name: now.label }) : ''
+  drawLive(t)
+}
+async function getModels(t) {
+  for (const m of t.needs) {
+    const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
+    if (r?.state !== 'done') throw new Error(`${r?.error || copy('productAdsCouldNotDownload', { name: m.label })} ${copy('productAdsDownloadYourself', { file: m.name, folder: m.folder })}`)
+  }
+  await readLocalFiles()
+}
+function deskLive(clientId) {
+  const off = desk.onLocalEvent((msg) => (msg?.type === 'download' ? onDownload(msg.data ?? {}) : readMessage(msg, onLive)))
+  return { clientId, close: off }
+}
+async function openDesk(started) {
+  await readLocalFiles()
+  localConn += 1
+  localReady = true
+  localLive?.close()
+  localLive = deskLive(started.clientId)
+  drawHistory()
+}
+async function connect(tried = []) {
+  localStorage.setItem(ADDR_KEY, localUrl())
+  sayConn('conn', () => copy('productAdsConnecting'))
+  $('help').hidden = true
+  localReady = false
+  try {
+    const stats = await (await local('/system_stats')).json()
+    await readLocalFiles()
+    localVersion = stats.system?.comfyui_version ?? ''
+    const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
+    const version = localVersion
+    connWords = () => (gpu ? copy('productAdsConnectedOn', { version, gpu }) : copy('productAdsConnected', { version }))
+    sayConn('conn ok', connWords)
+    localLive?.close()
+    localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
+    localConn += 1
+    localReady = true
+    drawMissing()
+    drawHistory()
+  } catch (err) {
+    const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
+    if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
+    if (err.off && tried.length) {
+      const either = { first: tried[0], second: KNOWN.find((u) => !tried.includes(u)) }
+      $('addr').value = tried[0]
+      err.words = () => copy('productAdsNothingAtEither', either)
+      err.message = err.words()
+    }
+    sayConn('conn bad', () => copy('productAdsNotConnected'))
+    showHelp(err)
+  }
+}
+function drawMissing() {
+  if (desk || !localReady || state.where !== 'local') return
+  if (tooOld()) {
+    $('help').hidden = true
+    const version = localVersion
+    sayConn('conn bad', () => copy('productAdsComfyTooOld', { version }))
+    return
+  }
+  const missing = missingModels()
+  $('help').hidden = !missing.length
+  if (!missing.length) { sayConn('conn ok', connWords); return }
+  sayConn('conn bad', () => (missing.length === 1 ? copy('productAdsMissingOne') : copy('productAdsMissingMany', { count: missing.length })))
+  showModelHelp(missing, () => copy('productAdsDownloadThenConnect'))
+}
+
+const adStore = takeStore(APP)
 const saveAd = (a) => adStore.save(a)
 const allAds = () => adStore.all()
 
@@ -305,16 +528,19 @@ Answer with JSON only, no other words:
 - "picture": the first frame of the shot as a still photo: the product (always in the shot, clearly visible, the same as in the pictures), the place, the light and the framing, vertical 9:16. No captions, and no text or logos other than what is printed on the product.
 - "motion": one short sentence on what moves in the shot and how the camera moves.`
 
-function scriptGraph({ photoNames, name, about, style, length, voice }) {
+function scriptPrompt({ name, about, style, length, voice }) {
   const shots = shotsFor(length, style)
   const words = wordsFor(length)
-  const prompt = [
+  return [
     `Product: ${name}`,
     `About it: ${about}`,
     STYLES[style].brief,
-    `The voice is ${voiceWho(voice)}.`,
+    voice ? `The voice is ${voiceWho(voice)}.` : '',
     `Length: about ${length} seconds in ${shots} shots. Each line is at most ${Math.round(words / shots)} words; all lines together at most ${words} words.`
-  ].join('\n')
+  ].filter(Boolean).join('\n')
+}
+function scriptGraph({ photoNames, name, about, style, length, voice }) {
+  const prompt = scriptPrompt({ name, about, style, length, voice })
   const g = {
     claude: { class_type: 'ClaudeNode', inputs: { prompt, model: 'Sonnet 5.5', 'model.max_tokens': 2048, 'model.reasoning_effort': 'off', seed: seed(), system_prompt: SYSTEM } },
     answer: { class_type: 'PreviewAny', inputs: { source: ['claude', 0] } }
@@ -326,11 +552,11 @@ function scriptGraph({ photoNames, name, about, style, length, voice }) {
   return g
 }
 
-function readPlan(text, shots) {
+function readPlan(text, shots, where) {
   let plan
   try { plan = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? '') } catch { plan = null }
   const list = Array.isArray(plan?.shots) ? plan.shots.filter((s) => s?.line && s?.picture).slice(0, shots) : []
-  if (!list.length) throw new Error('Claude did not write a usable script. Try again.')
+  if (!list.length) throw new Error(where === 'local' ? copy('productAdsLocalNoScript') : 'Claude did not write a usable script. Try again.')
   return { title: String(plan.title ?? ''), product: String(plan.product ?? ''), person: String(plan.person ?? ''), shots: list.map((s) => ({ line: String(s.line), picture: String(s.picture), motion: String(s.motion ?? '') })) }
 }
 
@@ -408,6 +634,19 @@ function videoGraph({ style, plan, stillNames, lineNames, lineSeconds }) {
 
 const PAID = ['ClaudeNode', 'GeminiNanoBanana2V2', 'ElevenLabsTextToSpeech', 'KlingAvatarNode', 'ByteDanceImageToVideoNode']
 
+const localSeconds = (t) => Array.from({ length: t.plan.shots.length }, () => Number((t.length / t.plan.shots.length).toFixed(2)))
+function shotPrompt(t, i) {
+  const s = t.plan.shots[i]
+  const says = t.style === 'talk' ? `The person looks into the camera and says: "${s.line}"` : `A voiceover says: "${s.line}"`
+  return `The video starts on <Picture 1>. ${s.motion} ${says}${KEEP}`
+}
+function localGraph(t, key) {
+  if (key === 'script') return localScriptGraph({ photoNames: t.photoNames, prompt: `${SYSTEM}\n\n${scriptPrompt(t)}`, seed: seed() })
+  if (key === 'first') return localStillsGraph({ photoNames: t.photoNames, stills: [{ n: 1, prompt: stillPrompt(t.plan, 0) }], seed: seed() })
+  if (key === 'shots') return localStillsGraph({ photoNames: t.photoNames, firstName: t.firstName, stills: t.plan.shots.slice(1).map((_, k) => ({ n: k + 2, prompt: stillPrompt(t.plan, k + 1) })), seed: seed() })
+  return localVideoGraph({ shots: t.plan.shots.map((_, i) => ({ still: t.stillNames[i], prompt: shotPrompt(t, i), seconds: t.lineSeconds[i] })), seed: seed() })
+}
+
 const STAGES = [
   { id: 'upload', label: 'Uploading your photos' },
   { id: 'script', label: 'Claude is writing the script' },
@@ -417,23 +656,30 @@ const STAGES = [
   { id: 'join', label: 'Joining the shots and the voice' },
   { id: 'fetch', label: 'Bringing it to this page' }
 ]
+const MODELS_STAGE = { id: 'models', label: 'Getting the models (one time)' }
+const LOCAL_LABELS = { models: 'productAdsModelsStage', script: 'productAdsScriptStage', first: 'productAdsFirstStage', video: 'productAdsVideoStage', join: 'productAdsJoinStage' }
+const stagesOf = (t) => [...startStages(t), ...(t.needs?.length ? [MODELS_STAGE] : []), ...STAGES]
 const RUNS = { script: 'script', first: 'first', shots: 'shots', video: 'video', join: 'video' }
-const order = (id) => STAGES.findIndex((x) => x.id === id)
-const stageLabel = (t, x) => x.id === 'video' ? (t.style === 'talk' ? 'Kling is making the person talk' : 'Seedance is bringing each shot to life') : x.label
+const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
+function stageLabel(t, x) {
+  if (t.where === 'local') return LOCAL_LABELS[x.id] ? copy(LOCAL_LABELS[x.id]) : x.label
+  return x.id === 'video' ? (t.style === 'talk' ? 'Kling is making the person talk' : 'Seedance is bringing each shot to life') : x.label
+}
 const SPEED_KEY = 'product-ads:seconds-per-second'
-const SPEED_START = { talk: 16, studio: 5, lifestyle: 5 }
+const SPEED_START = { talk: 16, studio: 5, lifestyle: 5, 'local-talk': 30, 'local-studio': 30, 'local-lifestyle': 30 }
+const speedKey = (t) => (t.where === 'local' ? `local-${t.style}` : t.style)
 const speeds = () => { try { return { ...SPEED_START, ...JSON.parse(localStorage.getItem(SPEED_KEY) ?? '{}') } } catch { return { ...SPEED_START } } }
-const videoExpect = (t) => Math.max(40, (speeds()[t.style] ?? 16) * t.length)
+const videoExpect = (t) => Math.max(40, (speeds()[speedKey(t)] ?? 16) * t.length)
 function learnSpeed(t) {
   const began = t.started?.video ?? t.times?.video, ended = t.times?.join ?? t.times?.fetch
   if (!began || !ended || ended <= began) return
   const rate = (ended - began) / 1000 / t.length
   const all = speeds()
-  all[t.style] = Math.round(((all[t.style] ?? rate) + rate) / 2)
+  all[speedKey(t)] = Math.round(((all[speedKey(t)] ?? rate) + rate) / 2)
   localStorage.setItem(SPEED_KEY, JSON.stringify(all))
 }
 
-const state = { photos: [], style: 'talk', length: 12, voice: VOICES[0].id }
+const state = { where: 'cloud', photos: [], style: 'talk', length: 12, voice: VOICES[0].id }
 for (const v of VOICES) $('voice').append(h('option', { value: v.id }, v.label))
 $('length').value = String(state.length)
 $('length').addEventListener('change', (e) => { state.length = Number(e.target.value); drawOpts(); drawPrice() })
@@ -446,6 +692,28 @@ $('hear').addEventListener('click', (e) => {
   hearing.play().catch(() => {})
 })
 const say = (text, bad) => { $('status').textContent = text; $('status').className = bad ? 'status err' : 'status' }
+
+const WHERE_KEY = `${APP}:where`
+$('where').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b || b.disabled) return
+  state.where = b.dataset.where
+  if (e.isTrusted) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  drawWhere()
+  drawPrice()
+  if (state.where === 'local' && !localReady && !desk) connect()
+})
+$('connect').addEventListener('click', () => connect())
+$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
+function drawWhere() {
+  const onThis = state.where === 'local'
+  for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
+  $('localBox').hidden = !onThis || !!desk
+  $('voiceOpt').hidden = onThis
+  $('howCloud').hidden = onThis
+  $('howLocal').hidden = !onThis
+  drawMissing()
+}
 
 function drawOpts() {
   for (const b of $('style').children) b.classList.toggle('on', b.dataset.style === state.style)
@@ -490,9 +758,9 @@ document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('cl
 const active = runs.active
 const wakes = new Map()
 function move(t, stage, at = Date.now()) {
-  if (order(stage) <= order(t.stage)) return
+  if (order(t, stage) <= order(t, t.stage)) return
   t.times ??= {}
-  for (const x of STAGES.slice(order(t.stage) + 1, order(stage))) t.times[x.id] ??= at
+  for (const x of stagesOf(t).slice(order(t, t.stage) + 1, order(t, stage))) t.times[x.id] ??= at
   t.times[stage] = at
   t.stage = stage
   t.note = ''
@@ -500,13 +768,13 @@ function move(t, stage, at = Date.now()) {
   t.real = null
   t.parts = null
   t.pending = false
-  if (stage !== 'upload' && stage !== 'fetch') t.bytes = null
+  if (stage !== 'upload' && stage !== 'fetch' && stage !== 'models') t.bytes = null
   saveAd(t)
 }
 function cloudTimes(t, stage, s) {
   t.times ??= {}
   t.started ??= {}
-  if (s.createdAt && t.stage === stage && order(stage) > order('upload')) t.times[stage] = Math.max(s.createdAt, t.times[STAGES[order(stage) - 1].id] ?? 0)
+  if (s.createdAt && t.stage === stage && order(t, stage) > order(t, 'upload')) t.times[stage] = Math.max(s.createdAt, t.times[stagesOf(t)[order(t, stage) - 1].id] ?? 0)
   if (s.startedAt) t.started[stage] = s.startedAt
   t.pending = s.status === 'pending' || (!s.startedAt && s.status !== 'in_progress')
 }
@@ -516,6 +784,7 @@ function fail(t, error) {
 }
 async function finish(t) {
   runs.end(t)
+  dropWords(`live ${t.id}`)
   wakes.get(t.id)?.()
   await saveAd(t)
   drawBusy()
@@ -528,7 +797,7 @@ const live = cloud.live
       return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
     }, (runId, e) => onLive(runId, e, mine())))
   : null
-function onLive(runId, e, running) {
+function onLive(runId, e, running = [...active.values()]) {
   const t = runId ? running.find((x) => x.runId === runId) : running.find((x) => x.stage === 'video')
   if (!t || t.state !== 'waiting') return
   if (e.kind === 'note' && t.pending) t.note = e.text
@@ -544,73 +813,121 @@ function onLive(runId, e, running) {
   }
   if (e.kind === 'text' && /^c\d+$/.test(e.node) && e.text && t.stage === 'video') t.note = e.text.split('\n').filter(Boolean).pop()
   if (e.kind === 'success') wakes.get(t.id)?.()
-  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed on Comfy Cloud.')
+  if (e.kind === 'error') fail(t, readable(e.text) || (t.where === 'local' ? copy('localRunFailed') : 'The run failed on Comfy Cloud.'))
   drawLive(t)
 }
 
 $('go').addEventListener('click', async () => {
-  if (!(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
   if (active.size) return showTab('history')
   if (!state.photos.length) return say('Add a photo of your product first.', true)
   const name = $('name').value.trim()
   const about = $('about').value.trim()
   if (!name) return say('Name the product.', true)
   if (!about) return say('Say what it is in one line.', true)
+  dropStart()
+  const where = state.where
+  let plan = null
+  if (where === 'local' && desk) {
+    try {
+      plan = await startPlan(desk)
+      if (!plan.boot) await openDesk(plan.local)
+      if (!plan.boot && tooOld()) throw new Error(OLD())
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (where === 'local' && !desk && !localReady) { connect(); return say(copy('productAdsConnectFirst'), true) }
+  if (where === 'local' && !desk && tooOld()) return say(OLD(), true)
+  const needs = where !== 'local' || plan?.boot ? [] : missingModels()
+  if (needs.length && !desk) return say(copy('productAdsMissingFiles', { names: needs.map((m) => m.name).join(', ') }), true)
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); await drawAuth(); if (!on) return }
+  if (active.size) return showTab('history')
   say('')
   const stamp = Date.now().toString(36)
-  const ad = { id: `ad-${stamp}`, created: Date.now(), where: 'cloud', name, about, style: state.style, length: state.length, voice: state.voice, shots: shotsFor(state.length, state.style), state: 'waiting', stage: 'upload', times: { upload: Date.now() }, runs: {}, pic: state.photos[0].blob, stills: [] }
+  const ad = {
+    id: `ad-${stamp}`, created: Date.now(), where, name, about, style: state.style, length: state.length, voice: where === 'cloud' ? state.voice : null, shots: shotsFor(state.length, state.style),
+    needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', runs: {}, pic: state.photos[0].blob, stills: []
+  }
+  ad.stage = stagesOf(ad)[0].id
+  ad.times = { [ad.stage]: Date.now() }
   active.set(ad.id, ad)
   await saveAd(ad)
   const job = runs.follow(ad)
   drawBusy()
   showTab('history')
   await drawHistory()
+  const runner = runnerOf(ad)
   try {
-    const slot = uploadKey(ad.owner, 'cloud')
+    if (ad.boot) {
+      const stopEarly = ad.installing ? downloadWhileInstalling(desk, MODELS, (note) => { if (ad.stage !== 'setup') return; ad.note = note; drawLive(ad) }, () => job.live) : () => {}
+      const started = await startDesk(desk, {
+        onSetup: ({ frac, note }) => { if (ad.stage !== 'setup') return; ad.real = frac; ad.note = note; drawLive(ad) },
+        onStart: () => { if (ad.state === 'waiting') move(ad, 'start') }
+      }).finally(stopEarly)
+      if (!job.live) return
+      await openDesk(started)
+      if (!job.live) return
+      if (tooOld()) throw new Error(OLD())
+      ad.needs = missingModels()
+      move(ad, ad.needs.length ? 'models' : 'upload')
+    }
+    if (ad.needs.length) {
+      if (typeof desk.localDownload !== 'function') throw new Error(copy('productAdsUpdateDesktop'))
+      await getModels(ad)
+      if (!job.live) return
+      move(ad, 'upload')
+    }
+    const slot = uploadKey(ad.owner, where === 'local' ? localSlot() : where)
     const todo = state.photos.filter((p) => !p.uploaded[slot])
     const total = todo.reduce((n, p) => n + p.blob.size, 0)
     let sent = 0
-    ad.bytes = cloud.live ? { done: 0, total } : null
-    for (const p of todo) {
+    ad.bytes = runner.live ? { done: 0, total } : null
+    for (const [i, p] of todo.entries()) {
       if (!job.live) return
-      p.uploaded[slot] = await job.hold(cloud.upload(p.blob, `product-ads-${stamp}-${p.name}`, (loaded) => { ad.bytes = { done: sent + loaded, total }; drawLive(ad) }))
+      const upName = where === 'local' ? `${APP}-${stamp}-photo${i + 1}.${PHOTO_EXT[p.blob.type] ?? 'png'}` : `${APP}-${stamp}-${p.name}`
+      p.uploaded[slot] = await job.hold(runner.upload(p.blob, upName, (loaded) => { ad.bytes = { done: sent + loaded, total }; drawLive(ad) }))
       sent += p.blob.size
-      if (cloud.live) ad.bytes = { done: sent, total }
+      if (runner.live) ad.bytes = { done: sent, total }
     }
     ad.photoNames = state.photos.map((p) => p.uploaded[slot])
     move(ad, 'script')
-    track('run_started', { where: 'cloud', seconds: ad.length })
+    track('run_started', { where, seconds: ad.length })
     drive(ad, job)
   } catch (err) {
     if (!(await job.mine())) return
     fail(ad, err.message)
     say(err.message, true)
+    if (!desk && (err.blocked || err.off)) showHelp(err)
   }
 })
 
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
 async function follow(t, stage, job, makeGraph) {
   const key = RUNS[stage]
+  const runner = runnerOf(t)
   if (!t.runs[key]) {
     const g = makeGraph()
-    const sent = await job.start(key, async () => ({ id: await cloud.run(g, live?.()?.clientId), graph: g }), lateRun(t, key))
+    const sent = await job.start(key, async () => ({ id: await runner.run(g, (t.where === 'local' ? localLive : live?.())?.clientId, queueTag('Product Ads', 0)), graph: g }), lateRun(t, key))
     t.graphs = { ...(t.graphs ?? {}), [key]: sent.graph }
     t.runs[key] = sent.id
     await saveAd(t)
   }
   t.runId = t.runs[key]
-  t.pending = !!cloud.status
+  t.pending = t.where === 'cloud' && !!cloud.status
   drawLive(t)
+  let misses = 0
   for (;;) {
     if (t.state !== 'waiting') throw new Error(t.error || 'Stopped.')
     try {
-      const s = cloud.status ? await job.hold(cloud.status(t.runId)) : null
+      const s = runner.status ? await job.hold(runner.status(t.runId)) : null
       if (s) cloudTimes(t, t.stage, s)
-      const r = await job.hold(cloud.poll(t.runId))
+      const r = await job.hold(runner.poll(t.runId))
+      if (r.state === 'waiting') misses = 0
       if (r.state === 'failed') throw Object.assign(new Error(r.error), { final: true })
       if (r.state === 'done') return r
     } catch (err) {
-      if (!job.live || err.final || /Sign in/.test(err.message)) throw err
+      if (!job.live || err.final || err.off || err.blocked || /Sign in/.test(err.message)) throw err
+      if (t.where === 'local' && ++misses >= FETCH_TRIES) throw new Error(localRunLost())
     }
     drawLive(t)
     await nap(t, 3000)
@@ -629,7 +946,7 @@ const lateRun = (t, key) => ({
   fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, failedAt: saved.stage }))
 })
 const fileOf = (r, node) => r.files.find((f) => f.node === node)
-const bring = (job, f, onProgress) => job.hold(cloud.fetch(f, onProgress)).catch((err) => { throw job.live && !/Sign in/.test(err.message) ? new Error(fetchFailed('cloud')) : err })
+const bring = (t, job, f, onProgress) => job.hold(runnerOf(t).fetch(f, onProgress)).catch((err) => { throw job.live && !/Sign in/.test(err.message) ? new Error(fetchFailed(t.where)) : err })
 async function lengthOf(blob) {
   const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await blob.arrayBuffer())
   return buf.duration
@@ -640,26 +957,31 @@ async function drive(t, job) {
   if (!job) return
   t.runs ??= {}
   t.stills ??= []
+  const onThis = t.where === 'local'
+  const graphOf = (key, cloudGraph) => () => (onThis ? localGraph(t, key) : cloudGraph(t))
   drawBusy()
   try {
     if (!t.plan) {
-      const r = await follow(t, 'script', job, () => scriptGraph(t))
-      t.plan = readPlan((r.text?.answer ?? []).join('\n'), t.shots)
+      const r = await follow(t, 'script', job, graphOf('script', scriptGraph))
+      t.plan = readPlan((r.text?.answer ?? []).join('\n'), t.shots, t.where)
       await saveAd(t)
       drawPlan(t)
       move(t, 'first')
     }
     if (!t.firstName) {
       move(t, 'first')
-      const r = await follow(t, 'first', job, () => firstGraph(t))
+      const r = await follow(t, 'first', job, graphOf('first', firstGraph))
       const first = fileOf(r, 's1_save')
-      const lines = t.plan.shots.map((_, i) => fileOf(r, `l${i + 1}_save`))
-      if (!first || lines.some((f) => !f)) throw new Error('The first shot or the voice did not come back.')
-      t.stills[0] = await bring(job, first)
-      t.lineNames = lines.map((f) => f.filename)
-      t.lineSeconds = []
-      for (const f of lines) t.lineSeconds.push(Number((await lengthOf(await bring(job, f))).toFixed(2)))
-      t.firstName = first.filename
+      const lines = onThis ? [] : t.plan.shots.map((_, i) => fileOf(r, `l${i + 1}_save`))
+      if (!first || lines.some((f) => !f)) throw new Error(onThis ? copy('productAdsNoFirstShot') : 'The first shot or the voice did not come back.')
+      t.stills[0] = await bring(t, job, first)
+      if (onThis) t.lineSeconds = localSeconds(t)
+      else {
+        t.lineNames = lines.map((f) => f.filename)
+        t.lineSeconds = []
+        for (const f of lines) t.lineSeconds.push(Number((await lengthOf(await bring(t, job, f))).toFixed(2)))
+      }
+      t.firstName = onThis ? outputName(first) : first.filename
       await saveAd(t)
       drawPlan(t)
       move(t, 'shots')
@@ -668,12 +990,12 @@ async function drive(t, job) {
       move(t, 'shots')
       const names = [t.firstName]
       if (t.plan.shots.length > 1) {
-        const r = await follow(t, 'shots', job, () => restGraph(t))
+        const r = await follow(t, 'shots', job, graphOf('shots', restGraph))
         for (let k = 1; k < t.plan.shots.length; k++) {
           const f = fileOf(r, `s${k + 1}_save`)
           if (!f) throw new Error(`Shot ${k + 1} did not come back.`)
-          t.stills[k] = await bring(job, f)
-          names.push(f.filename)
+          t.stills[k] = await bring(t, job, f)
+          names.push(onThis ? outputName(f) : f.filename)
           drawPlan(t)
         }
       }
@@ -682,19 +1004,20 @@ async function drive(t, job) {
       move(t, 'video')
     }
     move(t, 'video')
-    const r = await follow(t, 'video', job, () => videoGraph(t))
+    const r = await follow(t, 'video', job, graphOf('video', videoGraph))
     const result = fileOf(r, 'save')
     if (!result) throw new Error('The run finished with no video.')
     move(t, 'fetch')
-    t.bytes = cloud.live ? { done: 0, total: 0 } : null
+    t.bytes = runnerOf(t).live ? { done: 0, total: 0 } : null
     drawLive(t)
-    const video = await bring(job, result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
+    const video = await bring(t, job, result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
     Object.assign(t, { state: 'done', result: video, finished: Date.now() })
     learnSpeed(t)
-    keepInAccount(t.runs.video)
+    if (!onThis) keepInAccount(t.runs.video)
   } catch (err) {
     if (!job.live) return
     if (t.state === 'waiting' && !/Sign in/.test(err.message)) fail(t, err.message)
+    if (onThis && !desk && (err.blocked || err.off)) showHelp(err)
   }
   if (job.live && t.state === 'waiting') { job.drop(); return drawBusy() }
   if (job.live && t.state !== 'waiting') await finish(t)
@@ -714,45 +1037,55 @@ const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s
 const mb = (n) => `${(n / 1e6).toFixed(1)} MB`
 function nodeWords(t, node) {
   const k = node?.match(/\d+$/)?.[0]
-  if (/^s\d+$/.test(node)) return `Nano Banana: shot ${k}`
+  const onThis = t.where === 'local'
+  if (/^s\d+$/.test(node)) return `${onThis ? 'Qwen Image' : 'Nano Banana'}: shot ${k}`
   if (/^l\d+$/.test(node)) return `ElevenLabs: line ${k}`
-  if (/^c\d+$/.test(node)) return `${t.style === 'talk' ? 'Kling' : 'Seedance'}: shot ${k} of ${t.shots}`
+  if (/^c\d+$/.test(node)) return `${onThis ? 'MiniMax H3' : t.style === 'talk' ? 'Kling' : 'Seedance'}: shot ${k} of ${t.shots}`
   return ''
 }
 function progressOf(t, now = Date.now()) {
   const since = (now - (t.times?.[t.stage] ?? now)) / 1000
-  const expect = { upload: Math.max(3, (t.bytes?.total ?? 3e6) / 2e6), script: 11, first: 15, shots: t.shots > 1 ? 19 : 1, video: videoExpect(t), join: 8, fetch: 4 }
-  const rows = STAGES.map((x) => {
-    const i = order(x.id), cur = order(t.stage)
+  const onThis = t.where === 'local'
+  const stages = stagesOf(t)
+  const expect = {
+    ...startExpect(t), models: Math.max(10, (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 5e7), upload: Math.max(3, (t.bytes?.total ?? 3e6) / 2e6),
+    script: onThis ? 45 : 11, first: onThis ? 45 : 15, shots: t.shots > 1 ? (onThis ? 30 * (t.shots - 1) : 19) : 1, video: videoExpect(t), join: 8, fetch: 4
+  }
+  const rows = stages.map((x) => {
+    const i = order(t, x.id), cur = order(t, t.stage)
     const label = stageLabel(t, x)
     if (i < cur) {
-      const from = t.times?.[x.id], to = t.times?.[STAGES[i + 1].id]
+      const from = t.times?.[x.id], to = t.times?.[stages[i + 1].id]
       return { ...x, label, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
     }
     if (i > cur) return { ...x, label, state: 'todo', frac: 0 }
-    if (x.id === 'upload' || x.id === 'fetch') {
+    if (x.id === 'upload' || x.id === 'fetch' || x.id === 'models') {
       const b = t.bytes
-      if (b?.total) return { ...x, label, state: 'on', frac: b.done / b.total, measured: true, detail: `${mb(b.done)} of ${mb(b.total)}` }
+      if (b?.total) return { ...x, label, state: 'on', frac: b.done / b.total, measured: true, detail: [t.note, `${mb(b.done)} of ${mb(b.total)}`].filter(Boolean).join(' · ') }
       return { ...x, label, state: 'on', frac: Math.min(0.9, since / expect[x.id]), detail: 'Starting…' }
     }
     if (t.pending) return { ...x, label, state: 'on', frac: Math.min(0.1, since / 200), estimate: true, detail: `${t.note || 'Waiting for a Comfy Cloud machine'} · ${mmss(since)} so far` }
-    if (x.id === 'video' && t.real != null) return { ...x, label, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
+    if ((x.id === 'video' || x.id === 'setup') && t.real != null) return { ...x, label, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
     const e = expect[x.id]
     const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 60))
     const left = e - since
-    const doing = nodeWords(t, t.node)
+    const doing = nodeWords(t, t.node) || t.note
     const detail = x.id === 'video'
       ? [doing, left > 5 ? `about ${mmss(left)} left` : 'taking longer than usual, still going'].filter(Boolean).join(' · ')
       : [doing, left > 1 ? `usually ${mmss(e)}` : `${mmss(since)} so far`].filter(Boolean).join(' · ')
     return { ...x, label, state: 'on', frac, estimate: true, detail }
   })
-  const weights = STAGES.map((x) => expect[x.id])
+  const weights = stages.map((x) => expect[x.id] ?? 1)
   const all = weights.reduce((a, b) => a + b, 0)
   const done = rows.reduce((n, r, i) => n + r.frac * weights[i], 0)
   const left = rows.reduce((n, r, i) => n + (1 - r.frac) * weights[i], 0)
   return { rows, frac: done / all, left, elapsed: (now - t.created) / 1000 }
 }
 
+const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
+const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
+  h('span', { class: 'dot' }), h('span', { class: 'lb' }, stageLabel(t, x)), h('span', { class: 'dt' }),
+  h('div', { class: 'bar' }, h('i')))))
 const liveCards = new Map()
 function liveCard(t) {
   let card = liveCards.get(t.id)
@@ -760,18 +1093,24 @@ function liveCard(t) {
   card = h('figure', { class: 'card live', style: 'margin:0' },
     h('div', { class: 'live-pic' }, h('img', { src: urlOf(`${t.id}p`, t.pic), alt: '' }), h('span', { class: 'tag' }, STYLES[t.style]?.label ?? '')),
     h('div', { class: 'live-body' },
-      h('div', { class: 'live-head' }, h('b', {}, 'Making your ad'), h('span', { class: 'live-left' })),
+      h('div', { class: 'live-head' }, h('b'), h('span', { class: 'live-left' })),
       h('p', { class: 'live-prompt' }, `${t.name}: ${t.about}`),
       h('div', { class: 'live-total' }, h('i')),
       h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, `about ${t.length} s · ${t.shots} shots`), h('span', { class: 'live-elapsed' })),
-      h('ol', { class: 'stages' }, ...STAGES.map((x) => h('li', { 'data-stage': x.id },
-        h('span', { class: 'dot' }), h('span', { class: 'lb' }, stageLabel(t, x)), h('span', { class: 'dt' }),
-        h('div', { class: 'bar' }, h('i'))))),
+      stageList(t),
       h('ol', { class: 'plan', hidden: '' })))
   liveCards.set(t.id, card)
+  drawWords(`live ${t.id}`, () => drawLiveWords(active.get(t.id) ?? t, card))
   drawPlan(t)
   drawLive(t)
   return card
+}
+function drawLiveWords(t, card) {
+  card.querySelector('.live-head b').textContent = t.where === 'local' ? copy('productAdsMakingHere') : 'Making your ad'
+  for (const x of stagesOf(t)) {
+    const label = card.querySelector(`[data-stage="${x.id}"] .lb`)
+    if (label) label.textContent = stageLabel(t, x)
+  }
 }
 function drawPlan(t) {
   const card = liveCards.get(t.id)
@@ -787,6 +1126,8 @@ function drawPlan(t) {
 function drawLive(t) {
   const card = liveCards.get(t.id)
   if (!card || t.state !== 'waiting') return
+  const list = card.querySelector('.stages')
+  if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
   const p = progressOf(t)
   card.querySelector('.live-total i').style.width = `${(p.frac * 100).toFixed(1)}%`
   card.querySelector('.live-pct').textContent = `${Math.floor(p.frac * 100)}%`
@@ -809,6 +1150,18 @@ const urls = new Map()
 const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
 const fileName = (t) => `${(t.name || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-ad.mp4`
 
+let bringing = false
+function bringLocalBack() {
+  if (bringing || localReady || (!desk && state.where === 'local')) return
+  bringing = true
+  ;(desk ? startPlan(desk).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {}).finally(() => { bringing = false })
+}
+async function retryLocal() {
+  if (localReady) return
+  if ((await allAds()).some((t) => t.state === 'waiting' && t.photoNames && reopenAs(t, localReady) === 'connect')) bringLocalBack()
+}
+addEventListener('focus', retryLocal)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') retryLocal() })
 async function drawHistory() {
   const ads = (await allAds()).sort((a, b) => b.created - a.created)
   if (!ads.length) {
@@ -820,7 +1173,8 @@ async function drawHistory() {
   $('history').replaceChildren(h('div', { class: 'grid' }, ...ads.map((stored) => {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
-      if (t.photoNames) drive(t)
+      if (t.photoNames && reopenAs(t, localReady) === 'connect') bringLocalBack()
+      else if (t.photoNames) drive(t)
       else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: 'The page closed before the upload finished.', failedAt: 'upload' }); saveAd(t) }
     }
     if (t.state === 'waiting') return liveCard(t)
@@ -829,7 +1183,7 @@ async function drawHistory() {
     if (t.state === 'done') {
       shot = h('div', { class: 'shot' }, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }), tag)
     } else {
-      const where = STAGES.find((x) => x.id === t.failedAt)
+      const where = stagesOf(t).find((x) => x.id === t.failedAt)
       shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${stageLabel(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
     }
     const save = t.state === 'done'
@@ -844,7 +1198,7 @@ async function drawHistory() {
 }
 
 const lastGraph = (t) => t.graphs?.video ?? Object.values(t.graphs ?? {}).at(-1)
-const openButton = (t) => lastGraph(t) ? h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: openInComfyClick({ graph: lastGraph(t), where: 'cloud', when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => lastGraph(t) ? h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: openInComfyClick({ graph: lastGraph(t), where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
 
 function priceItems() {
   const shots = shotsFor(state.length, state.style)
@@ -866,6 +1220,7 @@ function priceItems() {
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
+  if (state.where === 'local') { $('goPrice').textContent = `· ${copy('productAdsFree')}`; $('cost').replaceChildren(); return }
   const est = await priceWhole(priceItems(), PAID).catch(() => null)
   const why = est || bridge || (await signedInHere()) ? 'priceMissing' : 'priceSignIn'
   if (turn !== priceTurn) return
@@ -967,20 +1322,28 @@ async function drawAuth() {
 async function ownerChanged() {
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
+  for (const id of liveCards.keys()) dropWords(`live ${id}`)
   liveCards.clear()
   drawBusy()
   await drawAuth()
   await drawHistory()
   drawPrice()
 }
-addEventListener('comfyappscopy', () => { drawCloudOnly(); drawHistory(); drawPrice() })
+addEventListener('comfyappscopy', () => { drawCopy(); drawHistory(); drawPrice() })
 
-function drawCloudOnly() {
-  const line = copy('cloudOnlyPartner')
-  if (line !== 'cloudOnlyPartner') $('cloudOnly').textContent = line
+function said(key, english) {
+  const line = copy(key)
+  return line === key ? english : line
+}
+function drawCopy() {
+  for (const n of document.querySelectorAll('[data-copy]')) n.textContent = said(n.dataset.copy, n.textContent)
 }
 
-drawCloudOnly()
+drawCopy()
+drawWhere()
+const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
+markLocalOff(desk)
+mountBuildPicker(desk)
 drawOpts()
 drawPhotos()
 drawAuth()
