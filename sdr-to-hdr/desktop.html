@@ -338,10 +338,10 @@ const here = {
   status: async () => null,
   async poll(id) {
     const r = await localRunState(local, id)
-    return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs) } : r
+    return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs).map((f) => ({ ...f, runId: id })) } : r
   },
   async fetch(f, onProgress) {
-    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output', prompt_id: f.runId })
     return readBlob(await local(`/view?${q}`), onProgress)
   }
 }
