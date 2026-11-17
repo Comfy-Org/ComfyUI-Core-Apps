@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="comfy-min-version" content="0.37.0">
-<title>Genjutsu · Comfy</title>
+<title>Character Swap · Comfy</title>
 <link rel="stylesheet" href="/apps/lib/app.css">
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
@@ -94,7 +94,7 @@
   <a class="mark" href="/apps/"><i></i>Comfy</a>
   <nav class="nav">
     <a href="/apps/">Apps</a>
-    <a class="on" href="./desktop.html">Genjutsu<span class="badge">Proof</span></a>
+    <a class="on" href="./desktop.html"><span id="navName">Character Swap</span><span class="badge">Proof</span></a>
   </nav>
   <div class="spacer"></div>
   <span class="who" id="who"></span>
@@ -104,7 +104,7 @@
   <aside class="panel">
     <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a>
       <video src="/apps/samples/rooftop-kick.mp4" autoplay muted loop playsinline></video>
-      <div><b>Genjutsu</b><span>Same moves, someone else.</span></div>
+      <div><b id="appName">Character Swap</b><span>Same moves, someone else.</span></div>
     </div>
 
     <div>
@@ -217,6 +217,7 @@ import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
+import { t as copy } from '/apps/lib/copy.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -1383,7 +1384,7 @@ $('go').addEventListener('click', async () => {
       : seedanceGraph({ mode: state.mode, clipName: part.uploaded[slot], start: offset, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt })
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
-    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag('Genjutsu', 0), { model: take.model }), lateRun(take))
+    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model }), lateRun(take))
     if (take.stopping) return stopRun(take)
     if (where === 'cloud' && !cloud.live && model === 'seedance') move(take, 'gen')
     await saveTake(take)
@@ -1557,7 +1558,7 @@ async function drawHistory() {
       shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
     }
     const save = t.state === 'done'
-      ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: `genjutsu-${t.id}.mp4` }, 'Download')
+      ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: `character-swap-${t.id}.mp4` }, 'Download')
       : null
     return h('figure', { class: 'card', style: 'margin:0' }, shot,
       h('figcaption', { class: 'cap' }, h('p', {}, captionOf(t)), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, modelOf(t.model).name), h('span', {}, `${t.secs} s`), save,
@@ -1665,7 +1666,18 @@ async function ownerChanged() {
   await drawAuth()
   await drawHistory()
 }
-addEventListener('comfyappscopy', () => { drawHistory(); drawChoices() })
+addEventListener('comfyappscopy', () => { drawName(); drawHistory(); drawChoices() })
+
+function appName() {
+  const name = copy('characterSwap')
+  return name === 'characterSwap' ? $('appName').textContent : name
+}
+function drawName() {
+  const name = appName()
+  document.title = `${name} · Comfy`
+  $('navName').textContent = name
+  $('appName').textContent = name
+}
 
 async function drawAuth() {
   const on = await cloud.signedIn().catch(() => false)
@@ -1680,6 +1692,7 @@ setWhere('cloud', false)
 const dropStart = startWhere(desk, WHERE_KEY, () => setWhere('local', false))
 markLocalOff(desk).then((why) => { if (why) { localOff = why; drawChoices() } })
 mountBuildPicker(desk)
+drawName()
 drawAuth()
 drawHistory()
 await readExamples()
