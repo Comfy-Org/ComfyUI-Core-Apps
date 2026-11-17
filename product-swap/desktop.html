@@ -10,6 +10,7 @@
 <script type="module" src="/apps/lib/examples.js"></script>
 <style>
   .note { margin: -4px 2px 0; color: var(--muted-foreground); font-size: 12px; }
+  .link { color: var(--foreground); font-weight: 600; font-size: 12px; }
   .drop { position: relative; border: 1px dashed var(--border-strong); border-radius: var(--radius-card); background: var(--secondary); padding: 16px;
           text-align: center; color: var(--muted-foreground); }
   .drop:hover { border-color: var(--ring); }
@@ -44,8 +45,22 @@
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 12; }
   .shot > video { width: 100%; object-fit: cover; display: block; }
-  .inset { position: absolute; right: 8px; bottom: 8px; width: 30%; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); }
-  .inset video { width: 100%; display: block; }
+  .shot:has(> .cmp) { aspect-ratio: auto; }
+  .cmp { position: relative; width: 100%; overflow: hidden; background: var(--window); user-select: none; --x: 25%; }
+  .cmp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cmp .before { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  .cmp .line { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 6px var(--media-overlay); pointer-events: none; z-index: 2; }
+  .cmp .line::after { content: '⟷'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%;
+                      background: var(--foreground); color: var(--window); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+  .cmp .side { position: absolute; bottom: 8px; padding: 2px 8px; border-radius: 7px; background: var(--media-overlay); font-size: 11px; font-weight: 700; pointer-events: none; z-index: 2; }
+  .cmp .side.l { left: 8px; }
+  .cmp .side.r { right: 8px; color: var(--foreground); }
+  .cmp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; z-index: 3; }
+  .cmp .play { position: absolute; right: 8px; top: 8px; z-index: 4; width: 30px; height: 30px; border-radius: 8px; background: var(--media-overlay); color: var(--foreground); font-size: 12px; }
+  #examples .card.example .cmp > .before { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  #examples .card.example .cmp > .line, #examples .card.example .cmp > input { display: block; }
+  #examples .card.example .cmp > .side { display: block; top: 8px; bottom: auto; }
+  #examples .card.example .ex-use { z-index: 4; }
   .wait b { display: block; color: var(--foreground); font-size: 22px; font-variant-numeric: tabular-nums; }
   .live-pic { position: relative; background: var(--window); min-height: 220px; }
   .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
@@ -90,7 +105,8 @@
         <input type="file" accept="video/*" id="clipFile">
         <div class="plus">+</div>
         <strong>Add a clip with a product in it</strong>
-        <small id="clipHint"></small>
+        <small id="clipHint"></small><br>
+        <button class="link" id="useSample" data-copy="productSwapSampleClip" style="position:relative;z-index:1;margin-top:8px">Use the sample clip</button>
       </div>
       <div id="clipShow" hidden>
         <div class="clip"><video id="clipVideo" muted loop playsinline autoplay></video><button class="x" id="clipClear" title="Remove">×</button></div>
@@ -112,17 +128,25 @@
     <div>
       <div class="label">Your product</div>
       <div class="refs" id="refs"></div>
-      <div class="samples" style="margin-top:8px">Samples:
-        <button class="chip" data-sample="/apps/product-ads/serum.jpg">Serum</button>
-        <button class="chip" data-sample="/apps/product-ads/candle.jpg">Candle</button>
-        <button class="chip" data-sample="/apps/product-ads/bottle.jpg">Bottle</button>
-        <button class="chip" data-sample="/apps/product-ads/dripper.jpg">Dripper</button>
+      <div class="samples" style="margin-top:8px"><span data-copy="productSwapBags">Bags:</span>
+        <button class="chip" data-sample="/apps/product-swap/red-bag.jpg" data-copy="productSwapRedBag">Red bag</button>
+        <button class="chip" data-sample="/apps/product-swap/black-bag.jpg" data-copy="productSwapBlackBag">Black bag</button>
+        <button class="chip" data-sample="/apps/product-swap/straw-bag.jpg" data-copy="productSwapStrawBag">Straw bag</button>
+      </div>
+      <div class="samples" style="margin-top:6px"><span data-copy="productSwapOutfits">Outfits:</span>
+        <button class="chip" data-sample="/apps/product-swap/green-dress.jpg" data-copy="productSwapGreenDress">Green dress</button>
+        <button class="chip" data-sample="/apps/product-swap/black-suit.jpg" data-copy="productSwapBlackSuit">Black suit</button>
+        <button class="chip" data-sample="/apps/product-swap/trench-coat.jpg" data-copy="productSwapTrenchCoat">Trench coat</button>
       </div>
     </div>
 
     <div class="prompt">
       <label for="prompt">What to swap</label>
       <textarea id="prompt">Replace the product in @video1 with the one in @image1.</textarea>
+      <div class="samples" id="quick"><span data-copy="productSwapTry">Try:</span>
+        <button class="chip" data-prompt="bag" data-copy="productSwapBag">Swap the bag</button>
+        <button class="chip" data-prompt="outfit" data-copy="productSwapOutfit">Swap the outfit</button>
+      </div>
       <div class="samples" id="ats"></div>
     </div>
 
@@ -167,6 +191,11 @@ const MODEL_NAME = 'Seedance 2.5'
 const GPU_SECONDS = 6
 const LIMITS = { min: 4, max: 15 }
 const KEEP = ' Keep everything else in @video1 the same: the person, the moves, the place, the light and the camera.'
+const PROMPTS = {
+  bag: 'Replace the bag in @video1 with the bag in @image1.',
+  outfit: 'Change the clothes of the person in @video1 to the outfit in @image1.'
+}
+const SAMPLE_CLIP = '/apps/samples/walk-bag.mp4'
 
 const STEPS = [
   { title: 'Cut your clip', how: 'Comfy Cloud cuts the part of the clip you chose.' },
@@ -520,6 +549,10 @@ function followPlayback() {
 $('clipVideo').addEventListener('playing', () => { if (!following) { following = true; requestAnimationFrame(followPlayback) } })
 $('clipVideo').addEventListener('seeked', () => { if (state.clip) $('trimPlay').style.left = `${($('clipVideo').currentTime / state.clip.duration) * 100}%` })
 $('clipFile').addEventListener('change', (e) => e.target.files[0] && setClip(e.target.files[0], e.target.files[0].name))
+$('useSample').addEventListener('click', async (e) => {
+  e.preventDefault()
+  setClip(await (await fetch(SAMPLE_CLIP)).blob(), SAMPLE_CLIP.split('/').pop())
+})
 $('clipClear').addEventListener('click', clearClip)
 
 async function pieceOf(clip, from, to) {
@@ -568,6 +601,8 @@ function insert(text) {
 }
 document.querySelectorAll('[data-sample]').forEach((b) =>
   b.addEventListener('click', async () => addRef(await (await fetch(b.dataset.sample)).blob(), b.dataset.sample.split('/').pop())))
+document.querySelectorAll('[data-prompt]').forEach((b) =>
+  b.addEventListener('click', () => { $('prompt').value = PROMPTS[b.dataset.prompt]; $('prompt').focus() }))
 
 const BEFORE = [
   { id: 'upload', label: 'Uploading your clip and pictures' },
@@ -834,6 +869,33 @@ function drawLive(t) {
 }
 setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
 
+function compare({ before, after, poster }) {
+  const make = (src, cls) => {
+    const v = h('video', { class: cls, src, loop: '', playsinline: '', autoplay: '', preload: 'auto', ...(poster && cls === 'after' ? { poster } : {}) })
+    v.muted = true
+    return v
+  }
+  const a = make(after, 'after')
+  const b = make(before, 'before')
+  const slider = h('input', { type: 'range', min: '0', max: '100', value: '25', step: '0.1', 'aria-label': said('slideBeforeAfter', 'Slide between before and after') })
+  const box = h('div', { class: 'cmp', style: 'aspect-ratio: 9 / 16' },
+    a, b, h('div', { class: 'line' }), h('span', { class: 'side l' }, said('before', 'Before')), h('span', { class: 'side r' }, said('after', 'After')), slider)
+  slider.addEventListener('input', () => box.style.setProperty('--x', `${slider.value}%`))
+  a.addEventListener('loadedmetadata', () => { if (a.videoWidth && a.videoHeight && !box.closest('#examples')) box.style.aspectRatio = `${a.videoWidth} / ${a.videoHeight}` })
+  const sync = () => {
+    if (Math.abs(b.currentTime - a.currentTime) > 0.12) b.currentTime = a.currentTime
+    if (a.paused && !b.paused) b.pause()
+    if (!a.paused && b.paused) b.play().catch(() => {})
+  }
+  for (const ev of ['timeupdate', 'play', 'pause', 'seeked']) a.addEventListener(ev, sync)
+  const play = h('button', { class: 'play', title: 'Play or pause', 'aria-label': 'Play or pause' }, '❚❚')
+  play.addEventListener('click', () => { a.paused ? a.play().catch(() => {}) : a.pause() })
+  a.addEventListener('play', () => { play.textContent = '❚❚' })
+  a.addEventListener('pause', () => { play.textContent = '▶' })
+  box.append(play)
+  return { box, video: a }
+}
+
 const ago = (t) => {
   const s = Math.round((Date.now() - t) / 1000)
   return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString()
@@ -858,9 +920,9 @@ async function drawHistory() {
     if (t.state === 'waiting') return liveCard(t)
     let shot
     if (t.state === 'done') {
-      shot = h('div', { class: 'shot' },
-        h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }),
-        t.source ? h('div', { class: 'inset', title: 'The part of your clip' }, h('video', { src: urlOf(`${t.id}s`, t.source), muted: '', loop: '', playsinline: '', autoplay: '' })) : null)
+      shot = h('div', { class: 'shot' }, t.source
+        ? compare({ before: urlOf(`${t.id}s`, t.source), after: urlOf(`${t.id}r`, t.result) }).box
+        : h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }))
     } else {
       const at = stagesOf(t).find((x) => x.id === t.failedAt)
       shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${at.label}`) : null, h('p', {}, t.error || 'The run failed.'))))
@@ -922,11 +984,13 @@ const onScreen = new IntersectionObserver((seen) => {
 }, { rootMargin: '200px' })
 function drawExamples() {
   $('examples').replaceChildren(h('div', { class: 'montage' }, ...examples.map((ex) => {
-    const v = h('video', { src: ex.src, poster: ex.poster ?? '', muted: '', loop: '', playsinline: '', preload: 'metadata' })
+    const before = ex.before ?? ex.remix?.clip
+    const pair = before ? compare({ before, after: ex.src, poster: ex.poster }) : null
+    const v = pair?.video ?? h('video', { src: ex.src, poster: ex.poster ?? '', muted: '', loop: '', playsinline: '', preload: 'metadata' })
     v.muted = true
     onScreen.observe(v)
     return h('figure', { class: 'card ex', style: 'margin:0 0 12px' },
-      h('div', { class: 'shot' }, v, h('button', { class: 'recreate', onclick: () => recreate(ex) }, 'Recreate')),
+      h('div', { class: 'shot' }, pair?.box ?? v, h('button', { class: 'recreate', onclick: () => recreate(ex) }, 'Recreate')),
       h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'made' }, ex.made ?? '')))
   })))
 }
@@ -965,7 +1029,15 @@ async function ownerChanged() {
   await drawAuth()
   await drawHistory()
 }
-addEventListener('comfyappscopy', () => { drawName(); drawCloudOnly(); drawHistory() })
+addEventListener('comfyappscopy', () => { drawName(); drawCloudOnly(); drawCopy(); drawHistory() })
+
+function said(key, english) {
+  const line = copy(key)
+  return line === key ? english : line
+}
+function drawCopy() {
+  for (const n of document.querySelectorAll('[data-copy]')) n.textContent = said(n.dataset.copy, n.textContent)
+}
 
 function drawName() {
   const name = copy('productSwap')
@@ -987,6 +1059,7 @@ async function drawAuth() {
 
 drawCloudOnly()
 drawName()
+drawCopy()
 drawRefs()
 drawHow()
 drawAuth()
