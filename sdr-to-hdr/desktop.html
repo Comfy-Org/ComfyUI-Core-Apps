@@ -952,7 +952,7 @@ async function drawHistory() {
         h('p', {}, t.name),
         formats ? h('div', { class: 'fmt' }, formats) : null,
         t.missing ? h('div', { class: 'warn' }, 'This shows a toned-down preview. Update Comfy Desktop to bring the HDR picture and EXR into the app.') : null,
-        h('div', { class: 'acts' }, h('span', {}, `${ago(t.created)} · ${t.nits} nits · ${t.engine ?? ''}`), h('button', { onclick: () => again(t) }, 'Again'), openButton(t), ...downloads))))
+        h('div', { class: 'acts' }, h('span', {}, `${ago(t.created)} · ${t.nits} nits · ${t.engine ?? ''}`), openButton(t), ...downloads))))
   }
   $('history').replaceChildren(h('div', { class: 'grid' }, ...cards))
 }
