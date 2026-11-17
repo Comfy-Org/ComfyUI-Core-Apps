@@ -126,11 +126,6 @@
       <div class="models" id="models"></div>
     </div>
 
-    <div class="seg" id="mode">
-      <button class="on" data-mode="motion">Motion transfer</button>
-      <button data-mode="swap">Object swap</button>
-    </div>
-
     <div>
       <div id="clipPick" class="drop">
         <input type="file" accept="video/*" id="clipFile">
@@ -177,8 +172,8 @@
     </div>
 
     <div class="prompt" id="promptBox">
-      <label for="prompt" id="promptLabel">Prompt</label>
-      <textarea id="prompt"></textarea>
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt">Replace the person in @video1 with the person in @image1.</textarea>
       <div class="samples" id="ats"></div>
     </div>
 
@@ -271,10 +266,7 @@ const EDIT_SIGMAS = {
   local: '1, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0'
 }
 const CARRY = 13
-const KEEP = {
-  motion: ' Keep the exact moves, timing and camera of @video1.',
-  swap: ' Keep everything else in @video1 the same: the person, the moves, the place, the light and the camera.'
-}
+const KEEP = ' Keep the exact moves, timing and camera of @video1.'
 
 const MODELS = [
   { id: 'seedance', name: 'Seedance 2.5', cloud: true, local: 'Seedance runs on Comfy Cloud only' },
@@ -301,7 +293,7 @@ function pipeOf(id, where) {
   ]
   return [
     { title: 'Cut your clip', model: 'the part you chose', how: 'Comfy Cloud cuts the part of the clip you chose.' },
-    { title: 'Make the new clip', model: 'Seedance 2.5', how: 'Seedance 2.5 makes a new clip from it: someone from your pictures doing the same moves, or one thing swapped.' }
+    { title: 'Make the new clip', model: 'Seedance 2.5', how: 'Seedance 2.5 makes a new clip from it: someone from your pictures doing the same moves.' }
   ]
 }
 
@@ -483,14 +475,14 @@ function h3Graph({ where, clip, start, secs, w, h, left, right, seed }) {
   return g
 }
 
-function seedanceGraph({ mode, clipName, start, length, quality = '480p', refNames, prompt }) {
+function seedanceGraph({ clipName, start, length, quality = '480p', refNames, prompt }) {
   const g = {
     v: { class_type: 'LoadVideo', inputs: { file: clipName } },
     cut: { class_type: 'Video Slice', inputs: { video: ['v', 0], start_time: start, duration: length, strict_duration: false } },
     src_save: { class_type: 'SaveVideo', inputs: { video: ['cut', 0], filename_prefix: 'apps/genjutsu/source', format: 'auto', codec: 'auto' } },
     gen: { class_type: 'ByteDance2ReferenceNodeV2', inputs: {
       model: 'Seedance 2.5',
-      'model.prompt': prompt + KEEP[mode],
+      'model.prompt': prompt + KEEP,
       'model.resolution': quality,
       'model.ratio': 'adaptive',
       'model.duration': Math.min(30, Math.max(4, Math.round(length))),
@@ -812,10 +804,7 @@ const dropTake = (t) => takeDb.drop(t)
 
 const WHERE_KEY = `${APP}:where`
 const modelKey = (where) => `${APP}:${where}-model`
-const state = { where: 'cloud', model: DEFAULT_MODEL.cloud, mode: 'motion', clip: null, start: 0, end: 0, length: 5, quality: '480p', refs: [], people: [null, null], prompts: {
-  motion: 'Replace the person in @video1 with the person in @image1.',
-  swap: 'Change the black gi in @video1 to the outfit in @image1.'
-} }
+const state = { where: 'cloud', model: DEFAULT_MODEL.cloud, clip: null, start: 0, end: 0, length: 5, quality: '480p', refs: [], people: [null, null] }
 const open = () => state.model !== 'seedance'
 const storedModel = (where) => {
   const id = localStorage.getItem(modelKey(where))
@@ -837,7 +826,7 @@ function settle() {
 function cloudPrice(id, secs) {
   if (id === 'seedance')
     return priceRun([{
-      workflow: seedanceGraph({ mode: state.mode, clipName: 'clip.mp4', start: 0, length: secs, quality: state.quality, refNames: state.refs.map((_, i) => `picture-${i + 1}.png`), prompt: '' }),
+      workflow: seedanceGraph({ clipName: 'clip.mp4', start: 0, length: secs, quality: state.quality, refNames: state.refs.map((_, i) => `picture-${i + 1}.png`), prompt: '' }),
       hints: { gen: { inputSeconds: secs } },
       gpu: gpuSeconds(id, secs)
     }]).catch(() => null)
@@ -872,7 +861,6 @@ function drawChoices() {
   const free = open()
   for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
-  $('mode').hidden = free
   $('refsBox').hidden = free
   $('promptBox').hidden = free
   $('opts').hidden = free
@@ -903,20 +891,6 @@ $('models').addEventListener('click', (e) => { const b = e.target.closest('butto
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawModels() })
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
-
-function drawMode() {
-  for (const b of $('mode').children) b.classList.toggle('on', b.dataset.mode === state.mode)
-  $('promptLabel').textContent = state.mode === 'motion' ? 'Prompt' : 'What to change'
-  $('prompt').value = state.prompts[state.mode]
-}
-$('mode').addEventListener('click', (e) => {
-  const m = e.target.closest('button')?.dataset.mode
-  if (!m) return
-  state.prompts[state.mode] = $('prompt').value
-  state.mode = m
-  drawMode()
-  drawPrice()
-})
 
 const MIN_CLIP = Math.min(...Object.values(LIMITS).map((l) => l.min))
 async function setClip(blob, name) {
@@ -1125,7 +1099,7 @@ function drawRefs() {
   if (state.refs.length < 3) {
     const file = h('input', { type: 'file', accept: 'image/*', multiple: '' })
     file.addEventListener('change', async () => { for (const f of file.files) await addRef(f, f.name) })
-    tiles.push(h('label', { class: 'ref add', title: 'Add pictures of a person, a product or clothes' }, '+', file))
+    tiles.push(h('label', { class: 'ref add', title: 'Add pictures of a person' }, '+', file))
   }
   $('refs').replaceChildren(...tiles)
   const tags = ['@video1', ...state.refs.map((_, i) => `@image${i + 1}`)]
@@ -1291,7 +1265,7 @@ $('go').addEventListener('click', async () => {
   if (!state.clip) return say('Add a clip first.', true)
   if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
   const free = open()
-  if (!free && state.mode === 'motion' && !state.refs.length) return say('Add at least one picture of who takes the moves.', true)
+  if (!free && !state.refs.length) return say('Add at least one picture of who takes the moves.', true)
   if (free && (!state.people[0] || !state.people[1])) return say('Add a picture of each person to put in: left and right.', true)
   const prompt = free ? null : $('prompt').value.trim()
   if (!free && !prompt) return say('Say what to do.', true)
@@ -1319,7 +1293,7 @@ $('go').addEventListener('click', async () => {
   const from = tenth(state.start)
   const others = free ? state.people : state.refs
   const take = {
-    id: `take-${stamp}`, created: Date.now(), where, model, mode: free ? null : state.mode, prompt, secs, length: secs, start: from,
+    id: `take-${stamp}`, created: Date.now(), where, model, prompt, secs, length: secs, start: from,
     quality: free ? null : state.quality, parts: model === 'scail2' ? segmentsOf(scailFrames(secs)).length : 1,
     pic: (free ? state.people[0]?.blob : state.refs[0]?.blob) ?? null, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
     bytes0: [clip, ...others].reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
@@ -1380,7 +1354,7 @@ $('go').addEventListener('click', async () => {
     drawLive(take)
     take.graph = free
       ? graphOf(model, { where, clip: part.uploaded[slot], start: offset, secs, w: clip.w, h: clip.h, left: state.people[0].uploaded[slot], right: state.people[1].uploaded[slot], seed: Math.floor(Math.random() * 2 ** 31) })
-      : seedanceGraph({ mode: state.mode, clipName: part.uploaded[slot], start: offset, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt })
+      : seedanceGraph({ clipName: part.uploaded[slot], start: offset, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt })
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model }), lateRun(take))
@@ -1534,7 +1508,7 @@ async function drawHistory() {
   if (!takes.length) {
     $('history').replaceChildren(h('div', { class: 'empty' }, h('div', {},
       h('h1', {}, 'One clip,', h('br'), 'many takes'),
-      h('p', {}, 'Take the moves from a clip and give them to someone from your pictures, or swap one thing in it and keep the rest. Pick the model and where it runs on the left.'))))
+      h('p', {}, 'Take the moves from a clip and give them to someone from your pictures. Pick the model and where it runs on the left.'))))
     return
   }
   $('history').replaceChildren(h('div', { class: 'grid' }, ...takes.map((stored) => {
@@ -1617,7 +1591,7 @@ function drawExamples() {
     v.muted = true
     onScreen.observe(v)
     return h('figure', { class: 'card ex', style: 'margin:0 0 12px' },
-      h('div', { class: 'shot' }, v, h('span', { class: 'tag' }, ex.remix?.mode === 'swap' ? 'Object swap' : 'Motion transfer'),
+      h('div', { class: 'shot' }, v, h('span', { class: 'tag' }, 'Motion transfer'),
         h('button', { class: 'recreate', onclick: () => recreate(ex) }, 'Recreate')),
       h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'made' }, ex.made ?? '')))
   })))
@@ -1629,10 +1603,7 @@ async function recreate(ex) {
   const moved = state.where !== 'cloud'
   if (moved) setWhere('cloud')
   if (state.model !== 'seedance') setModel('seedance')
-  state.prompts[state.mode] = $('prompt').value
-  state.mode = r.mode ?? 'motion'
-  state.prompts[state.mode] = r.prompt ?? state.prompts[state.mode]
-  drawMode()
+  if (r.prompt) $('prompt').value = r.prompt
   state.length = r.length ?? 5
   state.quality = r.quality ?? '480p'
   $('quality').value = state.quality
@@ -1684,7 +1655,6 @@ async function drawAuth() {
   $('who').textContent = on ? `Signed in ${how}` : ''
 }
 
-drawMode()
 drawRefs()
 drawPeople()
 setWhere('cloud', false)
