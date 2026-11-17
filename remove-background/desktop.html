@@ -1009,7 +1009,7 @@ function resultCard(t) {
     h('span', { class: 'push' }), dl)
   return h('figure', { class: 'card' }, shot,
     h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), tools,
-      h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('span', {}, t.model ?? ''), h('button', { class: 'act push', onclick: () => again(t) }, 'Again'), openButton(t), deleteButton(t))))
+      h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('span', {}, t.model ?? ''), h('span', { class: 'push' }), openButton(t), deleteButton(t))))
 }
 const copyOr = (key, english) => { const text = copy(key); return text === key ? english : text }
 function deleteButton(t) {
