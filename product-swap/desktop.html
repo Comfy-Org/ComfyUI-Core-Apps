@@ -1018,8 +1018,8 @@ async function keepInAccount(runId) {
 
 let examples = []
 async function readExamples() {
-  const all = await (await fetch('/apps/apps.json', { cache: 'no-store' })).json().catch(() => [])
-  examples = all.find((a) => a.id === APP)?.examples ?? []
+  const all = await fetch('/apps/apps.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+  examples = (Array.isArray(all) ? all : []).find((a) => a.id === APP)?.examples ?? []
 }
 const onScreen = new IntersectionObserver((seen) => {
   for (const e of seen) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()

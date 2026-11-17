@@ -43,9 +43,12 @@ function el(tag, attrs = {}, ...children) {
 }
 
 async function readApps() {
-  return (
-    await (await fetch('/apps/apps.json', { cache: 'no-store' })).json()
-  ).filter((a) => Array.isArray(a.steps) || typeof a.page === 'string')
+  const list = await fetch('/apps/apps.json', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+  return Array.isArray(list)
+    ? list.filter((a) => Array.isArray(a.steps) || typeof a.page === 'string')
+    : null
 }
 
 async function refreshAuth() {
@@ -2399,7 +2402,7 @@ async function renderApp(app, exampleId) {
 }
 
 async function show() {
-  apps = await readApps()
+  apps = (await readApps()) ?? apps
   const id = location.hash.replace(/^#\/?/, '').replace(/\?.*$/, '')
   const example = new URLSearchParams(location.hash.split('?')[1] ?? '').get(
     'example'
