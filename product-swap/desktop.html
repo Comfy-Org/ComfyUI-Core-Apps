@@ -99,7 +99,22 @@
       <img src="/apps/product-swap/cover.jpg" alt="" loading="lazy">
       <div><b id="appName">Product Swap</b><span>Same clip, your product.</span></div>
     </div>
-    <p class="note" id="cloudOnly">Runs on Comfy Cloud. This app uses partner models.</p>
+
+    <div>
+      <div class="label">Run on</div>
+      <div class="seg" id="where">
+        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
+        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+      </div>
+    </div>
+    <p class="note" id="whereNote">On Comfy Cloud, this app uses Seedance 2.5, a partner model, and spends credits.</p>
+
+    <div class="local" id="localBox" hidden>
+      <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
+      <div class="addr"><input id="addr" spellcheck="false"><button id="connect" data-copy="productSwapConnect">Connect</button></div>
+      <p class="conn" id="conn"></p>
+      <div class="help" id="help" hidden></div>
+    </div>
 
     <div>
       <div class="label">Your product</div>
@@ -143,7 +158,7 @@
       </div>
     </div>
 
-    <div>
+    <div id="opts">
       <label class="label" for="quality">Quality</label>
       <select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select>
     </div>
@@ -163,7 +178,7 @@
     <template id="how-short" data-title="How Product Swap works" data-title-line="productSwapHowTitle">
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="productSwapHowAdd">Add your product</b><p data-line="productSwapHowAddNote">Up to three pictures of it.</p></li>
-        <li data-icon="film"><b data-line="howAddClip">Add a clip</b><p data-line="howClipSeconds" data-min="4" data-max="15">Pick 4 to 15 seconds of it.</p></li>
+        <li data-icon="film"><b data-line="howAddClip">Add a clip</b><p data-line="howClipSeconds" data-min="4" data-max="15" data-how-clip>Pick 4 to 15 seconds of it.</p></li>
         <li data-icon="sparkles"><b data-line="howPressGenerate">Press Generate</b><p data-line="productSwapHowPressNote">Your clip comes back with your product in it.</p></li>
       </ol>
       <div class="how-good">
@@ -171,7 +186,7 @@
         <ul>
           <li data-line="productSwapHowSay">Say what to swap, like the bottle in her hand.</li>
           <li data-line="productSwapHowRest">The rest of the clip stays the same.</li>
-          <li data-line="howCloudCredits">It runs on Comfy Cloud and uses credits.</li>
+          <li data-line="howCloudCredits" data-how-where>It runs on Comfy Cloud and uses credits.</li>
         </ul>
       </div>
     </template>
@@ -183,28 +198,34 @@
 
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
-import { openLive } from '/apps/lib/live.js'
+import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { deskRun, track } from '/apps/lib/track.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
+import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
-import { cloudRunState, reopenAs } from '/apps/lib/run-state.js'
-import { cloudOutput, FETCH_TRIES, fetchFailed } from '/apps/lib/cloud-output.js'
+import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
 import { t as copy } from '/apps/lib/copy.js'
 import { createStage } from '/apps/lib/create.js'
-import { icon } from '/apps/lib/panel.js'
+import { byUser, icon } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { popoverFor, tryExamples } from '/apps/lib/try-examples.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
 const APP = 'product-swap'
-const MODEL = 'seedance'
-const MODEL_NAME = 'Seedance 2.5'
 const GPU_SECONDS = 6
-const LIMITS = { min: 4, max: 15 }
+const MODELS = {
+  seedance: { name: 'Seedance 2.5', min: 4, max: 15 },
+  h3: { name: 'MiniMax H3', min: 3, max: 10 }
+}
+const MODEL_AT = { cloud: 'seedance', local: 'h3' }
+const modelOf = (id) => MODELS[id] ?? MODELS.seedance
 const KEEP = ' Keep everything else in @video1 the same: the person, the moves, the place, the light and the camera.'
 const PROMPTS = {
   bag: 'Replace the bag in @video1 with the bag in @image1.',
@@ -212,12 +233,104 @@ const PROMPTS = {
 }
 const SAMPLE_CLIP = '/apps/samples/neon-walk.mp4'
 
-const STEPS = [
-  { title: 'Cut your clip', how: 'Comfy Cloud cuts the part of the clip you chose.' },
-  { title: 'Make the new clip', how: 'Seedance 2.5 makes the clip again with your product in place of the thing you named, and keeps the rest the same.' }
-]
-const RUN_STAGES = [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'gen', label: 'Seedance 2.5 is making your video' }, { id: 'save', label: 'Saving the new clip' }]
-const KEY_NODES = [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']]
+const HF_H3 = 'https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main'
+const FILES = {
+  h3: { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'minimax_h3_ref2va_pruned_int8_convrot.safetensors', label: 'MiniMax H3 Int8', size: 20970379616, url: `${HF_H3}/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors` },
+  h3Text: { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors', label: 'Qwen3-VL 32B text encoder', size: 15687142551, url: `${HF_H3}/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` },
+  h3Vae: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'minimax_h3_video_vae_int8_convrot.safetensors', label: 'H3 video VAE', size: 2811065184, url: `${HF_H3}/vae/minimax_h3_video_vae_int8_convrot.safetensors` },
+  h3Audio: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'minimax_h3_audio_vae_fp32.safetensors', label: 'H3 sound VAE', size: 605254808, url: `${HF_H3}/vae/minimax_h3_audio_vae_fp32.safetensors` },
+  h3Turbo: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors', label: 'H3 4-step speed-up LoRA', size: 1956193000, url: `${HF_H3}/loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors` }
+}
+const LOCAL_FILES = Object.values(FILES)
+const LOCAL_NODES = ['MiniMaxH3ReferenceToVideo', 'VideoFrameSample', 'GetImageSize', 'ComfyMathExpression', 'RebatchImages', 'RepeatImageBatch', 'ComfySwitchNode', 'ImageFromBatch', 'BatchImagesNode']
+const H3_FPS = 24
+const SAVE_AUTO = { format: 'auto', codec: 'auto', 'format.codec': 'auto' }
+
+function pipeOf(where) {
+  if (where === 'local') return [
+    { title: copy('productSwapCutTitle'), how: copy('productSwapLocalCutHow') },
+    { title: copy('productSwapMakeTitle'), how: copy('productSwapLocalMakeHow') }
+  ]
+  return [
+    { title: 'Cut your clip', how: 'Comfy Cloud cuts the part of the clip you chose.' },
+    { title: 'Make the new clip', how: 'Seedance 2.5 makes the clip again with your product in place of the thing you named, and keeps the rest the same.' }
+  ]
+}
+const RUN_STAGES = {
+  seedance: [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'gen', label: 'Seedance 2.5 is making your video' }, { id: 'save', label: 'Saving the new clip' }],
+  h3: [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'make', label: () => copy('productSwapH3Making') }, { id: 'save', label: 'Saving the new clip' }]
+}
+const KEY_NODES = {
+  seedance: [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']],
+  h3: [[/^(cut|parts|h_count|h_frames_24|h_repeat|h_slow|h_in_fps|h_each|h_repeated|h_joined|h_frames_in|h_timed|h_24fps|h_ref|h_ref_count|h_pad|h_last|h_tail|h_padded|h_ref_frames)$/, 'prep'], [/^h_sample$/, 'make'], [/^(out_video|save)$/, 'save']]
+}
+const SAMPLING = { seedance: { node: 'gen', stage: 'gen' }, h3: { node: 'h_sample', stage: 'make' } }
+const runStages = (t) => RUN_STAGES[t.model] ?? RUN_STAGES.seedance
+
+const o = (id, i = 0) => [id, i]
+function workSize(w, h, pixels, step = 32) {
+  const k = Math.sqrt(pixels / (w * h))
+  return [Math.max(step, Math.round((w * k) / step) * step), Math.max(step, Math.round((h * k) / step) * step)]
+}
+function h3Length(secs) {
+  const n = Math.max(5, Math.round(secs * H3_FPS))
+  return n + ((((5 - (n % 17)) % 17) + 17) % 17)
+}
+
+function h3Graph({ clipName, start, length, w, h, refNames, prompt, seed }) {
+  const named = refNames.map((_, i) => prompt.includes(`@image${i + 1}`))
+  const used = named.some(Boolean) ? refNames.filter((_, i) => named[i]) : refNames
+  const text = used.reduce((t, name, j) => t.replaceAll(`@image${refNames.indexOf(name) + 1}`, `<Picture ${j + 1}>`), prompt + KEEP).replaceAll('@video1', '<Video 1>')
+  const [W, H] = workSize(w, h, 864 * 480)
+  const frames = h3Length(length)
+  const g = {
+    clip: { class_type: 'LoadVideo', inputs: { file: clipName } },
+    cut: { class_type: 'Video Slice', inputs: { video: o('clip'), start_time: start, duration: length, strict_duration: false } },
+    parts: { class_type: 'GetVideoComponents', inputs: { video: o('cut') } },
+    h_count: { class_type: 'GetImageSize', inputs: { image: o('parts', 0) } },
+    h_frames_24: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, round(a * ${H3_FPS} / b))`, 'values.a': o('h_count', 2), 'values.b': o('parts', 2) } },
+    h_repeat: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, ceil(${H3_FPS} / a))`, 'values.a': o('parts', 2) } },
+    h_slow: { class_type: 'ComfyMathExpression', inputs: { expression: `a < ${H3_FPS}`, 'values.a': o('parts', 2) } },
+    h_in_fps: { class_type: 'ComfyMathExpression', inputs: { expression: 'a * b', 'values.a': o('parts', 2), 'values.b': o('h_repeat', 1) } },
+    h_each: { class_type: 'RebatchImages', inputs: { images: o('parts', 0), batch_size: 1 } },
+    h_repeated: { class_type: 'RepeatImageBatch', inputs: { image: o('h_each'), amount: o('h_repeat', 1) } },
+    h_joined: { class_type: 'RebatchImages', inputs: { images: o('h_repeated'), batch_size: 4096 } },
+    h_frames_in: { class_type: 'ComfySwitchNode', inputs: { switch: o('h_slow', 2), on_false: o('parts', 0), on_true: o('h_joined') } },
+    h_timed: { class_type: 'CreateVideo', inputs: { images: o('h_frames_in'), fps: o('h_in_fps', 0) } },
+    h_24fps: { class_type: 'VideoFrameSample', inputs: { video: o('h_timed'), num_frames: o('h_frames_24', 1), strategy: 'uniform', seed: 0 } },
+    h_ref: { class_type: 'GetVideoComponents', inputs: { video: o('h_24fps') } },
+    h_ref_count: { class_type: 'GetImageSize', inputs: { image: o('h_ref', 0) } },
+    h_pad: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, ${frames} - a)`, 'values.a': o('h_ref_count', 2) } },
+    h_last: { class_type: 'ImageFromBatch', inputs: { image: o('h_ref', 0), batch_index: -1, length: 1 } },
+    h_tail: { class_type: 'RepeatImageBatch', inputs: { image: o('h_last'), amount: o('h_pad', 1) } },
+    h_padded: { class_type: 'BatchImagesNode', inputs: { 'images.image0': o('h_ref', 0), 'images.image1': o('h_tail') } },
+    h_ref_frames: { class_type: 'ImageFromBatch', inputs: { image: o('h_padded'), batch_index: 0, length: frames } },
+    src_save: { class_type: 'SaveVideo', inputs: { video: o('cut'), filename_prefix: `apps/${APP}/source`, ...SAVE_AUTO } },
+    h_unet: { class_type: 'UNETLoader', inputs: { unet_name: FILES.h3.name, weight_dtype: 'default' } },
+    h_turbo: { class_type: 'LoraLoaderModelOnly', inputs: { model: o('h_unet'), lora_name: FILES.h3Turbo.name, strength_model: 1 } },
+    h_clip: { class_type: 'CLIPLoader', inputs: { clip_name: FILES.h3Text.name, type: 'minimax', device: 'default' } },
+    h_vae: { class_type: 'VAELoader', inputs: { vae_name: FILES.h3Vae.name } },
+    h_audio_vae: { class_type: 'VAELoader', inputs: { vae_name: FILES.h3Audio.name } },
+    h_r2v: { class_type: 'MiniMaxH3ReferenceToVideo', inputs: {
+      clip: o('h_clip'), prompt: text, width: W, height: H, length: frames, ref_image_size: 'match', vae: o('h_vae'), audio_vae: o('h_audio_vae'),
+      'ref_videos.ref_video_0': o('h_ref_frames'), 'ref_video_audios.ref_video_audio_0': o('parts', 1)
+    } },
+    h_noise: { class_type: 'RandomNoise', inputs: { noise_seed: seed } },
+    h_guide: { class_type: 'BasicGuider', inputs: { model: o('h_turbo'), conditioning: o('h_r2v', 0) } },
+    h_pick: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'res_multistep' } },
+    h_steps: { class_type: 'BasicScheduler', inputs: { model: o('h_turbo'), scheduler: 'simple', steps: 4, denoise: 1 } },
+    h_sample: { class_type: 'SamplerCustomAdvanced', inputs: { noise: o('h_noise'), guider: o('h_guide'), sampler: o('h_pick'), sigmas: o('h_steps'), latent_image: o('h_r2v', 1) } },
+    h_frames: { class_type: 'VAEDecode', inputs: { samples: o('h_sample'), vae: o('h_vae') } },
+    h_sound: { class_type: 'VAEDecodeAudio', inputs: { samples: o('h_sample'), vae: o('h_audio_vae') } },
+    out_video: { class_type: 'CreateVideo', inputs: { images: o('h_frames'), audio: o('h_sound'), fps: H3_FPS } },
+    save: { class_type: 'SaveVideo', inputs: { video: o('out_video'), filename_prefix: `apps/${APP}/result`, ...SAVE_AUTO } }
+  }
+  used.forEach((name, i) => {
+    g[`h_pic${i + 1}`] = { class_type: 'LoadImage', inputs: { image: name } }
+    g.h_r2v.inputs[`ref_images.ref_image_${i}`] = o(`h_pic${i + 1}`)
+  })
+  return g
+}
 
 function seedanceGraph({ clipName, start, length, quality = '480p', refNames, prompt }) {
   const g = {
@@ -253,6 +366,7 @@ function seedanceGraph({ clipName, start, length, quality = '480p', refNames, pr
 }
 
 const bridge = window.comfyDesktopApps
+const desk = localDesk(bridge)
 const $ = (id) => document.getElementById(id)
 const h = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag)
@@ -296,7 +410,7 @@ const cloud = bridge
       signedIn: async () => !!(await bridge.getAuthState()).signedIn,
       signIn: () => bridge.signIn(),
       upload: async (blob, name) => (await bridge.uploadFile(new Uint8Array(await blob.arrayBuffer()), name)).name,
-      run: async (g, _client, opts) => (await deskRun(bridge, g, opts)).runId,
+      run: async (g, _client, _tag, opts) => (await deskRun(bridge, g, opts)).runId,
       async status(id) {
         const r = await bridge.getRun(id)
         if (r.state !== 'waiting' || r.createdAt == null) return null
@@ -360,21 +474,209 @@ const cloud = bridge
       fetch: (f, onProgress) => cloudOutput(web, f, onProgress, 'video/mp4')
     }
 
+const ADDR_KEY = `${APP}:comfyui`
+const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
+let localFiles = {}
+let localNodes = {}
+let localReady = false
+let localVersion = ''
+let localGpu = ''
+const connText = () => copy(localGpu ? 'productSwapConnectedOn' : 'productSwapConnected', { version: localVersion, gpu: localGpu })
+let localLive = null
+let localOff = ''
+let localPlace = ''
+async function local(path, init = {}) {
+  if (desk) {
+    let got
+    try {
+      got = await desk.localFetch({ method: init.method ?? 'GET', path, body: init.body, fileName: init.fileName })
+    } catch {
+      throw Object.assign(new Error(copy('productSwapDesktopUnreachable')), { off: true })
+    }
+    const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
+    if (!res.ok) throw new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) }))
+    return res
+  }
+  let res
+  try {
+    res = await fetch(`${localUrl()}${path}`, { ...init, credentials: 'omit' })
+  } catch {
+    const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
+    throw up
+      ? Object.assign(new Error(copy('productSwapLocalBlocks', { url: localUrl() })), { blocked: true })
+      : Object.assign(new Error(copy('productSwapNothingAt', { urls: localUrl() })), { off: true })
+  }
+  if (res.status === 403) throw Object.assign(new Error(copy('productSwapTurnedAway')), { blocked: true })
+  if (!res.ok) throw new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) }))
+  return res
+}
+const here = {
+  live: true,
+  async upload(blob, name) {
+    let init
+    if (desk) init = { method: 'POST', body: new Uint8Array(await blob.arrayBuffer()), fileName: name }
+    else {
+      const form = new FormData()
+      form.append('image', blob, name)
+      form.append('overwrite', 'true')
+      init = { method: 'POST', body: form }
+    }
+    const got = await (await local('/upload/image', init)).json()
+    return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
+  },
+  async run(g, clientId, tag) {
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+    const body = await res.json()
+    const bad = Object.values(body.node_errors ?? {})[0]
+    if (bad) throw new Error(copy('productSwapLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message || '' }))
+    return body.prompt_id
+  },
+  status: async () => null,
+  async poll(id) {
+    const r = await localRunState(local, id)
+    return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs).map((f) => ({ ...f, runId: id })) } : r
+  },
+  async fetch(f, onProgress) {
+    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output', prompt_id: f.runId })
+    return readBlob(await local(`/view?${q}`), onProgress, 'video/mp4')
+  }
+}
+
+function showHelp(err) {
+  const site = location.origin
+  $('help').hidden = false
+  $('help').replaceChildren(
+    h('b', {}, err.message), h('br'),
+    ...(err.off
+      ? rich('productSwapStartHelp', { comfyui: h('b', {}, 'http://127.0.0.1:8188'), desktop: h('b', {}, 'http://127.0.0.1:8000') })
+      : []),
+    ...(err.blocked
+      ? [copy('productSwapAllowHelp'), h('code', {}, `--enable-cors-header ${site}`),
+         h('p', { style: 'margin:8px 0 0' }, ...rich('productSwapDesktopCors', { site: h('b', {}, site) }))]
+      : [])
+  )
+}
+function showModelHelp(missing, lead) {
+  $('help').hidden = false
+  $('help').replaceChildren(h('b', {}, lead), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, ...rich('productSwapIntoFolder', { name: h('a', { href: m.url, style: 'text-decoration:underline' }, m.name), folder: m.folder }))))
+}
+const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+const LOADERS = [...new Set(LOCAL_FILES.map((m) => `${m.node}|${m.field}`))]
+const missingModels = () => LOCAL_FILES.filter((m) => !(localFiles[`${m.node}|${m.field}`] ?? []).includes(m.name))
+const tooOld = () => LOCAL_NODES.some((n) => !localNodes[n])
+const OLD = () => copy(desk ? 'productSwapDesktopTooOld' : 'productSwapComfyTooOld')
+async function readLocalFiles() {
+  localFiles = {}
+  localNodes = {}
+  for (const n of LOCAL_NODES) localNodes[n] = !!(await (await local(`/object_info/${n}`)).json())[n]
+  for (const key of LOADERS) {
+    const [node, field] = key.split('|')
+    const info = await (await local(`/object_info/${node}`)).json()
+    localFiles[key] = comboOptions(info[node]?.input?.required?.[field])
+  }
+}
+function onDownload(d) {
+  const t = [...active.values()].find((x) => x.stage === 'models' && x.needs?.some((m) => m.name === d.name))
+  if (!t) return
+  t.got ??= {}
+  t.got[d.name] = { done: d.done ?? 0, total: d.total || t.needs.find((m) => m.name === d.name).size }
+  const all = t.needs.map((m) => t.got[m.name] ?? { done: 0, total: m.size })
+  t.bytes = { done: all.reduce((n, x) => n + x.done, 0), total: all.reduce((n, x) => n + x.total, 0) }
+  const now = t.needs.find((m) => (t.got[m.name]?.done ?? 0) < (t.got[m.name]?.total ?? m.size))
+  t.note = now ? `downloading ${now.label}` : ''
+  drawLive(t)
+}
+async function getModels(t) {
+  for (const m of t.needs) {
+    if (t.stopping) return
+    const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
+    if (r?.state !== 'done') throw new Error(copy('productSwapDownloadYourself', { why: r?.error || copy('productSwapCouldNotDownload', { name: m.label }), file: m.name, folder: m.folder }))
+  }
+  await readLocalFiles()
+}
+function deskLive(clientId) {
+  const off = desk.onLocalEvent((msg) => (msg?.type === 'download' ? onDownload(msg.data ?? {}) : readMessage(msg, onLive)))
+  return { clientId, close: off }
+}
+const deskPlace = (local) => (local?.name ? `desktop:${local.name}` : '')
+const placeNow = () => (desk ? localPlace : localUrl())
+async function openDesk(started) {
+  await readLocalFiles()
+  localPlace = deskPlace(started)
+  localReady = true
+  localLive?.close()
+  localLive = deskLive(started.clientId)
+  drawChoices()
+  drawHistory()
+}
+async function connect(tried = []) {
+  localStorage.setItem(ADDR_KEY, localUrl())
+  $('conn').className = 'conn'
+  $('conn').textContent = copy('productSwapConnecting')
+  $('help').hidden = true
+  localReady = false
+  localPlace = ''
+  try {
+    const stats = await (await local('/system_stats')).json()
+    await readLocalFiles()
+    localVersion = stats.system?.comfyui_version ?? ''
+    localGpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
+    $('conn').className = 'conn ok'
+    $('conn').textContent = connText()
+    localLive?.close()
+    localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
+    localPlace = localUrl()
+    localReady = true
+    drawChoices()
+    drawHistory()
+  } catch (err) {
+    const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
+    if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
+    if (err.off && tried.length) { $('addr').value = tried[0]; err.message = copy('productSwapNothingAt', { urls: new Intl.ListFormat(document.documentElement.lang || 'en', { type: 'disjunction' }).format([...tried, KNOWN.find((u) => !tried.includes(u))]) }) }
+    $('conn').className = 'conn bad'
+    $('conn').textContent = copy('productSwapNotConnected')
+    showHelp(err)
+  }
+}
+function drawMissing() {
+  if (desk || !localReady || state.where !== 'local') return
+  if (tooOld()) {
+    $('help').hidden = true
+    $('conn').className = 'conn bad'
+    $('conn').textContent = copy('productSwapConnectedTooOld', { version: localVersion })
+    return
+  }
+  const missing = missingModels()
+  $('help').hidden = !missing.length
+  if (!missing.length) { $('conn').className = 'conn ok'; $('conn').textContent = connText(); return }
+  $('conn').className = 'conn bad'
+  $('conn').textContent = missing.length === 1 ? copy('productSwapMissingModel') : copy('productSwapMissingModels', { count: missing.length })
+  showModelHelp(missing, copy('productSwapDownloadThen'))
+}
+
 const takeDb = takeStore(APP)
 const saveTake = (t) => takeDb.save(t)
 const allTakes = () => takeDb.all()
 const dropTake = (t) => takeDb.drop(t)
 
-const state = { clip: null, start: 0, end: 0, length: 5, quality: '480p', refs: [] }
+const WHERE_KEY = `${APP}:where`
+const state = { where: 'cloud', clip: null, start: 0, end: 0, length: 5, quality: '480p', refs: [] }
+const current = () => modelOf(MODEL_AT[state.where])
+const MIN_CLIP = Math.min(...Object.values(MODELS).map((m) => m.min))
 const tenth = (s) => Math.round(s * 10) / 10
 const clipEnd = () => Math.floor(state.clip.duration * 10) / 10
-const clipShort = () => !!state.clip && clipEnd() < LIMITS.min
-const shortText = () => `This clip is ${clipEnd().toFixed(1)} s. ${MODEL_NAME} needs at least ${LIMITS.min} s.`
+const clipShort = () => !!state.clip && clipEnd() < current().min
+const shortText = () => `This clip is ${clipEnd().toFixed(1)} s. ${current().name} needs at least ${current().min} s.`
 const seconds = () => (state.clip ? tenth(state.end - state.start) : state.length)
+function settle() {
+  if (state.where === 'local' && localOff) state.where = 'cloud'
+  state.length = Math.max(current().min, Math.min(current().max, state.length))
+}
 
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
+  if (state.where === 'local') { $('goPrice').textContent = '· free'; $('goPrice').title = ''; return }
   const secs = seconds()
   const est = await priceRun([{
     workflow: seedanceGraph({ clipName: 'clip.mp4', start: 0, length: secs, quality: state.quality, refNames: state.refs.map((_, i) => `picture-${i + 1}.png`), prompt: '' }),
@@ -387,11 +689,51 @@ async function drawPrice() {
 }
 function drawHow() {
   $('how').replaceChildren(
-    h('h2', {}, `${MODEL_NAME} on Comfy Cloud`),
-    h('ol', {}, ...STEPS.map((s) => h('li', {}, h('b', {}, s.title), `. ${s.how}`))))
+    h('h2', {}, copy('productSwapHowHeading', { model: current().name, where: copy(state.where === 'local' ? 'whereLocal' : 'whereCloud') })),
+    h('ol', {}, ...pipeOf(state.where).map((s) => h('li', {}, h('b', {}, s.title), `. ${s.how}`))))
 }
-$('clipDrop').title = `A clip with a product in it. You pick ${LIMITS.min} to ${LIMITS.max} seconds of it.`
+function drawHowWhere() {
+  const local = state.where === 'local'
+  const key = local ? 'productSwapHowLocal' : 'howCloudCredits'
+  const line = local
+    ? said('productSwapHowLocal', 'It runs on your ComfyUI on this computer with MiniMax H3 and uses no credits.')
+    : said('howCloudCredits', 'It runs on Comfy Cloud and uses credits.')
+  for (const n of [...$('how-short').content.querySelectorAll('[data-how-where]'), ...document.querySelectorAll('[data-how-where]')]) {
+    n.dataset.line = key
+    n.textContent = line
+  }
+  const { min, max } = current()
+  const clip = copy('howClipSeconds', { min, max }, `Pick ${min} to ${max} seconds of it.`)
+  for (const n of [...$('how-short').content.querySelectorAll('[data-how-clip]'), ...document.querySelectorAll('[data-how-clip]')]) {
+    n.dataset.min = String(min)
+    n.dataset.max = String(max)
+    n.textContent = clip
+  }
+}
+function drawChoices() {
+  settle()
+  const local = state.where === 'local'
+  for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
+  $('localBox').hidden = !local || !!desk
+  $('opts').hidden = local
+  $('clipDrop').title = `A clip with a product in it. You pick ${current().min} to ${current().max} seconds of it.`
+  if (state.clip) { fitSpan(); drawTrim() }
+  drawNote()
+  drawPrice()
+  drawHow()
+  drawHowWhere()
+  drawMissing()
+}
+function setWhere(where, save = true) {
+  state.where = where === 'local' && !localOff ? 'local' : 'cloud'
+  if (save) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  drawChoices()
+  if (state.where === 'local' && !localReady && !desk) connect()
+}
+$('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, byUser(e)) })
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawPrice() })
+$('connect').addEventListener('click', () => connect())
+$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
 const CLIP_EXT = /\.(mp4|mov|webm)$/i
 async function setClip(blob, name) {
@@ -400,7 +742,7 @@ async function setClip(blob, name) {
   v.src = url
   const ok = await new Promise((done) => { v.onloadedmetadata = () => done(true); v.onerror = () => done(false) })
   if (!ok || !Number.isFinite(v.duration)) { say('This clip would not play here. Try an MP4.', true); return clearClip() }
-  if (v.duration < LIMITS.min) { say(`Pick a clip at least ${LIMITS.min} seconds long.`, true); return clearClip() }
+  if (v.duration < MIN_CLIP) { say(`Pick a clip at least ${MIN_CLIP} seconds long.`, true); return clearClip() }
   if (state.clip) URL.revokeObjectURL(state.clip.url)
   state.clip = { blob, name, ext: (name.match(CLIP_EXT)?.[1] ?? 'mp4').toLowerCase(), url, duration: v.duration, w: v.videoWidth || 1280, h: v.videoHeight || 720, uploaded: {}, pieces: {} }
   stage.remember($('clipFile'), [new File([blob], name, { type: blob.type })])
@@ -426,7 +768,7 @@ function clearClip() {
 }
 
 function fitSpan(length = state.end - state.start) {
-  const { min, max } = LIMITS
+  const { min, max } = current()
   const top = clipEnd()
   if (top < min) { state.start = 0; state.end = top; return }
   const len = tenth(Math.min(max, top, Math.max(min, length)))
@@ -434,7 +776,7 @@ function fitSpan(length = state.end - state.start) {
   state.end = tenth(state.start + len)
 }
 function moveEdge(edge, t) {
-  const { min, max } = LIMITS
+  const { min, max } = current()
   if (edge === 'start') state.start = tenth(Math.min(state.end - min, Math.max(state.end - max, 0, t)))
   else state.end = tenth(Math.max(state.start + min, Math.min(state.start + max, clipEnd(), t)))
 }
@@ -447,11 +789,11 @@ const clock = (s) => `${Math.floor(tenth(s) / 60)}:${(tenth(s) % 60).toFixed(1).
 function drawTrim() {
   const clip = state.clip
   if (!clip) return
-  const { min, max } = LIMITS
+  const { min, max } = current()
   const at = (s) => `${(s / clip.duration) * 100}%`
   const short = clipShort()
   $('trim').classList.toggle('short', short)
-  $('trim').title = short ? '' : `${MODEL_NAME} uses ${min} to ${max} seconds`
+  $('trim').title = short ? '' : `${current().name} uses ${min} to ${max} seconds`
   $('trimKeep').style.left = $('trimFrom').style.left = $('trimBefore').style.width = at(state.start)
   $('trimKeep').style.width = at(state.end - state.start)
   $('trimTo').style.left = $('trimAfter').style.left = at(state.end)
@@ -602,7 +944,7 @@ async function addRef(blob, name) {
   if (Math.min(w, ht) < 300) return say(`This picture is ${w}×${ht}. Pick one at least 300 pixels on each side.`, true)
   if (Math.max(w / ht, ht / w) > 2.5) return say('This picture is too long and thin. Pick one no wider than 5:2 and no taller than 2:5.', true)
   if (state.refs.length >= MAX_REFS) return say('Three pictures at most.', true)
-  state.refs.push({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
+  state.refs.push({ blob, name, ext: (name.match(/\.(\w+)$/)?.[1] ?? 'png').toLowerCase(), url: URL.createObjectURL(blob), uploaded: {} })
   say('')
   drawRefs()
 }
@@ -675,11 +1017,13 @@ document.querySelectorAll('[data-prompt]').forEach((b) =>
   b.addEventListener('click', () => { $('prompt').value = PROMPTS[b.dataset.prompt]; $('prompt').focus() }))
 
 const BEFORE = [
+  { id: 'models', label: () => copy('productSwapGettingModels') },
   { id: 'upload', label: 'Uploading your clip and pictures' },
-  { id: 'queue', label: 'Waiting for a Comfy Cloud machine' }
+  { id: 'queue', label: (t) => (t.where === 'cloud' ? 'Waiting for a Comfy Cloud machine' : copy('productSwapWaitingLocal')) }
 ]
 const AFTER = [{ id: 'fetch', label: 'Bringing it to this page' }]
-const stagesOf = () => [...BEFORE, ...RUN_STAGES, ...AFTER]
+const labelOf = (x, t) => (typeof x.label === 'function' ? x.label(t) : x.label)
+const stagesOf = (t) => [...startStages(t), ...BEFORE.filter((x) => x.id !== 'models' || t.needs?.length), ...runStages(t), ...AFTER]
 const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
 
 const active = runs.active
@@ -692,12 +1036,12 @@ function move(t, stage, at = Date.now()) {
   t.stage = stage
   t.note = ''
   t.real = null
-  if (stage !== 'upload' && stage !== 'fetch') t.bytes = null
+  if (stage !== 'upload' && stage !== 'fetch' && stage !== 'models') t.bytes = null
   saveTake(t)
 }
 function cloudTimes(t, s) {
   t.times ??= {}
-  const first = RUN_STAGES[0].id
+  const first = runStages(t)[0].id
   if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
   if (s.startedAt && order(t, t.stage) >= order(t, first)) t.times[first] = s.startedAt
 }
@@ -719,23 +1063,25 @@ const cloudLive = cloud.live
       return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
     }, (runId, e) => onLive(runId, e, mine())))
   : null
-function stageOfNode(node) {
-  for (const [re, stage] of KEY_NODES) if (re.test(String(node))) return stage
+function stageOfNode(t, node) {
+  for (const [re, stage] of KEY_NODES[t.model] ?? KEY_NODES.seedance) if (re.test(String(node))) return stage
   return null
 }
 function onLive(runId, e, cloudRuns) {
   const running = cloudRuns ?? [...active.values()]
-  const t = runId ? running.find((x) => x.runId === runId) : cloudRuns?.find((x) => x.stage === 'gen')
+  const t = runId ? running.find((x) => x.runId === runId) : cloudRuns?.find((x) => x.model === 'seedance' && x.stage === 'gen')
   if (!t || t.state !== 'waiting') return
+  const sampling = SAMPLING[t.model] ?? SAMPLING.seedance
   if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
-  if (e.kind === 'start') move(t, RUN_STAGES[0].id)
+  if (e.kind === 'start') move(t, runStages(t)[0].id)
   if (e.kind === 'node' && e.node) {
-    const stage = stageOfNode(e.node)
+    const stage = stageOfNode(t, e.node)
     if (stage) move(t, stage)
   }
-  if (e.kind === 'progress' && e.max > 1 && String(e.node) === 'gen' && order(t, 'gen') >= order(t, t.stage)) {
-    move(t, 'gen')
+  if (e.kind === 'progress' && e.max > 1 && String(e.node) === sampling.node && order(t, sampling.stage) >= order(t, t.stage)) {
+    move(t, sampling.stage)
     t.real = Math.min(1, e.value / e.max)
+    if (t.model === 'h3') t.note = copy('productSwapSamplingStep', { n: e.value, total: e.max })
   }
   if (e.kind === 'text' && e.node === 'gen' && e.text) t.note = e.text.split('\n').filter(Boolean).pop()
   if (e.kind === 'success') wakes.get(t.id)?.()
@@ -746,13 +1092,19 @@ function onLive(runId, e, cloudRuns) {
 async function stopRun(t) {
   if (!t.runId) return
   try {
-    if (bridge) await bridge.cancelRun?.(t.runId)
-    else await web(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    if (t.where === 'cloud') {
+      if (bridge) await bridge.cancelRun?.(t.runId)
+      else await web(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    } else {
+      await local('/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [t.runId] }) })
+      await local('/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: t.runId }) })
+    }
   } catch {}
 }
 async function stopTake(t) {
   if (t.state !== 'waiting') return
   t.stopping = true
+  cancelStart(desk, t)
   await stopRun(t)
   if (t.state === 'waiting') fail(t, 'You stopped it.')
 }
@@ -766,14 +1118,40 @@ function drawBusy() {
   $('go').firstChild.textContent = busy ? 'Generating ' : 'Generate '
 }
 
+async function openPlan(plan) {
+  if (plan.boot) return
+  if (!localReady || localPlace !== deskPlace(plan.local)) await openDesk(plan.local)
+  if (tooOld()) throw new Error(OLD())
+}
+const uploadSlot = (take) => uploadKey(take.owner, take.where, take.where === 'local' ? take.place || `once:${take.id}` : undefined)
+
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
+  settle()
+  const { where } = state
+  const model = MODEL_AT[where]
+  dropStart()
   if (!state.clip) return say('Add a clip first.', true)
   if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
   if (!state.refs.length) return say('Add a picture of your product.', true)
   const prompt = $('prompt').value.trim()
   if (!prompt) return say('Say what to swap.', true)
-  if (!(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  if (where === 'local' && !CLIP_EXT.test(state.clip.name)) return say(copy('productSwapLocalClipType'), true)
+  if (where === 'local' && state.refs.some((f) => f.blob.size > 50_000_000)) return say(copy('productSwapLocalPictureSize'), true)
+  let plan = null
+  if (where === 'local' && desk) {
+    try {
+      plan = await startPlan(desk)
+      await openPlan(plan)
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (where === 'local' && !desk && !localReady) { connect(); return say(copy('productSwapConnectFirst'), true) }
+  if (where === 'local' && !desk && tooOld()) return say(OLD(), true)
+  const needs = where !== 'local' || plan?.boot ? [] : missingModels()
+  if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: new Intl.ListFormat(document.documentElement.lang || 'en').format(needs.map((m) => m.name)) }), true)
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const stamp = Date.now().toString(36)
   const secs = seconds()
@@ -781,8 +1159,9 @@ $('go').addEventListener('click', async () => {
   const refs = [...state.refs]
   const from = tenth(state.start)
   const take = {
-    id: `take-${stamp}`, created: Date.now(), where: 'cloud', model: MODEL, prompt, secs, length: secs, start: from,
-    quality: state.quality, pic: refs[0].blob, bytes0: [clip, ...refs].reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
+    id: `take-${stamp}`, created: Date.now(), where, model, prompt, secs, length: secs, start: from,
+    quality: where === 'cloud' ? state.quality : null, pic: refs[0].blob, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
+    bytes0: [clip, ...refs].reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -792,39 +1171,68 @@ $('go').addEventListener('click', async () => {
   drawBusy()
   showTab('history')
   await drawHistory()
+  const runner = where === 'cloud' ? cloud : here
   try {
+    if (take.boot) {
+      const stopEarly = take.installing ? downloadWhileInstalling(desk, LOCAL_FILES, (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
+      const started = await startDesk(desk, {
+        onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
+        onStart: () => { if (take.state === 'waiting') move(take, 'start') }
+      }).finally(stopEarly)
+      if (take.stopping || !job.live) return
+      await openDesk(started)
+      if (take.stopping || !job.live) return
+      if (tooOld()) throw new Error(OLD())
+      take.needs = missingModels()
+      move(take, take.needs.length ? 'models' : 'upload')
+    }
+    if (take.needs.length) {
+      if (typeof desk.localDownload !== 'function') throw new Error(copy('productSwapUpdateDesktopModels'))
+      await getModels(take)
+      if (take.stopping || !job.live) return
+      move(take, 'upload')
+    }
     take.note = 'cutting the part you chose'
     drawLive(take)
     const { file: part, offset } = await pieceOf(clip, from, tenth(from + secs))
     if (take.stopping || !job.live) return
     take.note = ''
+    if (where === 'local' && part.blob.size > 50_000_000) throw new Error(copy('productSwapLocalPartTooBig'))
     const files = [part, ...refs]
-    const slot = uploadKey(take.owner, 'cloud')
+    if (where === 'local') take.place = placeNow()
+    const slot = uploadSlot(take)
     const todo = files.filter((f) => !f.uploaded[slot])
     const total = todo.reduce((n, f) => n + f.blob.size, 0)
     let sent = 0
-    take.bytes = cloud.live ? { done: 0, total } : null
+    take.bytes = runner.live ? { done: 0, total } : null
     for (const f of todo) {
       if (!job.live) return
-      const got = await job.hold(cloud.upload(f.blob, `${APP}-${stamp}-${f.name}`, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) }))
+      const name = where === 'local' ? `${APP}-${stamp}-${f === part ? 'clip' : `picture-${refs.indexOf(f) + 1}`}.${f.ext}` : `${APP}-${stamp}-${f.name}`
+      const got = await job.hold(runner.upload(f.blob, name, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) }))
+      if (where === 'local' && !got.toLowerCase().endsWith(`.${f.ext}`)) throw new Error(copy('productSwapUpdateDesktopClip'))
       f.uploaded[slot] = got
       sent += f.blob.size
-      if (cloud.live) take.bytes = { done: sent, total }
+      if (runner.live) take.bytes = { done: sent, total }
       if (take.stopping) return
     }
     move(take, 'queue')
     drawLive(take)
-    take.graph = seedanceGraph({ clipName: part.uploaded[slot], start: offset, length: secs, quality: take.quality, refNames: refs.map((r) => r.uploaded[slot]), prompt })
+    const refNames = refs.map((r) => r.uploaded[slot])
+    take.graph = where === 'local'
+      ? h3Graph({ clipName: part.uploaded[slot], start: offset, length: secs, w: clip.w, h: clip.h, refNames, prompt, seed: Math.floor(Math.random() * 2 ** 31) })
+      : seedanceGraph({ clipName: part.uploaded[slot], start: offset, length: secs, quality: take.quality, refNames, prompt })
+    const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
-    take.runId = await job.start('run', () => cloud.run(take.graph, cloudLive?.()?.clientId, { model: take.model }), lateRun(take))
+    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model }), lateRun(take))
     if (take.stopping) return stopRun(take)
-    if (!cloud.live) move(take, 'gen')
+    if (where === 'cloud' && !cloud.live) move(take, 'gen')
     await saveTake(take)
     if (await job.mine()) watch(take, job)
   } catch (err) {
     if (take.stopping || !(await job.mine())) return
     fail(take, err.message)
     say(err.message, true)
+    if (!desk && (err.blocked || err.off)) showHelp(err)
   }
 })
 
@@ -837,7 +1245,7 @@ async function keepRun(t, change) {
   await drawHistory()
 }
 const lateRun = (t) => ({
-  keep: (runId) => keepRun(t, { runId, graph: t.graph }),
+  keep: (runId) => keepRun(t, { runId, graph: t.graph, place: t.place }),
   fail: (err) => keepRun(t, { state: 'failed', error: err.message, failedAt: t.stage }),
   stop: (runId) => stopRun({ ...t, runId })
 })
@@ -848,35 +1256,39 @@ async function watch(take, job) {
   if (!job) return
   take.stage ??= 'queue'
   drawBusy()
+  const runner = take.where === 'cloud' ? cloud : here
   let misses = 0
-  const first = RUN_STAGES[0].id
+  const first = runStages(take)[0].id
   while (job.live && take.state === 'waiting') {
+    if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, 'video')
     await nap(take, 4000)
     if (!job.live || take.state !== 'waiting') break
     let fetching = false
     try {
-      const s = await job.hold(cloud.status(take.runId))
+      const s = await job.hold(runner.status(take.runId))
       if (s?.startedAt && order(take, take.stage) < order(take, first)) move(take, first, s.startedAt)
       if (s) cloudTimes(take, s)
-      const r = await job.hold(cloud.poll(take.runId))
+      const r = await job.hold(runner.poll(take.runId))
+      if (r.state === 'waiting') misses = 0
       if (r.state === 'failed') { fail(take, r.error); break }
       if (r.state === 'done') {
         const result = r.files.find((f) => f.node === 'save')
         const source = r.files.find((f) => f.node === 'src_save')
         if (!result) { fail(take, 'The run finished with no clip.'); break }
+        if (take.stage !== 'fetch') misses = 0
         move(take, 'fetch')
         fetching = true
-        take.bytes = cloud.live ? { done: 0, total: 0 } : null
+        take.bytes = runner.live ? { done: 0, total: 0 } : null
         drawLive(take)
-        const clip = await job.hold(cloud.fetch(result, (done, total) => { take.bytes = { done, total: total || done }; drawLive(take) }))
-        const part = source ? await job.hold(cloud.fetch(source).catch(() => null)) : null
+        const clip = await job.hold(runner.fetch(result, (done, total) => { take.bytes = { done, total: total || done }; drawLive(take) }))
+        const part = source ? await job.hold(runner.fetch(source).catch(() => null)) : null
         Object.assign(take, { state: 'done', result: clip, source: part, finished: Date.now() })
-        keepInAccount(take.runId)
+        if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
       if (!job.live) return
-      if (/Sign in/.test(err.message)) break
-      if (fetching && ++misses >= FETCH_TRIES) { fail(take, fetchFailed('cloud')); break }
+      if (/Sign in/.test(err.message) || err.blocked || err.off) { if (take.where === 'local') fail(take, err.message); break }
+      if ((fetching || take.where === 'local') && ++misses >= FETCH_TRIES) { fail(take, fetching ? fetchFailed(take.where) : localRunLost()); break }
     }
   }
   if (job.live && take.state === 'waiting') { job.drop(); return drawBusy() }
@@ -893,15 +1305,16 @@ function progressOf(t, now = Date.now()) {
       return { ...x, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
     }
     if (i > cur) return { ...x, state: 'todo', frac: 0 }
-    if ((x.id === 'upload' || x.id === 'fetch') && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, measured: true, detail: [t.note, `${mb(t.bytes.done)} of ${mb(t.bytes.total)}`].filter(Boolean).join(' · ') }
+    if ((x.id === 'upload' || x.id === 'fetch' || x.id === 'models') && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, measured: true, detail: [t.note, `${mb(t.bytes.done)} of ${mb(t.bytes.total)}`].filter(Boolean).join(' · ') }
     if (t.real != null) return { ...x, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
     return { ...x, state: 'on', frac: 0, detail: [t.note, `${mmss(since)} so far`].filter(Boolean).join(' · ') }
   })
   return { rows, step: Math.min(stages.length, cur + 1), steps: stages.length, done: (cur + (rows[cur]?.frac ?? 0)) / stages.length, elapsed: (now - t.created) / 1000 }
 }
 
-const stageList = (t) => h('ol', { class: 'stages' }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
-  h('span', { class: 'dot' }), h('span', { class: 'lb' }, x.label), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
+const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
+const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
+  h('span', { class: 'dot' }), h('span', { class: 'lb' }, labelOf(x, t)), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
 const liveCards = new Map()
 function liveCard(t) {
   let card = liveCards.get(t.id)
@@ -910,11 +1323,11 @@ function liveCard(t) {
   card = h('figure', { class: 'card live', style: 'margin:0' },
     h('div', { class: 'live-pic' }, pic),
     h('div', { class: 'live-body' },
-      h('div', { class: 'live-head' }, h('b', {}, 'Making your clip'), h('span', { class: 'live-left' }),
+      h('div', { class: 'live-head' }, h('b', {}, t.where === 'local' ? copy('productSwapMakingLocal') : 'Making your clip'), h('span', { class: 'live-left' }),
         h('button', { class: 'live-stop', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
       h('p', { class: 'live-prompt' }, t.prompt),
       h('div', { class: 'live-total' }, h('i')),
-      h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.secs} s`, t.quality, MODEL_NAME].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
+      h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.secs} s`, t.quality, modelOf(t.model).name].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
       stageList(t)))
   liveCards.set(t.id, card)
   drawLive(t)
@@ -923,7 +1336,10 @@ function liveCard(t) {
 function drawLive(t) {
   const card = liveCards.get(t.id)
   if (!card || t.state !== 'waiting') return
+  const list = card.querySelector('.stages')
+  if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
   const p = progressOf(t)
+  drawQueueLine(card, t)
   card.querySelector('.live-total i').style.width = `${(p.done * 100).toFixed(1)}%`
   card.querySelector('.live-pct').textContent = `step ${p.step} of ${p.steps}`
   card.querySelector('.live-left').textContent = ''
@@ -972,6 +1388,21 @@ const ago = (t) => {
 const urls = new Map()
 const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
 
+let broughtBack = false
+let localStopped = ''
+function bringLocalBack() {
+  if (broughtBack || localReady || (!desk && state.where === 'local')) return
+  broughtBack = true
+  if (!desk) return void connect().catch(() => {})
+  startPlan(desk)
+    .then(async (plan) => {
+      if (!plan.boot) return openDesk(plan.local)
+      localStopped = deskPlace(plan.local)
+      try { await drawHistory() } finally { localStopped = '' }
+    })
+    .catch(() => {})
+    .finally(() => { if (!localReady) broughtBack = false })
+}
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
   stage.unfinished(takes)
@@ -979,7 +1410,10 @@ async function drawHistory() {
   for (const stored of takes) {
     const t = active.get(stored.id) ?? stored
     if (t.state === 'waiting') {
-      if (reopenAs(t) === 'watch') watch(t)
+      const next = reopenAs(t, localReady, { place: localReady ? placeNow() : '', stopped: localStopped })
+      if (next === 'watch') watch(t)
+      else if (next === 'connect') bringLocalBack()
+      else if (next === 'lost' && !active.has(t.id)) { Object.assign(t, { state: 'failed', error: localRunLost(), failedAt: t.stage }); saveTake(t) }
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
     if (!stage.shows(t)) continue
@@ -992,7 +1426,7 @@ async function drawHistory() {
         : h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }))
     } else {
       const at = stagesOf(t).find((x) => x.id === t.failedAt)
-      shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${at.label}`) : null, h('p', {}, t.error || 'The run failed.'))))
+      shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'))))
     }
     const save = t.state === 'done'
       ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: `product-swap-${t.id}.mp4` }, 'Download')
@@ -1070,8 +1504,13 @@ async function ownerChanged() {
   drawBusy()
   await drawHistory()
 }
-addEventListener('comfyappscopy', () => { drawName(); drawCloudOnly(); drawCopy(); drawHistory() })
+addEventListener('comfyappscopy', () => { drawName(); drawCopy(); drawHistory(); drawChoices() })
 
+function rich(key, parts) {
+  const MARK = '\u0001'
+  const marks = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v instanceof Node ? `${MARK}${k}${MARK}` : v]))
+  return copy(key, marks).split(MARK).map((bit, i) => (i % 2 ? parts[bit] : bit)).filter((bit) => bit !== '')
+}
 function said(key, english) {
   const line = copy(key)
   return line === key ? english : line
@@ -1080,25 +1519,31 @@ function drawCopy() {
   for (const n of document.querySelectorAll('[data-copy]')) n.textContent = said(n.dataset.copy, n.textContent)
 }
 
-function drawName() {
+function appName() {
   const name = copy('productSwap')
-  if (name === 'productSwap') return
+  return name === 'productSwap' ? $('appName').textContent : name
+}
+function drawName() {
+  const name = appName()
   document.title = `${name} · Comfy`
   $('appName').textContent = name
 }
-function drawCloudOnly() {
-  const line = copy('cloudOnlyPartner')
-  if (line !== 'cloudOnlyPartner') $('cloudOnly').textContent = line
+function drawNote() {
+  $('whereNote').textContent = state.where === 'local'
+    ? said('productSwapLocalNote', 'On this computer, this app uses MiniMax H3, an open model, for free.')
+    : said('productSwapCloudNote', 'On Comfy Cloud, this app uses Seedance 2.5, a partner model, and spends credits.')
 }
 
 keepText(`${APP}:prompt`, () => ({ prompt: $('prompt').value }), (saved) => {
   if (typeof saved.prompt === 'string' && saved.prompt.trim()) $('prompt').value = saved.prompt
 })
-drawCloudOnly()
 drawName()
 drawCopy()
 drawRefs()
-drawHow()
+setWhere('cloud', false)
+const dropStart = startWhere(desk, WHERE_KEY, () => setWhere('local', false))
+markLocalOff(desk).then((why) => { if (why) { localOff = why; drawChoices() } })
+mountBuildPicker(desk)
 drawHistory()
 await readExamples()
 drawExamples()
