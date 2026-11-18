@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Extend the Picture · Comfy</title>
 <link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
@@ -17,15 +18,15 @@
   .stage .fr { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); }
   .stage .fr-n { display: none; }
   .stage.over, .fe-area.over { outline: 1.5px dashed var(--ring); outline-offset: -4px; }
-  .chainbar { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted-foreground); font-size: var(--text-body); }
-  .chainbar span { margin-right: auto; }
-  .chainbar button, .chainbar label { height: 32px; padding: 0 12px; gap: 6px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; display: inline-flex; align-items: center; cursor: pointer; }
-  .chainbar button:hover:not(:disabled), .chainbar label:hover { background: var(--accent); }
-  .chainbar button:disabled { opacity: .5; cursor: default; }
   .fe { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
   .fe-area { container-type: size; display: grid; place-items: center; min-height: 0; padding: 16px; border-radius: var(--radius-card); }
   .fe-area .fr { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); }
-  .fe-bar { margin-top: 0; }
+  .fe-foot { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: var(--text-body); }
+  .fe-note:empty { display: none; }
+  .fe-foot .fe-dock { margin-top: 0; }
+  .fe-dock button { gap: 6px; }
+  .fe-dock button:disabled { opacity: .5; cursor: default; }
+  .fe-dock button:disabled:hover { background: var(--secondary); }
   .fe-note.warn { color: var(--foreground); }
   .fe-note.bad { color: var(--destructive); }
   .fr { position: relative; flex: none; aspect-ratio: var(--ar, 1.5); background: repeating-linear-gradient(135deg, var(--secondary) 0 6px, transparent 6px 22px), var(--card); outline: 1.5px dashed var(--ring); user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -37,7 +38,7 @@
   .fr-n[data-side="r"] { top: 0; right: 0; bottom: 0; }
   .fr-n[data-side="t"] { top: 0; right: 0; left: 0; }
   .fr-n[data-side="b"] { right: 0; bottom: 0; left: 0; }
-  .fr-size { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: var(--radius-control); background: var(--media-overlay); font-size: var(--text-body); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+  .fr-size { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: var(--radius-control); background: var(--media-overlay); font-size: var(--text-body); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
   .fr-h, .fr-c { position: absolute; padding: 0; border: 1.5px solid var(--window); background: var(--foreground); touch-action: none; }
   .fr-h { border-radius: 5px; }
   .fr-c { width: 14px; height: 14px; border-radius: 4px; }
@@ -57,8 +58,22 @@
   .tag.r { left: auto; right: 8px; }
   .tag.b { top: auto; bottom: 8px; }
   .cap .first { margin-left: auto; }
-  .cap .keep { background: var(--foreground); color: var(--window); }
-  .cap .lined.on { background: var(--foreground); color: var(--window); }
+  .ed-dock, .fe-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
+  .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
+  .ed-views { gap: 12px; padding-right: 12px; }
+  .ed-views .seg { display: inline-grid; }
+  .ed-check { display: inline-flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: var(--text-ui); cursor: pointer; }
+  .ed-check:hover { color: var(--foreground); }
+  .ed-check input { margin: 0; accent-color: var(--foreground); }
+  .ed-actions button, .ed-actions a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--radius-control); font-size: var(--text-ui); white-space: nowrap; text-decoration: none; }
+  .ed-actions button, .ed-actions a { background: var(--secondary); color: var(--foreground); }
+  .ed-actions button:hover, .ed-actions a:hover { background: var(--accent); }
+  .ed-actions .keep { background: var(--foreground); color: var(--on-primary); font-weight: 600; }
+  .ed-actions .keep:hover { background: var(--foreground); }
+  .cmp:not([data-view="compare"]) { cursor: default; }
+  .cmp[data-view="new"] .cmp-before, .cmp:not([data-view="compare"]) .cmp-line { display: none; }
+  .cmp[data-view="original"] .cmp-before { clip-path: none; }
+  .shot:has(.cmp:not([data-view="compare"])) .tag:not(.b) { display: none; }
   .cmp { position: relative; user-select: none; touch-action: pan-y; cursor: ew-resize; --at: 50%; }
   .cmp img { display: block; width: 100%; height: auto; pointer-events: none; }
   .cs-view .cmp > img:not(.cmp-before) { width: auto; max-width: 100cqw; max-height: 100cqh; }
@@ -90,12 +105,18 @@
     </div>
 
     <div>
-      <div class="label">Your picture</div>
+      <div class="field-head">
+        <div class="label">Your picture</div>
+        <div class="media-actions" id="picActions" hidden>
+          <button class="media-action" data-act="center" title="Center" aria-label="Center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg></button>
+          <button type="button" class="media-action" id="replacePic" title="Upload a new picture" aria-label="Upload a new picture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
+        </div>
+      </div>
       <input type="file" id="file" accept="image/png,image/jpeg,image/webp" data-stage-skip hidden>
       <label class="drop" id="drop" for="file" title="PNG, JPG or WebP, up to 50 MB"><span class="drop-hint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg><span>Upload image</span></span></label>
       <div id="editor" hidden>
         <div class="stage" id="stage"></div>
-        <div class="chainbar"><span id="picMeta"></span><button data-act="center">Center</button><label for="file">Change</label></div>
+        <p class="media-caption" id="picMeta"></p>
       </div>
     </div>
 
@@ -163,13 +184,7 @@
   </aside>
 
   <main class="main">
-    <div class="tab-row">
-      <div class="tabs">
-        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
-        <button data-tab="examples">Examples</button>
-      </div>
-      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
-    </div>
+    <div class="tab-row"></div>
     <template id="how-short" data-title="How Extend the Picture works" data-title-line="extendPictureHowTitle">
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="extendPictureHowAdd">Add a picture</b><p data-line="extendPictureHowAddNote">PNG, JPG or WebP, at least 256 pixels on each side.</p></li>
@@ -179,7 +194,7 @@
       <div class="how-good">
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
-          <li data-line="extendPictureHowFill">It works best when your picture fills 45% or more of the frame. To go further, use Extend this on the result.</li>
+          <li data-line="extendPictureHowFill">It works best when your picture fills 45% or more of the frame. To go further, use Extend result.</li>
           <li data-line="extendPictureHowDescribe">A short description of your picture is written first, so the new area matches. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram gets one when the text is empty.</li>
           <li data-line="extendPictureHowIdeogram">Ideogram 4.5 runs on Comfy Cloud only. It makes up to about 4 MP, so a big frame gets smaller.</li>
           <li data-line="howCreditsOrFree">Comfy Cloud uses credits. This computer is free.</li>
@@ -207,12 +222,16 @@
     <template id="stageEditor">
       <section class="fe">
         <div class="fe-area"></div>
-        <div class="chainbar fe-bar">
+        <div class="fe-foot">
           <span class="fe-note" role="status"></span>
-          <button data-act="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg><span data-copy="center">Center</span></button>
-          <button data-act="undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span data-copy="undo">Undo</span></button>
-          <button data-act="redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg><span data-copy="redo">Redo</span></button>
-          <button data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span data-copy="reset">Reset</span></button>
+          <div class="fe-dock" role="group" aria-label="Frame">
+            <div class="ed-actions">
+              <button data-act="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg><span data-copy="center">Center</span></button>
+              <button data-act="undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span data-copy="undo">Undo</span></button>
+              <button data-act="redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg><span data-copy="redo">Redo</span></button>
+              <button data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span data-copy="reset">Reset</span></button>
+            </div>
+          </div>
         </div>
       </section>
     </template>
@@ -229,7 +248,7 @@
         <li>Pick a Scale to zoom out. At 1.5x the frame is one and a half times bigger and keeps its shape, so your picture gets smaller inside it. Dragging a corner does the same by hand.</li>
         <li>Drag your picture to where it should sit in the frame. Center puts it in the middle, and Undo steps back.</li>
         <li>If you like, say what should be in the new area. A short description of your picture is written first, so the new area matches it. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram gets one when you leave the text empty.</li>
-        <li>It works best when your picture fills at least 45% of the new frame. To go further, extend once, press Extend this on the result, and extend again.</li>
+        <li>It works best when your picture fills at least 45% of the new frame. To go further, extend once, press Extend result, and extend again.</li>
         <li><b>Qwen Image 2.1</b> is the full Qwen Image 2.1 with a LoRA made for extending pictures. The whole frame is painted with your picture as the guide, then your picture is put back on top at full size. A thin strip just inside the edges that meet the new area is blended so no line shows; the rest of your picture keeps every pixel. The new area is made at a working size and scaled up, so on a big frame it can look a little softer than your picture. The dashed line on a result shows where your picture sits; Outline turns it off.</li>
         <li><b>Ideogram 4.5 Precise Edit</b> is a partner model on Comfy Cloud. It gets your picture on a gray canvas with a mask of the new area, paints only that area at your frame's own size, and what it returns is your result. It paints about 4 megapixels at most: when the area to fill is bigger, the frame is made smaller to fit, and the size on the frame shows what you get. Extending one side at a time keeps big pictures at full size. It costs more credits. Quality under Advanced trades detail for credits; High gives the best results.</li>
         <li><b>Comfy Cloud</b> runs it on a Comfy Cloud GPU and uses credits from your Comfy account.</li>
@@ -255,6 +274,8 @@ import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
+import { showTab } from '/apps/lib/tabs.js'
+import { addSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
 import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { t as copy } from '/apps/lib/copy.js'
@@ -868,18 +889,18 @@ async function setPicture(file) {
 function drawPicture() {
   $('drop').hidden = !!picture
   $('editor').hidden = !picture
+  $('picActions').hidden = !picture
   pick('shape', 'shape', state.chip)
   drawModel()
   drawScale()
   $('shapeNote').textContent = picture && state.chip === 'custom' ? copy('extendOwnFrame') : ''
   if (picture) {
-    const f = frameNow()
-    const size = `${picture.w} × ${picture.h}`
-    $('picMeta').textContent = f.scale < 1 ? copy('extendYoursScaled', { size, fit: `${f.ow} × ${f.oh}` }) : copy('extendYours', { size })
+    $('picMeta').textContent = `${picture.w} × ${picture.h}`
   }
   drawEditor()
   drawPrice()
 }
+$('replacePic').addEventListener('click', () => $('file').click())
 $('file').addEventListener('change', async () => {
   const f = $('file').files?.[0]
   if (f) await setPicture(f)
@@ -935,7 +956,7 @@ const stageEmpty = $('stageEmpty').content.firstElementChild.cloneNode(true)
 const small = frameView($('stage'))
 frameView(bigEditor.querySelector('.fe-area'))
 small.pic.id = 'pic'
-const frameTools = [...$('editor').querySelectorAll('[data-act]'), ...bigEditor.querySelectorAll('[data-act]')]
+const frameTools = [...$('picActions').querySelectorAll('[data-act]'), ...bigEditor.querySelectorAll('[data-act]')]
 function frameView(host) {
   const fr = $('frameTpl').content.firstElementChild.cloneNode(true)
   host.append(fr)
@@ -1156,12 +1177,12 @@ function stagesOf(t) {
     ...startStages(t),
     t.needs?.length ? { id: 'models', label: 'Getting the models (one time)' } : null,
     { id: 'send', label: 'Sending your picture' },
-    { id: 'queue', label: cloudRun ? 'Waiting for a Comfy Cloud machine' : 'Waiting for your computer' },
+    { id: 'queue', label: cloudRun ? copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud') : 'Waiting for your computer' },
     ideogram ? null : { id: 'load', label: 'Loading the model' },
     (ideogram && t.prompt) || t.describes === false ? null : { id: 'look', label: copy('extendReading') },
     { id: 'draw', label: 'Filling in the new area' },
-    { id: 'save', label: ideogram ? copy('extendSaving') : 'Putting your picture back on top' },
-    { id: 'fetch', label: 'Bringing it to this page' }
+    { id: 'save', label: ideogram ? copy('extendSaving') : copy('extendAddingPictureBack', {}, 'Adding your picture back') },
+    { id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }
   ].filter(Boolean)
 }
 const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
@@ -1518,10 +1539,60 @@ function shotOf(before, after, alt, f, where, file) {
   const cmp = compare(before, after, alt, f, file)
   return { cmp, shot: h('div', { class: 'shot' }, cmp, h('span', { class: 'tag' }, 'Before'), h('span', { class: 'tag r' }, 'After'), where ? h('span', { class: 'tag b' }, where) : null) }
 }
-function outlineButton(cmp) {
-  const b = h('button', { class: 'lined on', title: 'Show where your picture sits' }, 'Outline')
-  b.addEventListener('click', () => { cmp.classList.toggle('plain'); b.classList.toggle('on', !cmp.classList.contains('plain')) })
-  return b
+const VIEWS = [
+  ['new', 'extendViewResult', 'Result', 'extendViewResultTitle', 'The extended picture'],
+  ['compare', 'extendViewCompare', 'Compare', 'extendViewCompareTitle', 'Slide between before and after'],
+  ['original', 'extendViewOriginal', 'Original', 'extendViewOriginalTitle', 'Your picture in the new frame, before it was filled']
+]
+const looks = new Map()
+const editTakes = new Map()
+function resultDock(t, i, cmp, after) {
+  const key = `${t.id}-${i}`
+  const look = looks.get(key) ?? { view: 'new', outline: true }
+  looks.set(key, look)
+  const views = VIEWS.map(([view, label, english, title, englishTitle]) => h('button', { type: 'button', 'data-view': view, title: copy(title, {}, englishTitle), onclick: () => show(view) }, copy(label, {}, english)))
+  const show = (view) => {
+    look.view = view
+    cmp.dataset.view = view
+    for (const b of views) {
+      b.classList.toggle('on', b.dataset.view === view)
+      b.setAttribute('aria-pressed', String(b.dataset.view === view))
+    }
+  }
+  show(look.view)
+  const outline = h('input', { type: 'checkbox', title: copy('extendOutlineTitle', {}, 'Show where your picture sits') })
+  outline.checked = look.outline
+  outline.addEventListener('change', () => {
+    look.outline = outline.checked
+    cmp.classList.toggle('plain', !look.outline)
+  })
+  cmp.classList.toggle('plain', !look.outline)
+  editTakes.set(t.id, t)
+  return h('div', { class: 'ed-dock', role: 'group', 'aria-label': copy('extendViewResult', {}, 'Result'), 'data-take': t.id },
+    h('div', { class: 'ed-views' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'View' }, ...views), h('label', { class: 'ed-check' }, outline, copy('extendOutline', {}, 'Outline'))),
+    h('div', { class: 'ed-actions' },
+      h('button', { type: 'button', onclick: () => again(t, true) }, copy('extendTryAgain', {}, 'Try again')),
+      h('button', { type: 'button', title: copy('extendResultTitle', {}, 'Make this result your picture, to extend it again'), onclick: () => useResult(t, i).then(() => board.showInput()) }, copy('extendResult', {}, 'Extend result')),
+      openButton(t),
+      keepButton(t, i, after)))
+}
+function keepButton(t, i, after) {
+  if (t.where === 'local' && document.body.classList.contains('outputs-modal'))
+    return h('button', { type: 'button', class: 'keep', title: copy('extendOpenTitle', {}, 'Open it in Comfy Desktop'), onclick: (e) => e.target.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen', {}, 'Open'))
+  return h('a', { class: 'keep', href: after, download: `extended-${t.id}-${i + 1}.png`, 'data-track': 'download' }, copy('extendDownload', {}, 'Download'))
+}
+const tabEdit = document.getElementById('tab-edit')
+const drawTabEdit = () => { tabEdit.hidden = !document.querySelector('#history .cs-view .ed-dock') }
+new MutationObserver(drawTabEdit).observe($('history'), { childList: true, subtree: true })
+tabEdit.addEventListener('click', () => {
+  const t = editTakes.get(document.querySelector('.cs-view .ed-dock')?.dataset.take)
+  showTab('history')
+  if (t) editFrame(t)
+  else board.showInput()
+})
+async function editFrame(t) {
+  await again(t, false)
+  board.showInput()
 }
 
 const urls = new Map()
@@ -1568,13 +1639,8 @@ async function drawHistory() {
     for (const [i, result] of t.pictures.entries()) {
       const after = urlOf(`${t.id}-${i}`, result)
       const { cmp, shot } = shotOf(beforeUrl(t), after, summaryOf(t), t.frame, where, t.files?.[i])
-      cards.push(h('figure', { class: 'card' }, shot,
-        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta,
-          outlineButton(cmp),
-          h('a', { class: 'first keep', href: after, download: `extended-${t.id}-${i + 1}.png`, 'data-track': 'download' }, 'Download'),
-          h('button', { onclick: () => again(t, true) }, 'Try again'),
-          h('button', { title: 'Make this result your picture, to extend it again', onclick: () => useResult(t, i) }, 'Extend this'),
-          openButton(t)))))
+      cards.push(h('figure', { class: 'card' }, shot, resultDock(t, i, cmp, after),
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta))))
     }
     shown.push({ ...run, state: 'done', view: h('div', {}, ...cards) })
   }
@@ -1654,15 +1720,6 @@ async function recreate(ex) {
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-document.querySelector('.tabs').addEventListener('click', (e) => {
-  const tab = e.target.closest('button')?.dataset.tab
-  if (tab) showTab(tab)
-})
-function showTab(tab) {
-  for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
-  $('history').hidden = tab !== 'history'
-  $('examples').hidden = tab !== 'examples'
-}
 
 async function ownerChanged() {
   for (const u of urls.values()) URL.revokeObjectURL(u)
@@ -1670,6 +1727,8 @@ async function ownerChanged() {
   for (const b of befores.values()) b.then((u) => URL.revokeObjectURL(u), () => {})
   befores.clear()
   liveCards.clear()
+  looks.clear()
+  editTakes.clear()
   drawBusy()
   await drawHistory()
 }
@@ -1696,6 +1755,9 @@ drawCopy()
 drawPicture()
 await drawHistory()
 await readExamples()
+addSamples($('drop'), examplesAsSamples(examples, (ex) => ex.remix?.before), async ({ src }) => {
+  try { await setPicture(await sampleAsFile(src, '.jpg')) } catch { say("Couldn't load that example.", true) }
+})
 drawExamples()
 const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
 if (asked) recreate(asked)

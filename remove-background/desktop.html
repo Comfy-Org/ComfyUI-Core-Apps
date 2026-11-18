@@ -6,15 +6,12 @@
 <meta name="robots" content="noindex">
 <title>Remove Background · Comfy</title>
 <link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
 <script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .file-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: var(--text-body); color: var(--muted-foreground); }
-  .file-row span { flex: 1; min-width: 0; }
-  .file-row button, .file-row label { height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; display: inline-flex; align-items: center; cursor: pointer; flex: none; }
-  .file-row button:hover, .file-row label:hover { background: var(--accent); }
   .card { overflow: hidden; margin: 0; }
   .shot { position: relative; }
   .shot > img, .shot > video { display: block; width: 100%; }
@@ -58,13 +55,15 @@
     </div>
 
     <div>
-      <div class="label">Your picture or video</div>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image or video" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>Upload image or video</span></span></div>
-      <div class="file-row" id="fileRow" hidden>
-        <span id="fileInfo"></span>
-        <label>Change<input type="file" id="file2" accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" hidden data-stage-skip data-stage-for="file"></label>
-        <button id="clearFile">Clear</button>
+      <div class="field-head">
+        <div class="label">Your picture or video</div>
+        <div class="media-actions" id="fileActions" hidden>
+          <button type="button" class="media-action" id="replaceFile" title="Upload a new picture or video" aria-label="Upload a new picture or video"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
+          <button class="media-action" id="clearFile" title="Remove" aria-label="Remove"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
       </div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image or video" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>Upload image or video</span></span></div>
+      <p class="media-caption" id="fileInfo" hidden></p>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" hidden>
     </div>
 
@@ -84,13 +83,7 @@
   </aside>
 
   <main class="main">
-    <div class="tab-row">
-      <div class="tabs">
-        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
-        <button data-tab="examples">Examples</button>
-      </div>
-      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
-    </div>
+    <div class="tab-row"></div>
     <template id="how-short" data-title="How Remove Background works" data-title-line="removeBackgroundHowTitle">
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="howAddPictureOrVideo">Add a picture or video</b><p data-line="removeBackgroundHowAddNote">The app finds what is in front.</p></li>
@@ -137,6 +130,8 @@ import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
+import { showTab } from '/apps/lib/tabs.js'
+import { addSamples, drawSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
 import { byUser } from '/apps/lib/panel.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
@@ -568,13 +563,15 @@ const dropHint = $('dropHint')
 function drawPicked() {
   const has = !!picked
   $('drop').classList.toggle('has', has)
-  $('fileRow').hidden = !has
+  $('fileActions').hidden = !has
+  $('fileInfo').hidden = !has
   $('bgBox').hidden = picked?.kind !== 'video'
   if (!has) {
     if (pickedUrl.url) URL.revokeObjectURL(pickedUrl.url)
     pickedUrl.blob = null
     pickedUrl.url = null
     $('drop').replaceChildren(dropHint)
+    drawSamples($('drop'))
     return
   }
   if (pickedUrl.blob !== picked.blob) {
@@ -587,14 +584,9 @@ function drawPicked() {
     const v = $('drop').querySelector('video')
     if (v) v.muted = true
   }
-  const size = picked.w ? `${picked.w} × ${picked.hgt}` : ''
-  if (picked.kind === 'image') {
-    $('fileInfo').textContent = ['Picture', size].filter(Boolean).join(', ')
-    return
-  }
+  $('fileInfo').textContent = picked.w ? `${picked.w} × ${picked.hgt}` : ''
+  if (picked.kind === 'image') return
   const cap = MAX_SECONDS[state.where]
-  const len = picked.secs != null ? `${picked.secs < 10 ? picked.secs.toFixed(1) : Math.round(picked.secs)} s` : ''
-  $('fileInfo').textContent = ['Video', len, size].filter(Boolean).join(', ')
   const notes = []
   if (picked.secs == null || picked.secs > cap) notes.push(`${state.where === 'cloud' ? 'Comfy Cloud' : 'This computer'} uses the first ${cap} seconds.`)
   if (state.where === 'local' && Math.max(picked.w, picked.hgt) > LOCAL_SIDE) notes.push(`It shrinks to ${LOCAL_SIDE} pixels on the long side.`)
@@ -604,11 +596,12 @@ function drawPicked() {
 }
 const secondsUsed = (where, p) => Math.min(p?.secs ?? MAX_SECONDS[where], MAX_SECONDS[where])
 $('drop').addEventListener('click', () => { if (!picked) $('file').click() })
-$('drop').addEventListener('keydown', (e) => { if (!picked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('file').click() } })
+$('drop').addEventListener('keydown', (e) => { if (e.target !== e.currentTarget) return; if (!picked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('file').click() } })
 $('drop').addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over') })
 $('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'))
 $('drop').addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over'); choose(e.dataTransfer?.files?.[0]) })
-for (const id of ['file', 'file2']) $(id).addEventListener('change', async () => { await choose($(id).files?.[0]); $(id).value = '' })
+$('file').addEventListener('change', async () => { await choose($('file').files?.[0]); $('file').value = '' })
+$('replaceFile').addEventListener('click', () => $('file').click())
 $('clearFile').addEventListener('click', () => { picked = null; drawPicked(); drawPrice() })
 
 let priceTurn = 0
@@ -641,11 +634,11 @@ const dropTake = (t) => takeDb.drop(t)
 const STAGES = [
   { id: 'models', label: 'Getting the model (one time)' },
   { id: 'send', label: (t) => `Sending your ${t.kind === 'video' ? 'video' : 'picture'}` },
-  { id: 'queue', label: (t) => (t.where === 'cloud' ? 'Waiting for a Comfy Cloud machine' : 'Waiting for your computer') },
+  { id: 'queue', label: (t) => (t.where === 'cloud' ? copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud') : 'Waiting for your computer') },
   { id: 'load', label: (t) => (t.where === 'cloud' && t.kind === 'video' ? 'Reading your video' : 'Loading the model') },
   { id: 'cut', label: (t) => (t.kind === 'video' ? (t.where === 'cloud' ? 'Bria is cutting out every frame' : 'Cutting out every frame') : 'Cutting it out') },
   { id: 'save', label: (t) => (t.kind === 'video' ? 'Making the video file' : 'Saving it') },
-  { id: 'fetch', label: 'Bringing it to this page' }
+  { id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }
 ]
 const labelOf = (x, t) => (typeof x.label === 'function' ? x.label(t) : x.label)
 const stagesOf = (t) => [...startStages(t), ...STAGES.filter((x) => x.id !== 'models' || t.needs?.length)]
@@ -1111,15 +1104,6 @@ async function again(t) {
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-document.querySelector('.tabs').addEventListener('click', (e) => {
-  const tab = e.target.closest('button')?.dataset.tab
-  if (tab) showTab(tab)
-})
-function showTab(tab) {
-  for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
-  $('history').hidden = tab !== 'history'
-  $('examples').hidden = tab !== 'examples'
-}
 
 async function ownerChanged() {
   for (const u of urls.values()) URL.revokeObjectURL(u)
@@ -1137,6 +1121,9 @@ drawPicked()
 drawPrice()
 await drawHistory()
 await readExamples()
+addSamples($('drop'), examplesAsSamples(examples, (ex) => ex.remix?.file), async ({ src, kind }) => {
+  try { await choose(await sampleAsFile(src, kind === 'video' ? '.mp4' : '.jpg')) } catch { say("Couldn't load that example.", true) }
+})
 drawExamples()
 const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
 if (asked) recreate(asked)

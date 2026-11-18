@@ -133,7 +133,7 @@ const STAGES = [
   { id: 'shots', key: 'productAdsOldShots', label: 'Making the other shots' },
   { id: 'video', key: 'productAdsOldClips', label: 'Seedance is bringing each shot to life' },
   { id: 'join', key: 'productAdsOldJoin', label: 'Joining the shots and the voice' },
-  { id: 'fetch', key: 'productAdsOldFetch', label: 'Bringing it to this page' }
+  { id: 'fetch', key: 'productAdsOldFetch', label: 'Getting your result' }
 ]
 const TALK = { key: 'productAdsOldTalk', label: 'Kling is making the person talk' }
 const RUNS = { script: 'script', first: 'first', shots: 'shots', video: 'video', join: 'video' }

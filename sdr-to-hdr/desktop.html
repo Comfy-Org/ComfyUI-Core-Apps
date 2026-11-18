@@ -6,16 +6,13 @@
 <meta name="robots" content="noindex">
 <title>SDR to HDR · Comfy</title>
 <link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
 <script type="module" src="/apps/lib/panel.js"></script>
 <style>
   .drop.has { cursor: pointer; }
-  .src-info { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: var(--text-body); color: var(--muted-foreground); }
-  .src-info b { color: var(--foreground); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .src-info button { margin-left: auto; flex: none; height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; }
-  .src-info button:hover { background: var(--accent); }
   .src-note { margin: 8px 0 0; font-size: var(--text-body); color: var(--muted-foreground); }
   .screen { margin: 0 0 12px; color: var(--subtle-foreground); font-size: 12px; }
   .screen b { color: var(--foreground); font-weight: 600; }
@@ -99,12 +96,15 @@
     <div class="src-note" id="needs" hidden></div>
 
     <div>
-      <div class="label">Your picture or video</div>
+      <div class="field-head">
+        <div class="label">Your picture or video</div>
+        <div class="media-actions" id="srcActions" hidden><button class="media-action" id="change" title="Upload a new picture or video" aria-label="Upload a new picture or video"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button></div>
+      </div>
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image or video" title="PNG, JPG, WebP, MP4, MOV or WebM">
         <span class="drop-hint" id="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>Upload image or video</span></span>
       </div>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
-      <div class="src-info" id="srcInfo" hidden><b id="srcName"></b><span id="srcMeta"></span><button id="change">Change</button></div>
+      <p class="media-caption" id="srcInfo" hidden></p>
       <p class="src-note" id="srcNote" hidden></p>
     </div>
 
@@ -146,13 +146,7 @@
   </aside>
 
   <main class="main">
-    <div class="tab-row">
-      <div class="tabs">
-        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
-        <button data-tab="examples">Examples</button>
-      </div>
-      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
-    </div>
+    <div class="tab-row"></div>
     <template id="how-short" data-title="How SDR to HDR works" data-title-line="sdrToHdrHowTitle">
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="howAddPictureOrVideo">Add a picture or video</b><p data-line="sdrToHdrHowAddNote">Drop it in the panel or in Create.</p></li>
@@ -214,6 +208,8 @@ import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
+import { showTab } from '/apps/lib/tabs.js'
+import { addSamples, drawSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
 import { byUser } from '/apps/lib/panel.js'
 import { hdrViewer, readExr } from '/apps/lib/hdr-viewer.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
@@ -731,21 +727,19 @@ function drawSource() {
   drawSeq()
   drawMethod()
   $('srcInfo').hidden = !source
+  $('srcActions').hidden = !source
   if (srcUrl) URL.revokeObjectURL(srcUrl)
   srcUrl = null
-  if (!source) { drop.replaceChildren(ask); return }
+  if (!source) { drop.replaceChildren(ask); drawSamples($('drop')); return }
   const url = (srcUrl = URL.createObjectURL(source.blob))
   const media = source.kind === 'video' ? h('video', { src: url, controls: '', playsinline: '', preload: 'metadata' }) : h('img', { src: url, alt: 'Your picture' })
   if (source.kind === 'video') media.muted = true
   drop.replaceChildren(media)
-  $('srcName').textContent = source.name
-  const dims = source.w ? `${source.w} × ${source.h}` : ''
-  const secs = source.duration ? `${source.duration.toFixed(1)} s` : ''
-  $('srcMeta').textContent = [source.kind === 'video' ? 'video' : 'picture', dims, secs, mb(source.blob.size)].filter(Boolean).join(' · ')
+  $('srcInfo').textContent = source.w ? `${source.w} × ${source.h}` : ''
 }
 const pickFile = () => $('file').click()
 $('drop').addEventListener('click', (e) => { if (!source || e.target === $('drop') || e.target.tagName === 'IMG') pickFile() })
-$('drop').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickFile() } })
+$('drop').addEventListener('keydown', (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickFile() } })
 $('change').addEventListener('click', pickFile)
 $('file').addEventListener('change', async () => {
   const f = $('file').files?.[0]
@@ -786,12 +780,12 @@ function stagesOf(t) {
   return [
     ...startStages(t),
     { id: 'send', label: `Sending your ${noun(t)}` },
-    { id: 'queue', label: t.where === 'cloud' ? 'Waiting for a Comfy Cloud machine' : 'Waiting for your computer' },
+    { id: 'queue', label: t.where === 'cloud' ? copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud') : 'Waiting for your computer' },
     { id: 'load', label: `Opening your ${noun(t)}` },
     ...(t.method === 'ltx' ? [{ id: 'model', label: 'Loading LTX 2.5' }] : []),
     { id: 'hdr', label: 'Making it HDR' },
     { id: 'save', label: t.kind === 'video' ? 'Saving the HDR video' : 'Saving the HDR files' },
-    { id: 'fetch', label: 'Bringing it to this page' }
+    { id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }
   ]
 }
 const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
@@ -1384,15 +1378,6 @@ async function again(t) {
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-document.querySelector('.tabs').addEventListener('click', (e) => {
-  const tab = e.target.closest('button')?.dataset.tab
-  if (tab) showTab(tab)
-})
-function showTab(tab) {
-  for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
-  $('history').hidden = tab !== 'history'
-  $('examples').hidden = tab !== 'examples'
-}
 $('screen').replaceChildren(...(hdrScreen
   ? [h('b', {}, 'Your screen shows HDR.'), document.body.classList.contains('outputs-modal') ? '' : ' Slide across a picture to see the brighter highlights.']
   : ['This screen shows normal range, so the HDR side is toned down to fit and looks much like the original. On an HDR screen the bright parts glow.']))
@@ -1418,6 +1403,9 @@ mountBuildPicker(desk)
 drawPrice()
 await drawHistory()
 await readExamples()
+addSamples($('drop'), examplesAsSamples(examples, (ex) => ex.remix?.file ?? ex.remix?.clip), async ({ src, kind }) => {
+  try { await takeFile(await sampleAsFile(src, kind === 'video' ? '.mp4' : '.jpg')) } catch { say("Couldn't load that example.", true) }
+})
 drawExamples()
 const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
 if (asked) recreate(asked)

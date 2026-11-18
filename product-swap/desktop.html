@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Product Swap · Comfy</title>
 <link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
@@ -31,12 +32,6 @@
   .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 8px 2px 0; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
   .trim-note b { color: var(--foreground); font-weight: 600; }
   .trim-note.err { color: var(--destructive); }
-  .drop.full { border-style: solid; border-color: var(--border); background: transparent; cursor: default; }
-  .pic-row { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-  .pic { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: default; }
-  .pic img { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-control); background: var(--secondary); }
-  .pic em { color: var(--muted-foreground); font-size: var(--text-body); font-style: normal; }
-  .pic .x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; line-height: 22px; }
   .prompt-field { position: relative; }
   .prompt-field textarea { padding: 8px 12px 44px; }
   .at-open {
@@ -168,13 +163,7 @@
   </aside>
 
   <main class="main">
-    <div class="tab-row">
-      <div class="tabs">
-        <button class="on" data-tab="history"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>Create</button>
-        <button data-tab="examples">Examples</button>
-      </div>
-      <button class="how-open" id="how-open" type="button" title="How it works" aria-label="How it works" aria-expanded="false" aria-controls="how-sheet"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
-    </div>
+    <div class="tab-row"></div>
     <template id="how-short" data-title="How Product Swap works" data-title-line="productSwapHowTitle">
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="productSwapHowAdd">Add your product</b><p data-line="productSwapHowAddNote">Up to three pictures of it.</p></li>
@@ -212,10 +201,12 @@ import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud
 import { cutPart } from '/apps/lib/clip-cut.js'
 import { t as copy } from '/apps/lib/copy.js'
 import { createStage } from '/apps/lib/create.js'
-import { byUser, icon } from '/apps/lib/panel.js'
+import { showTab } from '/apps/lib/tabs.js'
 import { keepText } from '/apps/lib/keep.js'
 import { popoverFor, tryExamples } from '/apps/lib/try-examples.js'
+import { mediaTile, mediaZone } from '/apps/lib/media-input.js'
 import { sampleFile, samplesFor } from '/apps/lib/samples.js'
+import { byUser } from '/apps/lib/panel.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -957,32 +948,13 @@ async function addRef(blob, name) {
   say('')
   drawRefs()
 }
-function picTile(url, tag, onRemove) {
-  const remove = h('button', { type: 'button', class: 'x', title: 'Remove', 'aria-label': `Remove ${tag}` }, '×')
-  remove.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); onRemove() })
-  return h('span', { class: 'pic' }, h('img', { src: url, alt: '' }), h('em', {}, tag), remove)
-}
-function picZone({ input, tiles, hint, full, onPick, onFiles }) {
-  const zone = h('label', { class: `drop${full ? ' full' : ''}` }, input)
-  const examples = tiles.length ? null : tryExamples({ samples: picSamples, onPick })
-  zone.append(tiles.length ? h('span', { class: 'pic-row' }, ...tiles) : examples.fan)
-  if (!full) zone.append(h('span', { class: 'drop-hint' }, tiles.length ? null : icon('imageUp'), h('span', {}, hint)))
-  if (examples) zone.append(examples.button)
-  zone.addEventListener('dragover', (e) => { if (e.target !== input) e.preventDefault() })
-  zone.addEventListener('drop', (e) => {
-    if (e.target === input || full || !e.dataTransfer?.files?.length) return
-    e.preventDefault()
-    onFiles(e.dataTransfer.files)
-  })
-  return zone
-}
 function drawRefs() {
   const full = state.refs.length >= MAX_REFS
   const file = h('input', { type: 'file', accept: 'image/*', multiple: '', 'data-stage-label': PICS_COPY.label, 'data-stage-hint': PICS_COPY.hint, ...(full ? { disabled: '', hidden: '' } : {}) })
   const addAll = async (files) => { for (const f of files) await addRef(f, f.name) }
   file.addEventListener('change', () => addAll(file.files))
-  const tiles = state.refs.map((r, i) => picTile(r.url, `@image${i + 1}`, () => { state.refs.splice(i, 1); drawRefs() }))
-  const zone = picZone({ input: file, tiles, full, hint: tiles.length ? 'Add more' : 'Upload image', onFiles: addAll, onPick: async (s) => addRef(...(await sampleFile(s))) })
+  const tiles = state.refs.map((r, i) => mediaTile({ url: r.url, tag: `@image${i + 1}`, onRemove: () => { state.refs.splice(i, 1); drawRefs() } }))
+  const zone = mediaZone({ input: file, samples: picSamples, tiles, full, hint: tiles.length ? 'Add more' : 'Upload image', onFiles: addAll, onPick: async (s) => addRef(...(await sampleFile(s))) })
   zone.title = `Upload up to ${MAX_REFS} pictures of your product`
   $('refs').replaceChildren(zone)
   stage.remember(file, state.refs.map((r) => new File([r.blob], r.name, { type: r.blob.type })))
@@ -1028,9 +1000,9 @@ document.querySelectorAll('[data-prompt]').forEach((b) =>
 const BEFORE = [
   { id: 'models', label: () => copy('productSwapGettingModels') },
   { id: 'upload', label: 'Uploading your clip and pictures' },
-  { id: 'queue', label: (t) => (t.where === 'cloud' ? 'Waiting for a Comfy Cloud machine' : copy('productSwapWaitingLocal')) }
+  { id: 'queue', label: (t) => (t.where === 'cloud' ? copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud') : copy('productSwapWaitingLocal')) }
 ]
-const AFTER = [{ id: 'fetch', label: 'Bringing it to this page' }]
+const AFTER = [{ id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }]
 const labelOf = (x, t) => (typeof x.label === 'function' ? x.label(t) : x.label)
 const stagesOf = (t) => [...startStages(t), ...BEFORE.filter((x) => x.id !== 'models' || t.needs?.length), ...runStages(t), ...AFTER]
 const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
@@ -1496,15 +1468,6 @@ async function recreate(ex) {
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-document.querySelector('.tabs').addEventListener('click', (e) => {
-  const tab = e.target.closest('button')?.dataset.tab
-  if (tab) showTab(tab)
-})
-function showTab(tab) {
-  for (const b of document.querySelector('.tabs').children) b.classList.toggle('on', b.dataset.tab === tab)
-  $('history').hidden = tab !== 'history'
-  $('examples').hidden = tab !== 'examples'
-}
 
 async function ownerChanged() {
   for (const u of urls.values()) URL.revokeObjectURL(u)
