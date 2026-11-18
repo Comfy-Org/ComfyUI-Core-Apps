@@ -766,7 +766,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b || b.disabled) return
   state.where = b.dataset.where
-  if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  if (byUser(e)) localStorage.setItem(WHERE_KEY, state.where)
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawPicture()
@@ -1291,7 +1291,6 @@ $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   const bad = checkInputs()
   if (bad) return say(bad, true)
-  dropStart()
   const where = state.where
   let plan = null
   if (where === 'local' && desk) {
@@ -1746,7 +1745,7 @@ addEventListener('comfyappscopy', () => { drawCopy(); drawPicture(); drawHistory
 
 addEventListener('resize', () => drawEditor())
 
-const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
+startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
 keepText(`${APP}:text`, () => ({ prompt: $('prompt').value }), (saved) => {

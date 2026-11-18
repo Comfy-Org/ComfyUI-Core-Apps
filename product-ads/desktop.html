@@ -853,7 +853,7 @@ const say = (text, bad) => { $('status').textContent = text; $('status').classNa
 const WHERE_KEY = `${APP}:where`
 function setWhere(where, save) {
   state.where = where
-  if (save) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  if (save) localStorage.setItem(WHERE_KEY, state.where)
   drawWhere()
   drawPrice()
   if (state.where === 'local' && !localReady && !desk) connect()
@@ -1029,7 +1029,6 @@ function onLive(runId, e, running = [...active.values()]) {
 
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
-  dropStart()
   const where = state.where
   let plan = null
   if (where === 'local' && desk) {
@@ -1564,7 +1563,7 @@ function drawCopy() {
 
 drawCopy()
 drawWhere()
-const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
+startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
 drawOpts()

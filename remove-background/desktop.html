@@ -495,7 +495,7 @@ $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
   if (!b) return
   state.where = b.dataset.where
-  if (byUser(e)) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  if (byUser(e)) localStorage.setItem(WHERE_KEY, state.where)
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawPicked()
@@ -729,7 +729,6 @@ function drawBusy() {
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   if (!picked) return say('Pick a picture or video first.', true)
-  dropStart()
   const where = state.where
   let plan = null
   if (where === 'local' && desk) {
@@ -1115,7 +1114,7 @@ async function ownerChanged() {
 }
 addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
 
-const dropStart = startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
+startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
 drawPicked()

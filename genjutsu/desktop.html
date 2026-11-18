@@ -886,14 +886,13 @@ function drawChoices() {
 }
 function setWhere(where, save = true) {
   state.where = where === 'local' && !localOff ? 'local' : 'cloud'
-  if (save) { dropStart(); localStorage.setItem(WHERE_KEY, state.where) }
+  if (save) localStorage.setItem(WHERE_KEY, state.where)
   state.model = storedModel(state.where)
   drawChoices()
   if (state.where === 'local' && !localReady && !desk) connect()
 }
 function setModel(id) {
   if (!canRun(id, state.where)) return
-  dropStart()
   state.model = id
   localStorage.setItem(modelKey(state.where), id)
   drawChoices()
@@ -1329,7 +1328,6 @@ $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   settle()
   const { where, model } = state
-  dropStart()
   if (!canRun(model, where)) return say(`${modelOf(model)[where]}.`, true)
   if (!state.clip) return say('Add a clip first.', true)
   if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
@@ -1639,7 +1637,6 @@ function drawExamples() {
   })))
 }
 async function recreate(ex) {
-  dropStart()
   const r = ex.remix ?? {}
   say(`Loading "${ex.title}"…`)
   const moved = state.where !== 'cloud'
@@ -1694,7 +1691,7 @@ samplesFor('refs', PIC_SAMPLES, 'image').then((found) => {
   drawPeople()
 })
 setWhere('cloud', false)
-const dropStart = startWhere(desk, WHERE_KEY, () => setWhere('local', false))
+startWhere(desk, WHERE_KEY, () => setWhere('local', false))
 markLocalOff(desk).then((why) => { if (why) { localOff = why; drawChoices() } })
 mountBuildPicker(desk)
 drawName()
