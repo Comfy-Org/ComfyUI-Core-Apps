@@ -357,6 +357,7 @@ button.where-pick:hover, .where-pick[aria-expanded="true"] { background: var(--a
 .where-menu b { font-weight: 500; }
 .where-menu small { grid-column: 2; color: var(--muted-foreground); font-size: var(--text-body); }
 .where-menu .where-check { grid-row: 1; grid-column: 3; visibility: hidden; }
+.where-menu > *, .how-sheet > * { flex-shrink: 0; }
 .where-menu [aria-checked="true"] .where-check { visibility: visible; }
 .status.err { color: var(--destructive); }
 
@@ -419,6 +420,8 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 .how-steps p { margin: 0; color: var(--muted-foreground); }
 .how-good { display: flex; flex-direction: column; gap: 6px; }
 .how-good ul { margin: 0; padding-left: 20px; color: var(--muted-foreground); }
+.how-licenses a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.how-licenses a:hover { color: var(--foreground); }
 .how-details summary { cursor: pointer; color: var(--muted-foreground); }
 .how-details summary:hover { color: var(--foreground); }
 .how-full { margin-top: 10px; color: var(--muted-foreground); }
