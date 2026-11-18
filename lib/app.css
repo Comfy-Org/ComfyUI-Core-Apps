@@ -261,6 +261,26 @@ select, input[type='text'], input:not([type]), .addr input, input.field {
   .try-card:hover { transform: translateY(var(--y)) rotate(var(--r)); }
   .try-dialog[open], .try-dialog[open]::backdrop { animation: none; }
 }
+.recent {
+  position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; align-self: stretch; min-width: 0;
+  margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border); text-align: left; cursor: default;
+}
+.recent-head { color: var(--muted-foreground); font-size: var(--text-ui); }
+.recent-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.recent-pick {
+  flex: none; display: flex; flex-direction: column; gap: 4px; width: 56px; padding: 0;
+  color: var(--subtle-foreground); font-size: 12px; text-align: center;
+}
+.recent-pick img, .recent-none {
+  display: block; width: 56px; height: 56px; object-fit: cover;
+  border-radius: var(--radius-control); background: var(--secondary); transition: filter 0.15s;
+}
+.recent-none { display: grid; place-items: center; color: var(--muted-foreground); font-weight: 600; text-transform: uppercase; }
+.recent-app { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.recent-pick:hover { color: var(--foreground); }
+.recent-pick:hover img { filter: brightness(1.1); }
+.recent-pick:disabled { opacity: 0.5; cursor: progress; }
+.recent-pick:focus-visible { outline: 1px solid var(--ring); outline-offset: 2px; }
 .ats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; color: var(--muted-foreground); font-size: var(--text-body); }
 .ats button {
   height: 28px; padding: 0 8px; border-radius: var(--radius-control); background: none;

@@ -277,6 +277,7 @@ import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
+import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { t as copy } from '/apps/lib/copy.js'
@@ -866,7 +867,15 @@ async function sendable(p, f) {
   bmp.close()
   return blob.size <= MAX_BYTES || f.scale < 1 ? blob : p.blob
 }
+const pictureChoice = latestChoice()
 async function setPicture(file) {
+  const chosen = pictureChoice.choose()
+  const refused = await attachRef(file, ['image'])
+  if (!chosen()) return false
+  if (refused) {
+    say(refused, true)
+    return false
+  }
   let p
   try {
     p = await readPicture(file)
@@ -875,6 +884,7 @@ async function setPicture(file) {
     return false
   }
   p.bmp?.close()
+  if (!chosen()) return false
   if (picture?.url) URL.revokeObjectURL(picture.url)
   picture = { ...p, bmp: null, name: file.name || `picture.${p.ext}`, url: URL.createObjectURL(p.blob) }
   for (const v of views) v.pic.src = picture.url
@@ -1345,7 +1355,7 @@ $('go').addEventListener('click', async () => {
       move(take, 'send')
     }
     if (!job.live) return
-    const file = await job.hold(runner.upload(take.input, `${APP}-${take.id}.${take.inExt}`))
+    const file = await job.hold(inputValue(take.input, where, () => runner.upload(take.input, `${APP}-${take.id}.${take.inExt}`)))
     if (take.stopping) return
     if (take.engine !== 'ideogram') take.describes = !!describeNode(take.where)
     const g = take.engine === 'ideogram'
@@ -1670,7 +1680,7 @@ function restore(t, lay) {
 }
 async function again(t, run) {
   if (picture?.blob !== t.input) {
-    const ok = await setPicture(new File([t.input], `picture.${t.inExt ?? 'png'}`, { type: t.input.type || 'image/png' }))
+    const ok = await setPicture(keepRef(t.input, new File([t.input], `picture.${t.inExt ?? 'png'}`, { type: t.input.type || 'image/png' })))
     if (!ok) return
   }
   restore(t)
@@ -1748,6 +1758,7 @@ addEventListener('resize', () => drawEditor())
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
+addRecent($('drop'), { kinds: ['image'], maxBytes: MAX_BYTES, choice: pictureChoice, onPick: (file) => setPicture(file), onError: (text) => say(text, true) })
 keepText(`${APP}:text`, () => ({ prompt: $('prompt').value }), (saved) => {
   if (typeof saved.prompt === 'string') $('prompt').value = saved.prompt
 })

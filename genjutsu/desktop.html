@@ -207,6 +207,7 @@ import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { popoverFor, tryExamples } from '/apps/lib/try-examples.js'
 import { mediaTile, mediaZone } from '/apps/lib/media-input.js'
+import { addRecent, assetRef, attachRef, drawRecent, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
@@ -916,7 +917,12 @@ function drawCopy() {
 }
 
 const MIN_CLIP = Math.min(...Object.values(LIMITS).map((l) => l.min))
+const clipChoice = latestChoice()
 async function setClip(blob, name) {
+  const chosen = clipChoice.choose()
+  const refused = await attachRef(blob, ['video'])
+  if (!chosen()) return
+  if (refused) return say(refused, true)
   const url = URL.createObjectURL(blob)
   const v = $('clipVideo')
   v.src = url
@@ -1103,9 +1109,11 @@ function drawClipSamples(samples) {
   clipExamples = tryExamples({ samples, onPick: async (s) => setClip(...(await sampleFile(s))) })
   $('clipDrop').querySelector('.drop-hint').before(clipExamples.fan)
   $('clipDrop').append(clipExamples.button)
+  drawRecent($('clipDrop'))
 }
+addRecent($('clipDrop'), { kinds: ['video'], choice: clipChoice, onPick: (file) => setClip(file, file.name), onError: (text) => say(text, true) })
 drawClipSamples(CLIP_SAMPLES)
-$('clipClear').addEventListener('click', clearClip)
+$('clipClear').addEventListener('click', () => { clipChoice.clear(); clearClip() })
 
 async function pieceOf(clip, from, to) {
   const key = `${from}-${to}`
@@ -1120,6 +1128,8 @@ async function pieceOf(clip, from, to) {
 const pictureSize = (blob) => createImageBitmap(blob).then((b) => { const size = [b.width, b.height]; b.close(); return size }, () => null)
 async function addRef(blob, name) {
   if (state.refs.length >= MAX_REFS) return say('Three pictures at most.', true)
+  const refused = await attachRef(blob, ['image'])
+  if (refused) return say(refused, true)
   const size = await pictureSize(blob)
   if (!size) return say('This picture would not open here. Try a PNG or JPG.', true)
   const [w, ht] = size
@@ -1137,7 +1147,7 @@ function drawRefs() {
   const addAll = async (files) => { for (const f of files) await addRef(f, f.name) }
   file.addEventListener('change', () => addAll(file.files))
   const tiles = state.refs.map((r, i) => mediaTile({ url: r.url, tag: `@image${i + 1}`, onRemove: () => { state.refs.splice(i, 1); drawRefs() } }))
-  const zone = mediaZone({ input: file, samples: picSamples, tiles, full, hint: tiles.length ? 'Add more' : 'Upload image', onFiles: addAll, onPick: async (s) => addRef(...(await sampleFile(s))) })
+  const zone = mediaZone({ input: file, samples: picSamples, tiles, full, hint: tiles.length ? 'Add more' : 'Upload image', onFiles: addAll, onError: (text) => say(text, true), onPick: async (s) => addRef(...(await sampleFile(s))) })
   zone.title = `Upload up to ${MAX_REFS} pictures of a person`
   $('refs').replaceChildren(zone)
   stage.remember(file, state.refs.map((r) => new File([r.blob], r.name, { type: r.blob.type })))
@@ -1181,8 +1191,13 @@ popoverFor($('atOpen'), atMenu, { align: 'start', onOpen: () => atMenu.querySele
 
 const PIC_EXT = /\.(png|jpe?g|webp)$/i
 const CLIP_EXT = /\.(mp4|mov|webm)$/i
-function setPerson(i, blob, name) {
+const personChoices = [latestChoice(), latestChoice()]
+async function setPerson(i, blob, name) {
   if (!PIC_EXT.test(name ?? '')) return say('Pick a PNG, JPG or WEBP picture.', true)
+  const chosen = personChoices[i].choose()
+  const refused = await attachRef(blob, ['image'])
+  if (!chosen()) return
+  if (refused) return say(refused, true)
   const ext = name.match(PIC_EXT)[1].toLowerCase().replace('jpeg', 'jpg')
   if (state.people[i]?.url) URL.revokeObjectURL(state.people[i].url)
   state.people[i] = { blob, name, ext, url: URL.createObjectURL(blob), uploaded: {} }
@@ -1200,8 +1215,8 @@ function drawPeople() {
     const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'data-stage-label': label, 'data-stage-hint': hint })
     const take = (files) => files[0] && setPerson(i, files[0], files[0].name)
     file.addEventListener('change', () => take(file.files))
-    const tiles = p ? [mediaTile({ url: p.url, tag: label, onRemove: () => { URL.revokeObjectURL(p.url); state.people[i] = null; drawPeople() } })] : []
-    const zone = mediaZone({ input: file, samples: picSamples, tiles, hint: p ? 'Replace' : label, onFiles: take, onPick: async (s) => setPerson(i, ...(await sampleFile(s))) })
+    const tiles = p ? [mediaTile({ url: p.url, tag: label, onRemove: () => { personChoices[i].clear(); URL.revokeObjectURL(p.url); state.people[i] = null; drawPeople() } })] : []
+    const zone = mediaZone({ input: file, samples: picSamples, tiles, hint: p ? 'Replace' : label, onFiles: take, onError: (text) => say(text, true), choice: personChoices[i], onPick: async (s) => setPerson(i, ...(await sampleFile(s))) })
     zone.title = `Upload a picture of the ${label.toLowerCase()}`
     inputs.push([file, p])
     return zone
@@ -1399,10 +1414,12 @@ $('go').addEventListener('click', async () => {
     const { file: part, offset } = await pieceOf(clip, from, tenth(from + secs))
     if (take.stopping || !job.live) return
     take.note = ''
-    if (where === 'local' && part.blob.size > 50_000_000) throw new Error('The part you chose is over 50 MB. Pick a shorter part or a smaller clip to run on this computer.')
+    const partTooBig = (f) => where === 'local' && f === part && f.blob.size > 50_000_000
+    const tooBig = 'The part you chose is over 50 MB. Pick a shorter part or a smaller clip to run on this computer.'
+    if (partTooBig(part) && !assetRef(part.blob)) throw new Error(tooBig)
     const files = [part, ...others]
     const slot = uploadKey(take.owner, where)
-    const todo = files.filter((f) => !f.uploaded[slot])
+    const todo = files.filter((f) => !f.uploaded[slot] || assetRef(f.blob))
     const total = todo.reduce((n, f) => n + f.blob.size, 0)
     let sent = 0
     take.bytes = runner.live ? { done: 0, total } : null
@@ -1410,8 +1427,13 @@ $('go').addEventListener('click', async () => {
       if (!job.live) return
       const ext = f.ext
       const name = where === 'local' ? `${APP}-${stamp}-${f === part ? 'clip' : f === state.people[0] ? 'left' : 'right'}.${ext}` : `${APP}-${stamp}-${f.name}`
-      const got = await job.hold(runner.upload(f.blob, name, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) }))
-      if (where === 'local' && !got.toLowerCase().endsWith(`.${ext}`)) throw new Error('Update Comfy Desktop so it can send your clip to ComfyUI.')
+      const send = async () => {
+        if (partTooBig(f)) throw new Error(tooBig)
+        const up = await runner.upload(f.blob, name, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) })
+        if (where === 'local' && !up.toLowerCase().endsWith(`.${ext}`)) throw new Error('Update Comfy Desktop so it can send your clip to ComfyUI.')
+        return up
+      }
+      const got = await job.hold(inputValue(f.blob, where, send))
       f.uploaded[slot] = got
       sent += f.blob.size
       if (runner.live) take.bytes = { done: sent, total }

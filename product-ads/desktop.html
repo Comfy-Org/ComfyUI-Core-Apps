@@ -203,6 +203,7 @@ import { adStores } from '/apps/product-ads/saved.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { mediaTile, mediaZone } from '/apps/lib/media-input.js'
+import { assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { appSamples, sampleFile, sampleValues } from '/apps/lib/samples.js'
@@ -874,7 +875,10 @@ function drawWhere() {
 const photoOf = (blob, name) => ({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
 let adding = Promise.resolve()
 const inTurn = (work) => (adding = adding.then(work, work))
+const productChoice = latestChoice()
 async function setProduct(blob, name) {
+  const refused = await attachRef(blob, ['image'])
+  if (refused) return refused
   try { await checkPhoto(blob, name) } catch (err) { return err.message }
   if (state.product) URL.revokeObjectURL(state.product.url)
   state.product = photoOf(blob, name)
@@ -882,6 +886,8 @@ async function setProduct(blob, name) {
 }
 async function addMore(blob, name) {
   if (state.more.length >= MORE_MAX) return `${MORE_MAX} more photos at most.`
+  const refused = await attachRef(blob, ['image'])
+  if (refused) return refused
   try { await checkPhoto(blob, name) } catch (err) { return err.message }
   state.more.push(photoOf(blob, name))
   return ''
@@ -895,22 +901,25 @@ const asFiles = (list) => list.map((p) => new File([p.blob], p.name, { type: p.b
 const SAMPLE_NAMES = { sonus: 'productAdsSampleSpeaker', esscante: 'productAdsSamplePerfume', surge: 'productAdsSampleGummies', serum: 'productAdsSampleSerum', candle: 'productAdsSampleCandle' }
 const PRODUCT_SAMPLES = Object.entries(SAMPLES).map(([key, { photos }]) => ({ src: photos[0], label: copy(SAMPLE_NAMES[key]), key }))
 let productSamples = PRODUCT_SAMPLES
-function photoInput(label, multiple, onFiles) {
+function photoInput(label, multiple, onFiles, choice) {
   const file = h('input', { type: 'file', accept: PHOTO_TYPES.join(','), 'data-stage-label': label, ...(multiple ? { multiple: '' } : {}) })
-  file.addEventListener('change', () => { const files = [...file.files]; if (files.length) inTurn(() => onFiles(files)) })
+  file.addEventListener('change', () => { const files = [...file.files]; if (files.length) { choice?.choose(); inTurn(() => onFiles(files)) } })
   return file
 }
 const removing = (drop) => () => { drop(); say(''); drawPhotos() }
 function drawPhotos() {
   const takeProduct = async ([f]) => { sayProblems([await setProduct(f, f.name)]); drawPhotos() }
-  const productFile = photoInput('Your product', false, takeProduct)
+  const productFile = photoInput('Your product', false, takeProduct, productChoice)
   const product = mediaZone({
     input: productFile,
-    tiles: state.product ? [mediaTile({ url: state.product.url, onRemove: removing(() => { URL.revokeObjectURL(state.product.url); state.product = null }) })] : [],
+    tiles: state.product ? [mediaTile({ url: state.product.url, onRemove: removing(() => { productChoice.clear(); URL.revokeObjectURL(state.product.url); state.product = null }) })] : [],
     hint: state.product ? 'Replace' : 'Upload image',
     samples: productSamples,
     onPick: (s) => fill(s.sample ? sampleValues(s.sample, 'photos', 'image') : SAMPLES[s.key]),
-    onFiles: (files) => inTurn(() => takeProduct([...files]))
+    onFiles: (files) => { productChoice.choose(); inTurn(() => takeProduct([...files])) },
+    onError: (text) => say(text, true),
+    maxBytes: PHOTO_MAX_BYTES,
+    choice: productChoice
   })
   product.title = copy('productAdsProductNote')
   $('product').replaceChildren(product)
@@ -929,7 +938,9 @@ function drawPhotos() {
     tiles: state.more.map((p, i) => mediaTile({ url: p.url, onRemove: removing(() => { URL.revokeObjectURL(p.url); state.more.splice(i, 1) }) })),
     hint: state.more.length ? 'Add more' : 'Upload image',
     full,
-    onFiles: (files) => inTurn(() => takeMore([...files]))
+    onFiles: (files) => inTurn(() => takeMore([...files])),
+    onError: (text) => say(text, true),
+    maxBytes: PHOTO_MAX_BYTES
   })
   more.title = copy('productAdsMoreNote')
   $('more').replaceChildren(more)
@@ -939,6 +950,7 @@ function drawPhotos() {
 let filling = 0
 async function fill({ photos = [], direction = '' }) {
   const turn = ++filling
+  productChoice.clear()
   let got
   try { got = await Promise.all(photos.map(async (src) => { const [blob, name] = await sampleFile({ src }); return { blob, name } })) }
   catch { say('Those photos did not load. Try again.', true); return false }
@@ -1090,14 +1102,14 @@ $('go').addEventListener('click', async () => {
       move(ad, 'upload')
     }
     const slot = uploadKey(ad.owner, where === 'local' ? localSlot() : where)
-    const todo = photos.filter((p) => !p.uploaded[slot])
+    const todo = photos.filter((p) => !p.uploaded[slot] || assetRef(p.blob))
     const total = todo.reduce((n, p) => n + p.blob.size, 0)
     let sent = 0
     ad.bytes = runner.live ? { done: 0, total } : null
     for (const [i, p] of todo.entries()) {
       if (!job.live) return
       const upName = where === 'local' ? `${APP}-${stamp}-photo${i + 1}.${PHOTO_EXT[p.blob.type] ?? 'png'}` : `${APP}-${stamp}-${photos.indexOf(p) + 1}-${p.name}`
-      p.uploaded[slot] = await job.hold(runner.upload(p.blob, upName, (loaded) => { ad.bytes = { done: sent + loaded, total }; drawLive(ad) }))
+      p.uploaded[slot] = await job.hold(inputValue(p.blob, where, () => runner.upload(p.blob, upName, (loaded) => { ad.bytes = { done: sent + loaded, total }; drawLive(ad) })))
       sent += p.blob.size
       if (runner.live) ad.bytes = { done: sent, total }
     }

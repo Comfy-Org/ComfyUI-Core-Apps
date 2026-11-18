@@ -211,6 +211,7 @@ import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, drawSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
+import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
 import { hdrViewer, readExr } from '/apps/lib/hdr-viewer.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
@@ -669,9 +670,14 @@ function videoMeta(blob) {
     v.src = url
   })
 }
+const fileChoice = latestChoice()
 async function takeFile(file) {
   const kind = kindOf(file)
   if (!kind) return say('Pick a picture (PNG, JPG, WebP) or a video (MP4, MOV, WebM).', true)
+  const chosen = fileChoice.choose()
+  const refused = await attachRef(file, ['image', 'video'])
+  if (!chosen()) return
+  if (refused) return say(refused, true)
   say('')
   if (kind === 'image') {
     let bmp
@@ -692,12 +698,14 @@ async function takeFile(file) {
       if (k < 1) note = `It is bigger than ${MAX_SIDE} pixels, so it is made at ${w} × ${hgt}.`
     }
     bmp.close?.()
+    if (!chosen()) return
     if (blob.size > MAX_BYTES) return say('That picture is too big. Pick one under 50 MB.', true)
     source = { kind, blob, name: file.name || 'picture.png', w, h: hgt, note }
   } else {
     if (!/\.(mp4|mov|webm)$/i.test(file.name) && !/^video\/(mp4|quicktime|webm)$/.test(file.type)) return say('Pick an MP4, MOV or WebM video.', true)
     if (file.size > MAX_BYTES) return say('Pick a video under 50 MB.', true)
     const meta = await videoMeta(file)
+    if (!chosen()) return
     source = { kind, blob: file, name: file.name || 'video.mp4', w: meta?.w ?? null, h: meta?.h ?? null, duration: meta?.duration ?? null, unread: !meta }
   }
   stage.remember($('file'), [file])
@@ -925,7 +933,7 @@ $('go').addEventListener('click', async () => {
     }
     if (!job.live) return
     if (lacking(take.where).length) throw new Error(lacksText())
-    const name = await job.hold(runner.upload(take.source, uploadName(take)))
+    const name = await job.hold(inputValue(take.source, take.where, () => runner.upload(take.source, uploadName(take))))
     if (take.stopping) return
     move(take, 'queue')
     const live = take.where === 'cloud' ? cloudLive?.() : localLive
@@ -1373,7 +1381,7 @@ async function again(t) {
   setLtx(t.ltx)
   $('seq').checked = !!t.seq
   if (t.seq || Object.keys(LOOK).some((k) => (t.look?.[k] ?? LOOK[k]) !== LOOK[k]) || (t.ltx && (t.ltx.strength !== LTX.strength || t.ltx.seed !== LTX.seed))) $('advBox').open = true
-  await takeFile(new File([t.source], t.name, { type: t.source.type }))
+  await takeFile(keepRef(t.source, new File([t.source], t.name, { type: t.source.type })))
   say(`Your ${noun(t)} is back. Change anything, then Make HDR.`)
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -1400,6 +1408,7 @@ drawCopy()
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
+addRecent($('drop'), { kinds: ['image', 'video'], maxBytes: MAX_BYTES, choice: fileChoice, onPick: (file) => takeFile(file), onError: (text) => say(text, true) })
 drawPrice()
 await drawHistory()
 await readExamples()

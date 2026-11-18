@@ -133,6 +133,7 @@ import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, drawSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
+import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
@@ -539,17 +540,24 @@ async function readPicture(file) {
   const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'))
   return { blob, ext: 'png', w: c.width, hgt: c.height }
 }
+const fileChoice = latestChoice()
 async function choose(file, bg) {
   if (!file) return
+  const chosen = fileChoice.choose()
+  const refused = await attachRef(file, ['image', 'video'])
+  if (!chosen()) return
+  if (refused) return say(refused, true)
   if (file.size > MAX_BYTES) return say('Pick a file under 50 MB.', true)
   say('')
   try {
     if (isVideo(file)) {
       const info = await videoInfo(file)
+      if (!chosen()) return
       picked = { kind: 'video', blob: file, ext: videoExt(file), name: file.name ?? 'video', ...info }
       if (bg && BG[bg]) { state.bg = bg; pick('bg', 'bg', bg) }
     } else {
       const p = await readPicture(file)
+      if (!chosen()) return
       picked = { kind: 'image', name: file.name ?? 'picture', ...p }
     }
   } catch (err) {
@@ -603,7 +611,7 @@ $('drop').addEventListener('dragleave', () => $('drop').classList.remove('over')
 $('drop').addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over'); choose(e.dataTransfer?.files?.[0]) })
 $('file').addEventListener('change', async () => { await choose($('file').files?.[0]); $('file').value = '' })
 $('replaceFile').addEventListener('click', () => $('file').click())
-$('clearFile').addEventListener('click', () => { picked = null; drawPicked(); drawPrice() })
+$('clearFile').addEventListener('click', () => { fileChoice.clear(); picked = null; drawPicked(); drawPrice() })
 
 let priceTurn = 0
 async function priceOf(kind, bg, secs) {
@@ -784,7 +792,7 @@ $('go').addEventListener('click', async () => {
       move(take, 'send')
     }
     if (!job.live) return
-    const name = await job.hold(runner.upload(p.blob, `${APP}-${take.id}.${p.ext}`))
+    const name = await job.hold(inputValue(p.blob, where, () => runner.upload(p.blob, `${APP}-${take.id}.${p.ext}`)))
     if (take.stopping) return
     move(take, 'queue')
     const live = where === 'cloud' ? cloudLive?.() : localLive
@@ -1099,7 +1107,7 @@ async function recreate(ex) {
 }
 async function again(t) {
   if (!t.source) return say('That file is no longer here. Drop it in again.', true)
-  await choose(new File([t.source], `${t.name.replace(/\.[^.]+$/, '')}.${t.sourceExt}`, { type: t.source.type }), t.bg)
+  await choose(keepRef(t.source, new File([t.source], `${t.name.replace(/\.[^.]+$/, '')}.${t.sourceExt}`, { type: t.source.type })), t.bg)
   say('Your file is back. Change anything, then press Remove background.')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -1117,6 +1125,7 @@ addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
+addRecent($('drop'), { kinds: ['image', 'video'], maxBytes: MAX_BYTES, choice: fileChoice, onPick: (file) => choose(file), onError: (text) => say(text, true) })
 drawPicked()
 drawPrice()
 await drawHistory()
