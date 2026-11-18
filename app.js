@@ -16,6 +16,7 @@ import {
 import { evaluatePrice, onAuthChange } from './lib/hub-session.js'
 import { t } from './lib/copy.js'
 import { runFailed, track } from './lib/track.js'
+import { coverPicker } from './lib/covers.js'
 
 const FORMAT = 1
 const GIVE_UP_MS = 24 * 60 * 60 * 1000
@@ -24,6 +25,7 @@ const runner = pickRunner()
 const view = document.getElementById('view')
 const account = document.getElementById('account')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+const cardCover = coverPicker()
 
 let apps = []
 let auth = { signedIn: false }
@@ -103,7 +105,8 @@ function renderList() {
     const cover = el('div', { class: 'cover' })
     cover.style.setProperty('--a', app.accent?.[0] ?? '#444')
     cover.style.setProperty('--b', app.accent?.[1] ?? '#666')
-    const picture = (reducedMotion.matches && app.still) || app.cover
+    const { cover: moving, still } = cardCover(app)
+    const picture = (reducedMotion.matches && still) || moving
     if (picture) cover.style.backgroundImage = `url("${picture}")`
     const isNew = fresh && !knownIds.has(app.id)
     return el(
