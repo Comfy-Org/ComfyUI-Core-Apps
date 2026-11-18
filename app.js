@@ -99,10 +99,52 @@ function renderAccount() {
   }
 }
 
+const BADGE_STYLES = new Set(['crown', 'chip', 'label'])
+const MOST_BADGES = 4
+
+function badgeWords(text) {
+  const en = typeof text?.en === 'string' ? text.en.trim() : ''
+  const zh = text?.['zh-CN']
+  const local =
+    document.documentElement.lang.startsWith('zh') && typeof zh === 'string'
+      ? zh.trim()
+      : ''
+  return en && (local || en)
+}
+
+function cardBadges(app) {
+  const shown = (Array.isArray(app.badges) ? app.badges : [])
+    .filter((b) => BADGE_STYLES.has(b?.style) && badgeWords(b.text))
+    .slice(0, MOST_BADGES)
+  if (!shown.length) return { badges: null, about: [] }
+  const about = []
+  const badges = shown.map((b, i) => {
+    const text = badgeWords(b.text)
+    const description = badgeWords(b.description)
+    const crown = b.style === 'crown'
+    const id = `badge-${app.id}-${i}`
+    if (description) about.push(el('span', { id, hidden: true }, description))
+    return el(
+      'span',
+      {
+        class: `badge badge-${b.style}`,
+        title: description || null,
+        role: crown ? 'img' : null,
+        'aria-label': crown ? text : null,
+        'data-testid': 'badge'
+      },
+      crown ? '\u265B' : text
+    )
+  })
+  return { badges: el('div', { class: 'badges' }, ...badges), about }
+}
+
 function renderList() {
   const fresh = knownIds.size > 0
   const cards = apps.map((app) => {
     const cover = el('div', { class: 'cover' })
+    const { badges, about } = cardBadges(app)
+    if (badges) cover.append(badges)
     cover.style.setProperty('--a', app.accent?.[0] ?? '#444')
     cover.style.setProperty('--b', app.accent?.[1] ?? '#666')
     const { cover: moving, still } = cardCover(app)
@@ -114,11 +156,13 @@ function renderList() {
       {
         class: `card${isNew ? ' new' : ''}`,
         href: app.page ?? `#/${app.id}`,
-        'data-testid': `app-${app.id}`
+        'data-testid': `app-${app.id}`,
+        'aria-describedby': about.map((note) => note.id).join(' ') || null
       },
       cover,
       el('h3', {}, app.title),
-      el('p', {}, app.blurb)
+      el('p', {}, app.blurb),
+      ...about
     )
   })
   for (const app of apps) knownIds.add(app.id)
