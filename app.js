@@ -15,7 +15,7 @@ import {
 } from './lib/estimate.js'
 import { evaluatePrice, onAuthChange } from './lib/hub-session.js'
 import { t } from './lib/copy.js'
-import { track } from './lib/track.js'
+import { runFailed, track } from './lib/track.js'
 
 const FORMAT = 1
 const GIVE_UP_MS = 24 * 60 * 60 * 1000
@@ -1648,7 +1648,14 @@ async function renderApp(app, exampleId) {
     try {
       if (!auth.signedIn) {
         say(runner.signInHint)
-        if (!(await signIn())) return say(t('notSignedInYet'), true)
+        const signedIn = await signIn().catch((err) => {
+          runFailed('cloud', 'sign_in')
+          throw err
+        })
+        if (!signedIn) {
+          runFailed('cloud', 'sign_in')
+          return say(t('notSignedInYet'), true)
+        }
         alive()
       }
       const now = JSON.stringify(await runner.scope().catch(() => null))
@@ -1900,7 +1907,7 @@ async function renderApp(app, exampleId) {
             }
             let sent
             try {
-              sent = await runner.run(workflow, mine, { app: app.id })
+              sent = await runner.run(workflow, mine, { app: app.slug ?? app.id })
             } catch (err) {
               if (err.moved) {
                 delete p.asking[i]

@@ -77,8 +77,8 @@
     <div>
       <div class="label">Run on</div>
       <div class="seg run-on" id="where">
-        <button class="on" data-where="cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
-        <button data-where="local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
+        <button class="on" data-where="cloud" data-track="where-cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" data-track="where-local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
       </div>
     </div>
 
@@ -158,7 +158,7 @@
       </div>
     </div>
 
-    <button class="go" id="go">Extend<small id="goPrice" hidden></small></button>
+    <button class="go" id="go" data-track="run">Extend<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
   </aside>
 
@@ -245,7 +245,7 @@ import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from 
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
-import { deskRun, track } from '/apps/lib/track.js'
+import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
@@ -464,13 +464,13 @@ function imagesOf(outputs) {
 }
 async function web(path, init = {}) {
   const auth = await runs.auth()
-  if (auth.kind === 'none') throw new Error('Sign in first.')
+  if (auth.kind === 'none') throw failStep(new Error('Sign in first.'), 'sign_in')
   const opts = typeof init === 'function' ? init(auth) : init
   const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
-  if (res.status === 401 || res.status === 403) throw new Error('Comfy Cloud did not take your sign-in. Sign in again.')
-  if (res.status === 402) throw new Error('Your Comfy account is out of credits.')
-  if (res.status === 413) throw new Error('Comfy Cloud said the picture is too big.')
-  if (!res.ok && res.status !== 404) throw new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  if (res.status === 401 || res.status === 403) throw failStep(new Error('Comfy Cloud did not take your sign-in. Sign in again.'), 'sign_in')
+  if (res.status === 402) throw failStep(new Error('Your Comfy account is out of credits.'), 402)
+  if (res.status === 413) throw failStep(new Error('Comfy Cloud said the picture is too big.'), 413)
+  if (!res.ok && res.status !== 404) throw failStep(new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
   return res
 }
 
@@ -512,10 +512,10 @@ const cloud = bridge
         return got.name
       },
       async run(g, clientId) {
-        const res = await web('/prompt', (auth) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: auth.extra }) }))
+        const res = await web('/prompt', cloudPrompt(g, clientId))
         const body = await res.json()
         const bad = Object.values(body.node_errors ?? {})[0]
-        if (bad) throw new Error(`Comfy Cloud would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`)
+        if (bad) throw failStep(new Error(`Comfy Cloud would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`), 'rejected')
         if (!body.prompt_id) throw new Error('Comfy Cloud did not start the run.')
         return body.prompt_id
       },
@@ -553,7 +553,7 @@ async function local(path, init = {}) {
       throw Object.assign(new Error('Comfy Desktop could not reach your ComfyUI.'), { off: true })
     }
     const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
-    if (!res.ok) throw new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+    if (!res.ok) throw failStep(new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
     return res
   }
   let res
@@ -565,8 +565,8 @@ async function local(path, init = {}) {
       ? Object.assign(new Error(`ComfyUI is running at ${localUrl()}, but it blocks this website.`), { blocked: true })
       : Object.assign(new Error(`Nothing answered at ${localUrl()}.`), { off: true })
   }
-  if (res.status === 403) throw Object.assign(new Error('Your ComfyUI turned this website away.'), { blocked: true })
-  if (!res.ok) throw new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  if (res.status === 403) throw failStep(Object.assign(new Error('Your ComfyUI turned this website away.'), { blocked: true }), 403)
+  if (!res.ok) throw failStep(new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
   return res
 }
 const here = {
@@ -587,7 +587,7 @@ const here = {
     const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
     const body = await res.json()
     const bad = Object.values(body.node_errors ?? {})[0]
-    if (bad) throw new Error(`Your ComfyUI would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`)
+    if (bad) throw failStep(new Error(`Your ComfyUI would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`), 'rejected')
     return body.prompt_id
   },
   status: async () => null,
@@ -600,6 +600,8 @@ const here = {
     return readBlob(await local(`/view?${q}`), onProgress, 'image/png')
   }
 }
+reportRunFailures(cloud, 'cloud')
+reportRunFailures(here, 'local')
 
 function showHelp(err) {
   const site = location.origin
@@ -1569,7 +1571,7 @@ async function drawHistory() {
       cards.push(h('figure', { class: 'card' }, shot,
         h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta,
           outlineButton(cmp),
-          h('a', { class: 'first keep', href: after, download: `extended-${t.id}-${i + 1}.png` }, 'Download'),
+          h('a', { class: 'first keep', href: after, download: `extended-${t.id}-${i + 1}.png`, 'data-track': 'download' }, 'Download'),
           h('button', { onclick: () => again(t, true) }, 'Try again'),
           h('button', { title: 'Make this result your picture, to extend it again', onclick: () => useResult(t, i) }, 'Extend this'),
           openButton(t)))))

@@ -103,8 +103,8 @@
     <div>
       <div class="label">Run on</div>
       <div class="seg" id="where">
-        <button class="on" data-where="cloud">Comfy Cloud<small>uses credits</small></button>
-        <button data-where="local">This computer<small>free, your ComfyUI</small></button>
+        <button class="on" data-where="cloud" data-track="where-cloud">Comfy Cloud<small>uses credits</small></button>
+        <button data-where="local" data-track="where-local">This computer<small>free, your ComfyUI</small></button>
       </div>
     </div>
     <p class="note" id="whereNote">On Comfy Cloud, this app uses Seedance 2.5, a partner model, and spends credits.</p>
@@ -163,7 +163,7 @@
       <select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select>
     </div>
 
-    <button class="go" id="go">Generate<small id="goPrice" hidden></small></button>
+    <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
   </aside>
 
@@ -201,7 +201,7 @@ import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from 
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
-import { deskRun, track } from '/apps/lib/track.js'
+import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
@@ -395,13 +395,13 @@ function filesOf(outputs) {
 }
 async function web(path, init = {}) {
   const auth = await runs.auth()
-  if (auth.kind === 'none') throw new Error('Sign in first.')
+  if (auth.kind === 'none') throw failStep(new Error('Sign in first.'), 'sign_in')
   const opts = typeof init === 'function' ? init(auth) : init
   const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
-  if (res.status === 401 || res.status === 403) throw new Error('Comfy Cloud did not take your sign-in. Sign in again.')
-  if (res.status === 402) throw new Error('Your Comfy account is out of credits.')
-  if (res.status === 413) throw new Error('That file is too big (20 MB at most).')
-  if (!res.ok && res.status !== 404) throw new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
+  if (res.status === 401 || res.status === 403) throw failStep(new Error('Comfy Cloud did not take your sign-in. Sign in again.'), 'sign_in')
+  if (res.status === 402) throw failStep(new Error('Your Comfy account is out of credits.'), 402)
+  if (res.status === 413) throw failStep(new Error('That file is too big (20 MB at most).'), 413)
+  if (!res.ok && res.status !== 404) throw failStep(new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
   return res
 }
 
@@ -435,7 +435,7 @@ const cloud = bridge
       },
       async upload(blob, name, onProgress) {
         const auth = await runs.auth()
-        if (auth.kind === 'none') throw new Error('Sign in first.')
+        if (auth.kind === 'none') throw failStep(new Error('Sign in first.'), 'sign_in')
         const form = new FormData()
         form.append('image', blob, name.replace(/[^A-Za-z0-9._-]/g, '_'))
         form.append('overwrite', 'true')
@@ -445,7 +445,7 @@ const cloud = bridge
           for (const [k, v] of Object.entries(auth.headers)) x.setRequestHeader(k, v)
           x.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded, e.total)
           x.onload = () => {
-            if (x.status === 401 || x.status === 403) return no(new Error('Comfy Cloud did not take your sign-in. Sign in again.'))
+            if (x.status === 401 || x.status === 403) return no(failStep(new Error('Comfy Cloud did not take your sign-in. Sign in again.'), 'sign_in'))
             if (x.status === 413) return no(new Error('That file is too big for Comfy Cloud.'))
             if (x.status >= 300) return no(new Error(`Comfy Cloud answered ${x.status} to the upload.`))
             try { ok(JSON.parse(x.responseText).name) } catch { no(new Error('Comfy Cloud gave no name for the upload.')) }
@@ -454,11 +454,11 @@ const cloud = bridge
           x.send(form)
         })
       },
-      async run(g, clientId) {
-        const res = await web('/prompt', (auth) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: auth.extra }) }))
+      async run(g, clientId, _tag, opts) {
+        const res = await web('/prompt', cloudPrompt(g, clientId, opts))
         const body = await res.json()
         const bad = Object.entries(body.node_errors ?? {})[0]
-        if (bad) throw new Error(`Comfy Cloud would not run ${bad[1]?.class_type}: ${bad[1]?.errors?.[0]?.details || bad[1]?.errors?.[0]?.message}`)
+        if (bad) throw failStep(new Error(`Comfy Cloud would not run ${bad[1]?.class_type}: ${bad[1]?.errors?.[0]?.details || bad[1]?.errors?.[0]?.message}`), 'rejected')
         if (!body.prompt_id) throw new Error('Comfy Cloud did not start the run.')
         return body.prompt_id
       },
@@ -495,7 +495,7 @@ async function local(path, init = {}) {
       throw Object.assign(new Error(copy('productSwapDesktopUnreachable')), { off: true })
     }
     const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
-    if (!res.ok) throw new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) }))
+    if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
     return res
   }
   let res
@@ -507,8 +507,8 @@ async function local(path, init = {}) {
       ? Object.assign(new Error(copy('productSwapLocalBlocks', { url: localUrl() })), { blocked: true })
       : Object.assign(new Error(copy('productSwapNothingAt', { urls: localUrl() })), { off: true })
   }
-  if (res.status === 403) throw Object.assign(new Error(copy('productSwapTurnedAway')), { blocked: true })
-  if (!res.ok) throw new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) }))
+  if (res.status === 403) throw failStep(Object.assign(new Error(copy('productSwapTurnedAway')), { blocked: true }), 403)
+  if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
   return res
 }
 const here = {
@@ -529,7 +529,7 @@ const here = {
     const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
     const body = await res.json()
     const bad = Object.values(body.node_errors ?? {})[0]
-    if (bad) throw new Error(copy('productSwapLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message || '' }))
+    if (bad) throw failStep(new Error(copy('productSwapLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message || '' })), 'rejected')
     return body.prompt_id
   },
   status: async () => null,
@@ -542,6 +542,8 @@ const here = {
     return readBlob(await local(`/view?${q}`), onProgress, 'video/mp4')
   }
 }
+reportRunFailures(cloud, 'cloud')
+reportRunFailures(here, 'local')
 
 function showHelp(err) {
   const site = location.origin
@@ -1436,7 +1438,7 @@ async function drawHistory() {
       shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'))))
     }
     const save = t.state === 'done'
-      ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: `product-swap-${t.id}.mp4` }, 'Download')
+      ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: `product-swap-${t.id}.mp4`, 'data-track': 'download' }, 'Download')
       : null
     shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card', style: 'margin:0' }, shot,
       h('figcaption', { class: 'cap' }, h('p', {}, t.prompt), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, `${t.secs} s`), save,
