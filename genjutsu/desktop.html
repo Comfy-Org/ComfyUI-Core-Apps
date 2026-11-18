@@ -215,6 +215,7 @@ import { createStage } from '/apps/lib/create.js'
 import { byUser, icon } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { popoverFor, tryExamples } from '/apps/lib/try-examples.js'
+import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -1101,10 +1102,16 @@ const PIC_SAMPLES = [
   { src: '/apps/genjutsu/tracksuit.jpg', label: 'Tracksuit' }
 ]
 const MAX_REFS = 3
-const sampleOf = async (src) => [await (await fetch(src)).blob(), src.split('/').pop()]
-const clipExamples = tryExamples({ samples: CLIP_SAMPLES, onPick: async ({ src }) => setClip(...(await sampleOf(src))) })
-$('clipDrop').querySelector('.drop-hint').before(clipExamples.fan)
-$('clipDrop').append(clipExamples.button)
+let picSamples = PIC_SAMPLES
+let clipExamples = null
+function drawClipSamples(samples) {
+  clipExamples?.fan.remove()
+  clipExamples?.button.remove()
+  clipExamples = tryExamples({ samples, onPick: async (s) => setClip(...(await sampleFile(s))) })
+  $('clipDrop').querySelector('.drop-hint').before(clipExamples.fan)
+  $('clipDrop').append(clipExamples.button)
+}
+drawClipSamples(CLIP_SAMPLES)
 $('clipClear').addEventListener('click', clearClip)
 
 async function pieceOf(clip, from, to) {
@@ -1137,7 +1144,7 @@ function picTile(url, tag, onRemove) {
 }
 function picZone({ input, tiles, hint, full, onPick, onFiles }) {
   const zone = h('label', { class: `drop${full ? ' full' : ''}` }, input)
-  const examples = tiles.length ? null : tryExamples({ samples: PIC_SAMPLES, onPick })
+  const examples = tiles.length ? null : tryExamples({ samples: picSamples, onPick })
   zone.append(tiles.length ? h('span', { class: 'pic-row' }, ...tiles) : examples.fan)
   if (!full) zone.append(h('span', { class: 'drop-hint' }, tiles.length ? null : icon('imageUp'), h('span', {}, hint)))
   if (examples) zone.append(examples.button)
@@ -1156,7 +1163,7 @@ function drawRefs() {
   const addAll = async (files) => { for (const f of files) await addRef(f, f.name) }
   file.addEventListener('change', () => addAll(file.files))
   const tiles = state.refs.map((r, i) => picTile(r.url, `@image${i + 1}`, () => { state.refs.splice(i, 1); drawRefs() }))
-  const zone = picZone({ input: file, tiles, full, hint: tiles.length ? 'Add more' : 'Upload image', onFiles: addAll, onPick: async ({ src }) => addRef(...(await sampleOf(src))) })
+  const zone = picZone({ input: file, tiles, full, hint: tiles.length ? 'Add more' : 'Upload image', onFiles: addAll, onPick: async (s) => addRef(...(await sampleFile(s))) })
   zone.title = `Upload up to ${MAX_REFS} pictures of a person`
   $('refs').replaceChildren(zone)
   stage.remember(file, state.refs.map((r) => new File([r.blob], r.name, { type: r.blob.type })))
@@ -1220,7 +1227,7 @@ function drawPeople() {
     const take = (files) => files[0] && setPerson(i, files[0], files[0].name)
     file.addEventListener('change', () => take(file.files))
     const tiles = p ? [picTile(p.url, label, () => { URL.revokeObjectURL(p.url); state.people[i] = null; drawPeople() })] : []
-    const zone = picZone({ input: file, tiles, hint: p ? 'Replace' : label, onFiles: take, onPick: async ({ src }) => setPerson(i, ...(await sampleOf(src))) })
+    const zone = picZone({ input: file, tiles, hint: p ? 'Replace' : label, onFiles: take, onPick: async (s) => setPerson(i, ...(await sampleFile(s))) })
     zone.title = `Upload a picture of the ${label.toLowerCase()}`
     inputs.push([file, p])
     return zone
@@ -1713,6 +1720,13 @@ keepText(`${APP}:prompt`, () => ({ prompt: $('prompt').value }), (saved) => {
 drawCopy()
 drawRefs()
 drawPeople()
+samplesFor('clip', CLIP_SAMPLES, 'video').then((found) => found !== CLIP_SAMPLES && drawClipSamples(found))
+samplesFor('refs', PIC_SAMPLES, 'image').then((found) => {
+  if (found === PIC_SAMPLES) return
+  picSamples = found
+  drawRefs()
+  drawPeople()
+})
 setWhere('cloud', false)
 const dropStart = startWhere(desk, WHERE_KEY, () => setWhere('local', false))
 markLocalOff(desk).then((why) => { if (why) { localOff = why; drawChoices() } })

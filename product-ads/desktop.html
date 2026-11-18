@@ -216,6 +216,7 @@ import { adStores } from '/apps/product-ads/saved.js'
 import { createStage } from '/apps/lib/create.js'
 import { byUser, icon } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
+import { appSamples, sampleFile, sampleValues } from '/apps/lib/samples.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -922,12 +923,11 @@ function drawPhotos() {
   if (state.more.length < MORE_MAX) stage.remember(more.file, asFiles(state.more))
   drawPrice()
 }
-const fileNameOf = (src) => src.split('/').pop()
 let filling = 0
 async function fill({ photos = [], direction = '' }) {
   const turn = ++filling
   let got
-  try { got = await Promise.all(photos.map(async (src) => ({ src, blob: await (await fetch(src)).blob() }))) }
+  try { got = await Promise.all(photos.map(async (src) => { const [blob, name] = await sampleFile({ src }); return { blob, name } })) }
   catch { say('Those photos did not load. Try again.', true); return false }
   return inTurn(async () => {
     if (turn !== filling) return false
@@ -935,14 +935,22 @@ async function fill({ photos = [], direction = '' }) {
     state.more = []
     const problems = []
     const [first, ...rest] = got
-    if (first) problems.push(await setProduct(first.blob, fileNameOf(first.src)))
-    for (const g of rest) problems.push(await addMore(g.blob, fileNameOf(g.src)))
+    if (first) problems.push(await setProduct(first.blob, first.name))
+    for (const g of rest) problems.push(await addMore(g.blob, g.name))
     $('direction').value = direction
     drawPhotos()
     return sayProblems(problems)
   })
 }
 document.querySelectorAll('[data-sample]').forEach((b) => b.addEventListener('click', () => fill(SAMPLES[b.dataset.sample])))
+function catalogSample(s) {
+  const name = copy('useNamedSample', { name: s.title }, `Use the ${s.title} sample`)
+  const shot = s.kind === 'video' ? h('video', { src: `${s.src}#t=0.5`, muted: '', playsinline: '', preload: 'metadata' }) : h('img', { src: s.src, alt: '' })
+  return h('button', { class: 'sample', 'aria-label': name, title: name, onclick: () => fill(sampleValues(s, 'photos', 'image')) }, shot)
+}
+appSamples().then((found) => {
+  if (found.length) document.querySelector('.samples').replaceChildren(document.querySelector('.samples > span'), ...found.map(catalogSample))
+})
 
 const active = runs.active
 const wakes = new Map()
