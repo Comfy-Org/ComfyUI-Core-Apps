@@ -360,27 +360,27 @@ button.where-pick:hover, .where-pick[aria-expanded="true"] { background: var(--a
 }
 .tab-row .tabs { margin-bottom: 0; }
 .how-open {
-  margin-left: auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
   background: var(--secondary); color: var(--muted-foreground);
 }
 .how-open:hover, .how-open[aria-expanded="true"] { background: var(--accent); color: var(--foreground); }
+.tab-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .tab-edit {
-  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px;
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px;
   background: var(--secondary); color: var(--foreground); font-size: var(--text-ui);
 }
 .tab-edit:hover { background: var(--accent); }
-.tab-edit:not([hidden]) + .how-open { margin-left: 8px; }
 .how-sheet {
-  position: fixed; top: 68px; right: 20px; z-index: 50; width: min(380px, calc(100vw - 40px)); max-height: calc(100vh - 88px); overflow-y: auto;
+  position: fixed; z-index: 50; width: min(380px, calc(100vw - 40px)); max-height: calc(100vh - 88px); overflow-y: auto;
   display: flex; flex-direction: column; gap: 20px; padding: 20px;
   border: 1px solid var(--border); border-radius: var(--radius-panel);
   background: color-mix(in oklch, var(--card) 86%, transparent); backdrop-filter: blur(20px) saturate(1.2); box-shadow: var(--shadow-popover);
   font-size: var(--text-body); line-height: 1.5;
   transition: transform 0.24s var(--ease-out-expo), opacity 0.24s var(--ease-out-expo);
 }
-body.in-desktop .how-sheet { top: 56px; right: 8px; width: min(380px, calc(100vw - 16px)); max-height: calc(100vh - 64px); }
+body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: calc(100vh - 64px); }
 .how-sheet[data-open="false"] {
-  transform: translateX(16px); opacity: 0; pointer-events: none; visibility: hidden;
+  transform: translateY(-8px); opacity: 0; pointer-events: none; visibility: hidden;
   transition: transform 0.18s var(--ease-out-expo), opacity 0.18s var(--ease-out-expo), visibility 0s 0.18s;
 }
 .how-sheet.how-instant { transition: none; }
@@ -684,3 +684,9 @@ body.in-desktop .how-sheet { top: 56px; right: 8px; width: min(380px, calc(100vw
   .main { overflow: visible; }
   .cs { min-height: 75vh; }
 }
+.shot.zoomable { position: relative; overflow: hidden; touch-action: none; cursor: zoom-in; }
+.shot.zoomable.zoomed { cursor: grab; }
+.shot.zoomable.panning { cursor: grabbing; }
+.shot.zoomed input[type="range"] { pointer-events: none; }
+.zoom-target { transform-origin: 0 0; transition: transform 0.12s var(--ease-out-expo); }
+.panning .zoom-target { transition: none; }
