@@ -22,11 +22,15 @@ button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; padding: 0 28px 28px; }
 .card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; transition: border-color .15s, transform .15s; }
 .card:hover { border-color: #555; transform: translateY(-1px); }
-.cover { position: relative; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--a), var(--b)); background-size: cover; background-position: center; }
+.cover { position: relative; overflow: hidden; aspect-ratio: 808 / 506; background-color: var(--a); background-image: linear-gradient(135deg, var(--a), var(--b)); background-size: cover; background-position: center; }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .7s ease-out; }
+.cover img.on { opacity: 1; }
+.cover img.ahead { z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .cover img { transition: none; } }
 .card h3 { margin: 12px 14px 2px; font-size: 15px; font-weight: 600; }
 .card p { margin: 0 14px 14px; color: var(--muted); font-size: 13px; }
 .card.new { animation: arrive .8s ease-out; }
-.badges { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+.badges { position: absolute; z-index: 2; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
 .badge { display: inline-flex; align-items: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; }
 .badge-crown { justify-content: center; width: 22px; height: 22px; border-radius: 999px; background: var(--card); color: #f5d27a; font-size: 13px; }
 .badge-chip { padding: 2px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--text); }

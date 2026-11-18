@@ -16,7 +16,7 @@ import {
 import { evaluatePrice, onAuthChange } from './lib/hub-session.js'
 import { t } from './lib/copy.js'
 import { runFailed, track } from './lib/track.js'
-import { coverPicker } from './lib/covers.js'
+import * as coverPlayer from './lib/covers.js'
 
 const FORMAT = 1
 const GIVE_UP_MS = 24 * 60 * 60 * 1000
@@ -25,9 +25,9 @@ const runner = pickRunner()
 const view = document.getElementById('view')
 const account = document.getElementById('account')
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-const cardCover = coverPicker()
 
 let apps = []
+let stopCovers = []
 let auth = { signedIn: false }
 let owner = null
 let ownerKey
@@ -139,17 +139,25 @@ function cardBadges(app) {
   return { badges: el('div', { class: 'badges' }, ...badges), about }
 }
 
+function stopListCovers() {
+  for (const stop of stopCovers) stop()
+  stopCovers = []
+}
+
 function renderList() {
+  stopListCovers()
   const fresh = knownIds.size > 0
+  const covers = []
   const cards = apps.map((app) => {
     const cover = el('div', { class: 'cover' })
     const { badges, about } = cardBadges(app)
     if (badges) cover.append(badges)
     cover.style.setProperty('--a', app.accent?.[0] ?? '#444')
     cover.style.setProperty('--b', app.accent?.[1] ?? '#666')
-    const { cover: moving, still } = cardCover(app)
-    const picture = (reducedMotion.matches && still) || moving
-    if (picture) cover.style.backgroundImage = `url("${picture}")`
+    const stop = coverPlayer.playCovers?.(cover, app, {
+      still: reducedMotion.matches
+    })
+    if (stop) covers.push(stop)
     const isNew = fresh && !knownIds.has(app.id)
     return el(
       'a',
@@ -165,6 +173,7 @@ function renderList() {
       ...about
     )
   })
+  stopCovers = covers
   for (const app of apps) knownIds.add(app.id)
   const mine = el('section', {
     class: 'mine',
@@ -2469,7 +2478,10 @@ async function show() {
   const was = leave
   leave = null
   was?.()
-  if (app) leave = await renderApp(app, example)
+  if (app) {
+    stopListCovers()
+    leave = await renderApp(app, example)
+  }
   else renderList()
 }
 
