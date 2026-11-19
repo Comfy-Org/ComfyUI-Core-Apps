@@ -687,7 +687,8 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
   .main { overflow: visible; }
   .cs { min-height: 75vh; }
 }
-.shot.zoomable { position: relative; overflow: hidden; touch-action: none; cursor: zoom-in; }
+.shot.zoomable { position: relative; overflow: hidden; touch-action: none; cursor: zoom-in; user-select: none; }
+.shot.zoomable img { -webkit-user-drag: none; }
 .shot.zoomable.zoomed { cursor: grab; }
 .shot.zoomable.panning { cursor: grabbing; }
 .shot.zoomed input[type="range"] { pointer-events: none; }
