@@ -92,8 +92,8 @@
     <div>
       <div class="label">Run on</div>
       <div class="seg run-on" id="where">
-        <button class="on" data-where="cloud" data-track="where-cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
-        <button data-where="local" data-track="where-local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
+        <button class="on" data-where="cloud" data-track="where-cloud"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" data-track="where-local"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
       </div>
     </div>
 
@@ -175,7 +175,7 @@
         <ul>
           <li data-line="characterSwapHowMoves">It copies the moves, timing and camera of your clip.</li>
           <li data-line="characterSwapHowNextTo">The result plays next to your clip.</li>
-          <li data-line="howCreditsOrFree">Comfy Cloud uses credits. This computer is free.</li>
+          <li data-line="howCreditsOrFree">Comfy Cloud and partner models use credits. Open models on this computer are free.</li>
         </ul>
       </div>
     </template>
@@ -849,6 +849,7 @@ function drawChoices() {
   settle()
   const free = open()
   for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
+  $('where').dataset.partnerModel = modelOf(state.model).partner ? modelOf(state.model).name : ''
   $('localBox').hidden = state.where !== 'local' || !!desk
   $('refsBox').hidden = free
   $('promptBox').hidden = free

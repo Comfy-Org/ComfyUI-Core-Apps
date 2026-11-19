@@ -93,8 +93,8 @@
     <div>
       <div class="label">Run on</div>
       <div class="seg run-on" id="where">
-        <button class="on" data-where="cloud" data-track="where-cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
-        <button data-where="local" data-track="where-local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
+        <button class="on" data-where="cloud" data-track="where-cloud"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" data-track="where-local"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
       </div>
     </div>
 
@@ -198,7 +198,7 @@
           <li data-line="extendPictureHowFill">It works best when your picture fills 45% or more of the frame. To go further, use Extend result.</li>
           <li data-line="extendPictureHowDescribe">A short description of your picture is written first, so the new area matches. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram gets one when the text is empty.</li>
           <li data-line="extendPictureHowIdeogram">Ideogram 4.5 runs on Comfy Cloud only. It makes up to about 4 MP, so a big frame gets smaller.</li>
-          <li data-line="howCreditsOrFree">Comfy Cloud uses credits. This computer is free.</li>
+          <li data-line="howCreditsOrFree">Comfy Cloud and partner models use credits. Open models on this computer are free.</li>
         </ul>
       </div>
     </template>
@@ -743,6 +743,7 @@ function pick(seg, key, value) {
 }
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
 function drawModel() {
+  $('where').dataset.partnerModel = modelNow() === 'ideogram' ? 'Ideogram 4.5 Precise Edit' : ''
   $('model').querySelector('[data-model="ideogram"]').disabled = state.where !== 'cloud'
   pick('model', 'model', modelNow())
   pick('grade', 'grade', state.grade)

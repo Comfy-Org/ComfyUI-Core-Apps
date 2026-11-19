@@ -60,8 +60,8 @@
     <div>
       <div class="label" data-copy="productAdsRunOn">Run on</div>
       <div class="seg run-on" id="where">
-        <button class="on" data-where="cloud" data-track="where-cloud" title="Uses credits from your Comfy account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
-        <button data-where="local" data-track="where-local" title="Free. Runs on your ComfyUI"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
+        <button class="on" data-where="cloud" data-track="where-cloud"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" data-track="where-local"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
       </div>
     </div>
 
@@ -149,7 +149,7 @@
         <ul>
           <li data-line="productAdsHowTime">It takes a few minutes.</li>
           <li data-line="productAdsHowReuse">On Comfy Cloud, each finished ad shows the prompt that made it, ready to edit and reuse.</li>
-          <li data-line="howCreditsOrFree">Comfy Cloud uses credits. This computer is free.</li>
+          <li data-line="howCreditsOrFree">Comfy Cloud and partner models use credits. Open models on this computer are free.</li>
         </ul>
       </div>
     </template>
@@ -1497,6 +1497,7 @@ function priceItems() {
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
+  $('where').dataset.partnerModel = state.where === 'cloud' ? state.model : ''
   if (state.where === 'local') { $('goPrice').textContent = `· ${copy('productAdsFree')}`; $('cost').replaceChildren(); return }
   const est = await priceWhole(priceItems(), PAID).catch(() => null)
   const why = est || bridge || (await signedInHere()) ? 'priceMissing' : 'priceSignIn'

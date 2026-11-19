@@ -337,6 +337,17 @@ button.where-pick:hover, .where-pick[aria-expanded="true"] { background: var(--a
 .where-icon, .where-check, .where-chevron { display: inline-grid; place-items: center; flex: none; }
 .where-name { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .where-short { flex: none; color: var(--muted-foreground); font-weight: 400; white-space: nowrap; }
+.where-cost {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 3;
+  display: flex; flex-direction: column; gap: 12px; padding: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover);
+  font-size: var(--text-body);
+}
+.where-cost[hidden] { display: none; }
+.where-cost p { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.where-cost b { font-weight: 500; }
+.where-cost span { color: var(--muted-foreground); }
+.where-cost a { width: fit-content; color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; }
 .where-pick.unchosen { border-color: var(--ring); }
 .where-pick.unchosen .where-icon { color: var(--muted-foreground); }
 .where-chevron { margin-left: auto; color: var(--muted-foreground); }

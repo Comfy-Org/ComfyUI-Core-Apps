@@ -103,7 +103,6 @@
         <button data-where="local" data-track="where-local">This computer<small>free, your ComfyUI</small></button>
       </div>
     </div>
-    <p class="note" id="whereNote">On Comfy Cloud, this app uses Seedance 2.5, a partner model, and spends credits.</p>
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
@@ -714,7 +713,7 @@ function drawChoices() {
   $('opts').hidden = local
   $('clipDrop').title = `A clip with a product in it. You pick ${current().min} to ${current().max} seconds of it.`
   if (state.clip) { fitSpan(); drawTrim() }
-  drawNote()
+  drawPartner()
   drawPrice()
   drawHow()
   drawHowWhere()
@@ -1516,10 +1515,8 @@ function drawName() {
   document.title = `${name} · Comfy`
   $('appName').textContent = name
 }
-function drawNote() {
-  $('whereNote').textContent = state.where === 'local'
-    ? said('productSwapLocalNote', 'On this computer, this app uses MiniMax H3, an open model, for free.')
-    : said('productSwapCloudNote', 'On Comfy Cloud, this app uses Seedance 2.5, a partner model, and spends credits.')
+function drawPartner() {
+  $('where').dataset.partnerModel = state.where === 'cloud' ? current().name : ''
 }
 
 keepText(`${APP}:prompt`, () => ({ prompt: $('prompt').value }), (saved) => {
