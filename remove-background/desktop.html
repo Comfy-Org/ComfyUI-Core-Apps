@@ -59,11 +59,11 @@
       <div class="field-head">
         <div class="label">Your picture or video</div>
         <div class="media-actions" id="fileActions" hidden>
-          <button type="button" class="media-action" id="replaceFile" title="Upload a new picture or video" aria-label="Upload a new picture or video"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
+          <button type="button" class="media-action" id="replaceFile" title="Import a new picture or video" aria-label="Import a new picture or video" data-copy-title="importNewPictureOrVideo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
           <button class="media-action" id="clearFile" title="Remove" aria-label="Remove"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
       </div>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image or video" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>Upload image or video</span></span></div>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span></div>
       <p class="media-caption" id="fileInfo" hidden></p>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" hidden>
     </div>
@@ -124,7 +124,7 @@ import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
-import { t as copy } from '/apps/lib/copy.js'
+import { drawWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
@@ -1122,6 +1122,7 @@ async function ownerChanged() {
   await drawHistory()
 }
 addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
+drawWords('importWords', () => fillCopy($('drop').parentElement))
 
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)

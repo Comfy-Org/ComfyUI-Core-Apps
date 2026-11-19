@@ -913,7 +913,7 @@ function drawPhotos() {
   const product = mediaZone({
     input: productFile,
     tiles: state.product ? [mediaTile({ url: state.product.url, onRemove: removing(() => { productChoice.clear(); URL.revokeObjectURL(state.product.url); state.product = null }) })] : [],
-    hint: state.product ? 'Replace' : 'Upload image',
+    hint: state.product ? 'Replace' : copy('importImage', {}, 'Import image'),
     samples: productSamples,
     onPick: (s) => fill(s.sample ? sampleValues(s.sample, 'photos', 'image') : SAMPLES[s.key]),
     onFiles: (files) => { productChoice.choose(); inTurn(() => takeProduct([...files])) },
@@ -936,7 +936,7 @@ function drawPhotos() {
   const more = mediaZone({
     input: moreFile,
     tiles: state.more.map((p, i) => mediaTile({ url: p.url, onRemove: removing(() => { URL.revokeObjectURL(p.url); state.more.splice(i, 1) }) })),
-    hint: state.more.length ? 'Add more' : 'Upload image',
+    hint: state.more.length ? 'Add more' : copy('importImage', {}, 'Import image'),
     full,
     onFiles: (files) => inTurn(() => takeMore([...files])),
     onError: (text) => say(text, true),
@@ -1563,7 +1563,7 @@ async function ownerChanged() {
   await drawHistory()
   drawPrice()
 }
-addEventListener('comfyappscopy', () => { drawCopy(); drawHistory(); drawPrice() })
+addEventListener('comfyappscopy', () => { drawCopy(); stage.keepView(drawPhotos); drawHistory(); drawPrice() })
 
 keepText('product-ads:studio-text', () => ({ direction: $('direction').value, ownPrompt: $('ownPrompt').value }), (saved) => {
   for (const id of ['direction', 'ownPrompt']) if (typeof saved[id] === 'string') $(id).value = saved[id]

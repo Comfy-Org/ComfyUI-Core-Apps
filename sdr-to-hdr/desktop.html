@@ -99,10 +99,10 @@
     <div>
       <div class="field-head">
         <div class="label">Your picture or video</div>
-        <div class="media-actions" id="srcActions" hidden><button class="media-action" id="change" title="Upload a new picture or video" aria-label="Upload a new picture or video"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button></div>
+        <div class="media-actions" id="srcActions" hidden><button class="media-action" id="change" title="Import a new picture or video" aria-label="Import a new picture or video" data-copy-title="importNewPictureOrVideo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button></div>
       </div>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image or video" title="PNG, JPG, WebP, MP4, MOV or WebM">
-        <span class="drop-hint" id="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>Upload image or video</span></span>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="PNG, JPG, WebP, MP4, MOV or WebM">
+        <span class="drop-hint" id="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span>
       </div>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
       <p class="media-caption" id="srcInfo" hidden></p>

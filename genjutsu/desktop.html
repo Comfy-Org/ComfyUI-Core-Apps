@@ -120,7 +120,7 @@
       <div id="clipPick">
         <label class="drop" id="clipDrop">
           <input type="file" accept="video/*" id="clipFile" data-stage-label="Your video" data-stage-hint="The clip your character goes into">
-          <span class="drop-hint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span>Upload video</span></span>
+          <span class="drop-hint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span data-copy="importVideo">Import video</span></span>
         </label>
       </div>
       <div id="clipShow" hidden>
@@ -196,7 +196,7 @@ import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel, whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
-import { t as copy } from '/apps/lib/copy.js'
+import { drawWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
@@ -204,9 +204,9 @@ import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
-import { popoverFor, tryExamples } from '/apps/lib/try-examples.js'
-import { mediaTile, mediaZone } from '/apps/lib/media-input.js'
-import { addRecent, assetRef, attachRef, drawRecent, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
+import { popoverFor } from '/apps/lib/try-examples.js'
+import { addSamples, mediaTile, mediaZone } from '/apps/lib/media-input.js'
+import { addRecent, assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
@@ -1081,14 +1081,8 @@ const PIC_SAMPLES = [
 ]
 const MAX_REFS = 3
 let picSamples = PIC_SAMPLES
-let clipExamples = null
 function drawClipSamples(samples) {
-  clipExamples?.fan.remove()
-  clipExamples?.button.remove()
-  clipExamples = tryExamples({ samples, onPick: async (s) => setClip(...(await sampleFile(s))) })
-  $('clipDrop').querySelector('.drop-hint').before(clipExamples.fan)
-  $('clipDrop').append(clipExamples.button)
-  drawRecent($('clipDrop'))
+  addSamples($('clipDrop'), samples, async (s) => setClip(...(await sampleFile(s))))
 }
 addRecent($('clipDrop'), { kinds: ['video'], choice: clipChoice, onPick: (file) => setClip(file, file.name), onError: (text) => say(text, true) })
 drawClipSamples(CLIP_SAMPLES)
@@ -1120,14 +1114,13 @@ async function addRef(blob, name) {
   drawRefs()
 }
 function drawRefs() {
-  const copy = PICS_COPY
   const full = state.refs.length >= MAX_REFS
-  const file = h('input', { type: 'file', accept: 'image/*', multiple: '', 'data-stage-label': copy.label, 'data-stage-hint': copy.hint, ...(full ? { disabled: '', hidden: '' } : {}) })
+  const file = h('input', { type: 'file', accept: 'image/*', multiple: '', 'data-stage-label': PICS_COPY.label, 'data-stage-hint': PICS_COPY.hint, ...(full ? { disabled: '', hidden: '' } : {}) })
   const addAll = async (files) => { for (const f of files) await addRef(f, f.name) }
   file.addEventListener('change', () => addAll(file.files))
   const tiles = state.refs.map((r, i) => mediaTile({ url: r.url, tag: `@image${i + 1}`, onRemove: () => { state.refs.splice(i, 1); drawRefs() } }))
-  const zone = mediaZone({ input: file, samples: picSamples, tiles, full, hint: tiles.length ? 'Add more' : 'Upload image', onFiles: addAll, onError: (text) => say(text, true), onPick: async (s) => addRef(...(await sampleFile(s))) })
-  zone.title = `Upload up to ${MAX_REFS} pictures of a person`
+  const zone = mediaZone({ input: file, samples: picSamples, tiles, full, hint: tiles.length ? 'Add more' : copy('importImage', {}, 'Import image'), onFiles: addAll, onError: (text) => say(text, true), onPick: async (s) => addRef(...(await sampleFile(s))) })
+  zone.title = copy('importPersonPictures', { max: MAX_REFS }, `Import up to ${MAX_REFS} pictures of a person`)
   $('refs').replaceChildren(zone)
   stage.remember(file, state.refs.map((r) => new File([r.blob], r.name, { type: r.blob.type })))
 }
@@ -1199,7 +1192,7 @@ function drawPeople() {
     file.addEventListener('change', () => take(file.files))
     const tiles = p ? [mediaTile({ url: p.url, tag: label, onRemove: () => { personChoices[i].clear(); URL.revokeObjectURL(p.url); state.people[i] = null; drawPeople() } })] : []
     const zone = mediaZone({ input: file, samples: picSamples, tiles, hint: p ? 'Replace' : label, onFiles: take, onError: (text) => say(text, true), choice: personChoices[i], onPick: async (s) => setPerson(i, ...(await sampleFile(s))) })
-    zone.title = `Upload a picture of the ${label.toLowerCase()}`
+    zone.title = copy('importPersonPicture', { person: label.toLowerCase() }, `Import a picture of the ${label.toLowerCase()}`)
     inputs.push([file, p])
     return zone
   }))
@@ -1669,7 +1662,8 @@ async function ownerChanged() {
   drawBusy()
   await drawHistory()
 }
-addEventListener('comfyappscopy', () => { drawName(); drawHistory(); drawChoices() })
+addEventListener('comfyappscopy', () => { drawName(); stage.keepView(() => { drawRefs(); drawPeople() }); drawHistory(); drawChoices() })
+drawWords('importWords', () => fillCopy($('clipDrop')))
 
 function appName() {
   const name = copy('characterSwap')
