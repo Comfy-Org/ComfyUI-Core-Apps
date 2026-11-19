@@ -182,6 +182,8 @@ select, input[type='text'], input:not([type]), .addr input, input.field {
 }
 .select select:hover { background: var(--accent); }
 .select select:disabled { opacity: 0.5; cursor: not-allowed; }
+select option { background: var(--card); color: var(--foreground); }
+select option:disabled { color: var(--muted-foreground); }
 .select svg { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none; }
 
 .drop {

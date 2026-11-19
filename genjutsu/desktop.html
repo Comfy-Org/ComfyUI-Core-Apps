@@ -158,7 +158,7 @@
       <select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select>
     </div>
 
-    <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
+    <button class="go" id="go" data-track="run">Generate</button>
     <p class="status" id="status"></p>
   </aside>
 
@@ -188,7 +188,6 @@
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
-import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
@@ -213,11 +212,6 @@ await copyReady()
 const runs = ownedRuns(ownerChanged)
 
 const APP = 'genjutsu'
-const CLOUD_GPU = {
-  seedance: { fixed: 6, perSecond: 0 },
-  scail2: { fixed: 20, perSecond: 10 },
-  h3: { fixed: 0, perSecond: 98.5 }
-}
 
 const HF = {
   scail: 'https://huggingface.co/Comfy-Org/SCAIL-2/resolve/main',
@@ -250,7 +244,8 @@ const LOCAL_FILES = {
 }
 const LOCAL_NODES = {
   scail2: ['TextEncodeQwenImage21', 'QwenImage21Cache', 'SAM3_VideoTrack', 'SCAIL2ColoredMask', 'WanSCAILToVideo', 'VideoFrameSample', 'FrameInterpolate'],
-  h3: ['MiniMaxH3ReferenceToVideo']
+  h3: ['MiniMaxH3ReferenceToVideo'],
+  seedance: ['ByteDance2ReferenceNodeV2']
 }
 
 const TEMPLATE = 'Replace the people in the video with the characters from the reference pictures. Keep the scene, the camera, the timing and the lighting of the video.'
@@ -266,13 +261,14 @@ const CARRY = 13
 const KEEP = ' Keep the exact moves, timing and camera of @video1.'
 
 const MODELS = [
-  { id: 'seedance', name: 'Seedance 2.5', cloud: true, local: 'Seedance runs on Comfy Cloud only' },
+  { id: 'seedance', name: 'Seedance 2.5', cloud: true, local: true, partner: true },
   { id: 'scail2', name: 'SCAIL-2', cloud: true, local: true },
   { id: 'h3', name: 'MiniMax H3', cloud: true, local: true }
 ]
 const DEFAULT_MODEL = { cloud: 'seedance', local: 'scail2' }
 const modelOf = (id) => MODELS.find((m) => m.id === id) ?? MODELS[0]
 const canRun = (id, where) => modelOf(id)[where] === true
+const usesCredits = (id, where) => where === 'cloud' || !!modelOf(id).partner
 const LIMITS = { seedance: { min: 4, max: 15 }, scail2: { min: 3, max: 10 }, h3: { min: 3, max: 10 } }
 
 function pipeOf(id, where) {
@@ -282,29 +278,28 @@ function pipeOf(id, where) {
     { title: 'Find the people', model: 'SAM 3.1', how: 'SAM 3.1 finds the people in that frame and in your clip, and pairs them left to right.' },
     { title: 'Make the video', model: 'SCAIL-2 Int8', how: `SCAIL-2 redraws your clip with your people at 12 frames a second, 81 frames at a time with ${CARRY} carried over so the parts join.` },
     { title: 'Smooth the motion', model: 'RIFE 4.26', how: 'RIFE 4.26 adds a frame between each two, for 24 frames a second.' },
-    { title: 'Add the sound back', model: 'your clip', how: "Your clip's sound goes back on the new video." }
+    { title: 'Add the audio back', model: 'your clip', how: "Your clip's audio goes back on the new video." }
   ]
   if (id === 'h3') return [
-    { title: 'Cut your clip', model: 'the part you chose', how: 'The part of your clip you chose is cut out, with its sound.' },
-    { title: 'Make the video and its sound', model: 'MiniMax H3', how: `MiniMax H3 reads your clip, its sound and both pictures, and makes the new video and its own sound in one pass, 24 frames a second.${local ? ' On This computer it uses the 4-step speed-up instead of 20 steps.' : ''}` }
+    { title: 'Cut your clip', model: 'the part you chose', how: 'The part of your clip you chose is cut out, with its audio.' },
+    { title: 'Make the video and its audio', model: 'MiniMax H3', how: `MiniMax H3 reads your clip, its audio and both pictures, and makes the new video and its own audio in one pass, 24 frames a second.${local ? ' On This computer it uses the 4-step speed-up instead of 20 steps.' : ''}` }
   ]
   return [
-    { title: 'Cut your clip', model: 'the part you chose', how: 'Comfy Cloud cuts the part of the clip you chose.' },
-    { title: 'Make the new clip', model: 'Seedance 2.5', how: 'Seedance 2.5 makes a new clip from it: someone from your pictures doing the same moves.' }
+    { title: 'Cut your clip', model: 'the part you chose', how: `${local ? 'Your ComfyUI' : 'Comfy Cloud'} cuts the part of the clip you chose.` },
+    { title: 'Make the new clip', model: 'Seedance 2.5', how: `Seedance 2.5 makes a new clip from it: someone from your pictures doing the same moves.${local ? ' It runs as a partner node and uses your Comfy credits.' : ''}` }
   ]
 }
 
 const RUN_STAGES = {
   seedance: [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'gen', label: 'Seedance 2.5 is making your video' }, { id: 'save', label: 'Saving the new clip' }],
-  scail2: [{ id: 'edit', label: 'Putting your people into the first frame' }, { id: 'find', label: 'Finding the people' }, { id: 'make', label: 'Making the video' }, { id: 'smooth', label: 'Smoothing the motion' }, { id: 'save', label: 'Adding the sound back' }],
-  h3: [{ id: 'prep', label: 'Cutting your clip' }, { id: 'make', label: 'MiniMax H3 is making the video and its sound' }, { id: 'save', label: 'Saving the video' }]
+  scail2: [{ id: 'edit', label: 'Putting your people into the first frame' }, { id: 'find', label: 'Finding the people' }, { id: 'make', label: 'Making the video' }, { id: 'smooth', label: 'Smoothing the motion' }, { id: 'save', label: 'Adding the audio back' }],
+  h3: [{ id: 'prep', label: 'Cutting your clip' }, { id: 'make', label: 'MiniMax H3 is making the video and its audio' }, { id: 'save', label: 'Saving the video' }]
 }
 const KEY_NODES = {
   seedance: [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']],
   scail2: [[/^e_[lr]sample$/, 'edit'], [/^f_ref$/, 'find'], [/^s\d+_sample$/, 'make'], [/^r_double$/, 'smooth'], [/^(out_video|save)$/, 'save']],
   h3: [[/^(cut|parts)$/, 'prep'], [/^h_sample$/, 'make'], [/^(out_video|save)$/, 'save']]
 }
-const gpuSeconds = (id, secs) => CLOUD_GPU[id].fixed + CLOUD_GPU[id].perSecond * secs
 
 const o = (id, i = 0) => [id, i]
 function workSize(w, h, pixels, step = 32) {
@@ -514,6 +509,7 @@ function graphOf(model, args) {
 const bridge = window.comfyDesktopApps
 const desk = localDesk(bridge)
 const $ = (id) => document.getElementById(id)
+const silent = (video) => Object.assign(video, { muted: true, defaultMuted: true })
 const h = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag)
   for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
@@ -669,8 +665,9 @@ const here = {
     const got = await (await local('/upload/image', init)).json()
     return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
   },
-  async run(g, clientId, tag) {
-    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+  async run(g, clientId, tag, opts) {
+    const extra = opts?.partner ? { ...tag, ...(await runs.auth()).extra } : tag
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: extra }) })
     const body = await res.json()
     const bad = Object.values(body.node_errors ?? {})[0]
     if (bad) throw failStep(new Error(`Your ComfyUI would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`), 'rejected')
@@ -711,7 +708,7 @@ const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
 const LOADERS = [...new Set(Object.values(FILES).map((m) => `${m.node}|${m.field}`))]
 const missingModels = (model) => (LOCAL_FILES[model] ?? []).filter((m) => !(localFiles[`${m.node}|${m.field}`] ?? []).includes(m.name))
 const tooOld = (model) => (LOCAL_NODES[model] ?? []).some((n) => !localNodes[n])
-const OLD = (model) => (desk ? `ComfyUI for apps is too old for ${modelOf(model).name}. Update it in Comfy Desktop.` : `Update your ComfyUI to v0.37 or newer to use ${modelOf(model).name}.`)
+const OLD = (model) => (desk ? `ComfyUI for apps is too old for ${modelOf(model).name}. Update it in Comfy Desktop.` : `Update your ComfyUI to ${modelOf(model).partner ? 'its latest version' : 'v0.37 or newer'} to use ${modelOf(model).name}.`)
 async function readLocalFiles() {
   localFiles = {}
   localNodes = {}
@@ -823,18 +820,7 @@ function settle() {
 }
 
 
-function cloudPrice(id, secs) {
-  if (id === 'seedance')
-    return priceRun([{
-      workflow: seedanceGraph({ clipName: 'clip.mp4', start: 0, length: secs, quality: state.quality, refNames: state.refs.map((_, i) => `picture-${i + 1}.png`), prompt: '' }),
-      hints: { gen: { inputSeconds: secs } },
-      gpu: gpuSeconds(id, secs)
-    }]).catch(() => null)
-  return priceRun([{ workflow: {}, gpu: gpuSeconds(id, secs) }]).catch(() => null)
-}
-let priceTurn = 0
-async function drawModels() {
-  const turn = ++priceTurn
+function drawModels() {
   const where = state.where
   $('models').replaceChildren(...MODELS.map((m) => {
     const ok = canRun(m.id, where)
@@ -843,13 +829,7 @@ async function drawModels() {
     b.disabled = !ok
     return b
   }))
-  if (where === 'local') { $('goPrice').textContent = '· free'; $('goPrice').title = ''; return }
-  const est = await cloudPrice(state.model, seconds())
-  if (turn !== priceTurn) return
-  $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
-  $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
 }
-const drawPrice = drawModels
 function drawHow() {
   const m = modelOf(state.model)
   $('how').replaceChildren(
@@ -900,7 +880,7 @@ function setModel(id) {
 }
 $('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, byUser(e)) })
 $('models').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setModel(b.dataset.model) })
-$('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawModels() })
+$('quality').addEventListener('change', (e) => { state.quality = e.target.value })
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
@@ -918,11 +898,12 @@ function drawCopy() {
 
 const MIN_CLIP = Math.min(...Object.values(LIMITS).map((l) => l.min))
 const clipChoice = latestChoice()
-async function setClip(blob, name) {
+async function setClip(blob, given) {
   const chosen = clipChoice.choose()
   const refused = await attachRef(blob, ['video'])
   if (!chosen()) return
   if (refused) return say(refused, true)
+  const name = clipName(blob, given)
   const url = URL.createObjectURL(blob)
   const v = $('clipVideo')
   v.src = url
@@ -939,7 +920,6 @@ async function setClip(blob, name) {
   $('clipShow').hidden = false
   drawTrim()
   drawFilm()
-  drawPrice()
   say('')
 }
 function clearClip() {
@@ -1065,7 +1045,6 @@ const endDrag = () => {
   drag = null
   $('clipVideo').currentTime = state.start
   $('clipVideo').play().catch(() => {})
-  drawPrice()
 }
 $('trim').addEventListener('pointerup', endDrag)
 $('trim').addEventListener('pointercancel', endDrag)
@@ -1079,7 +1058,6 @@ $('trim').addEventListener('keydown', (e) => {
   e.preventDefault()
   moveEdge(edge, to)
   spanChanged(edge)
-  drawPrice()
 })
 let following = false
 function followPlayback() {
@@ -1136,7 +1114,7 @@ async function addRef(blob, name) {
   if (Math.min(w, ht) < 300) return say(`This picture is ${w}×${ht}. Pick one at least 300 pixels on each side.`, true)
   if (Math.max(w / ht, ht / w) > 2.5) return say('This picture is too long and thin. Pick one no wider than 5:2 and no taller than 2:5.', true)
   if (state.refs.length >= MAX_REFS) return say('Three pictures at most.', true)
-  state.refs.push({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
+  state.refs.push({ blob, name, ext: picExt(blob, name), url: URL.createObjectURL(blob), uploaded: {} })
   say('')
   drawRefs()
 }
@@ -1151,7 +1129,6 @@ function drawRefs() {
   zone.title = `Upload up to ${MAX_REFS} pictures of a person`
   $('refs').replaceChildren(zone)
   stage.remember(file, state.refs.map((r) => new File([r.blob], r.name, { type: r.blob.type })))
-  drawPrice()
 }
 function insert(text) {
   const ta = $('prompt')
@@ -1190,7 +1167,11 @@ atMenu.addEventListener('keydown', (e) => {
 popoverFor($('atOpen'), atMenu, { align: 'start', onOpen: () => atMenu.querySelector('[role="menuitem"]')?.focus() })
 
 const PIC_EXT = /\.(png|jpe?g|webp)$/i
+const PIC_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
+const picExt = (blob, name) => name?.match(PIC_EXT)?.[1].toLowerCase().replace('jpeg', 'jpg') ?? PIC_TYPES[blob.type] ?? 'png'
 const CLIP_EXT = /\.(mp4|mov|webm)$/i
+const CLIP_TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }
+const clipName = (blob, name) => (CLIP_EXT.test(name) || !CLIP_TYPES[blob.type] ? name : `${name}.${CLIP_TYPES[blob.type]}`)
 const personChoices = [latestChoice(), latestChoice()]
 async function setPerson(i, blob, name) {
   if (!PIC_EXT.test(name ?? '')) return say('Pick a PNG, JPG or WEBP picture.', true)
@@ -1226,7 +1207,7 @@ function drawPeople() {
 
 const BEFORE = [
   { id: 'models', label: 'Getting the models (one time)' },
-  { id: 'upload', label: 'Uploading your clip and pictures' },
+  { id: 'upload', label: 'Importing your clip and pictures' },
   { id: 'queue', label: (t) => (t.where === 'cloud' ? copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud') : 'Waiting for your computer') }
 ]
 const AFTER = [{ id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }]
@@ -1352,7 +1333,7 @@ $('go').addEventListener('click', async () => {
   const prompt = free ? null : $('prompt').value.trim()
   if (!free && !prompt) return say('Say what to do.', true)
   if (where === 'local' && !CLIP_EXT.test(state.clip.name)) return say('Pick an MP4, MOV or WEBM clip to run on this computer.', true)
-  if (where === 'local' && state.people.some((f) => f.blob.size > 50_000_000)) return say('Pick pictures under 50 MB to run on this computer.', true)
+  if (where === 'local' && (free ? state.people : state.refs).some((f) => f.blob.size > 50_000_000)) return say('Pick pictures under 50 MB to run on this computer.', true)
   let plan = null
   if (where === 'local' && desk) {
     try {
@@ -1367,7 +1348,8 @@ $('go').addEventListener('click', async () => {
   if (where === 'local' && !desk && tooOld(model)) return say(OLD(model), true)
   const needs = where !== 'local' || plan?.boot ? [] : missingModels(model)
   if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(', ')}.`, true)
-  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  if (usesCredits(model, where) && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  if (where === 'local' && modelOf(model).partner && (await runs.auth().catch(() => null))?.kind !== 'account') return say(`Sign in to your Comfy account to run ${modelOf(model).name} on This computer.`, true)
   say('')
   const stamp = Date.now().toString(36)
   const secs = seconds()
@@ -1426,7 +1408,8 @@ $('go').addEventListener('click', async () => {
     for (const f of todo) {
       if (!job.live) return
       const ext = f.ext
-      const name = where === 'local' ? `${APP}-${stamp}-${f === part ? 'clip' : f === state.people[0] ? 'left' : 'right'}.${ext}` : `${APP}-${stamp}-${f.name}`
+      const role = f === part ? 'clip' : free ? (f === state.people[0] ? 'left' : 'right') : `picture-${others.indexOf(f) + 1}`
+      const name = where === 'local' ? `${APP}-${stamp}-${role}.${ext}` : `${APP}-${stamp}-${f.name}`
       const send = async () => {
         if (partTooBig(f)) throw new Error(tooBig)
         const up = await runner.upload(f.blob, name, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) })
@@ -1446,7 +1429,7 @@ $('go').addEventListener('click', async () => {
       : seedanceGraph({ clipName: part.uploaded[slot], start: offset, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt })
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
-    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model }), lateRun(take))
+    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model, partner: where === 'local' && !!modelOf(take.model).partner }), lateRun(take))
     if (take.stopping) return stopRun(take)
     if (where === 'cloud' && !cloud.live && model === 'seedance') move(take, 'gen')
     await saveTake(take)
@@ -1611,8 +1594,8 @@ async function drawHistory() {
     let shot
     if (t.state === 'done') {
       shot = h('div', { class: 'shot' },
-        h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '', ...comfyFileAttr(t.file) }), tag,
-        t.source ? h('div', { class: 'inset', title: 'The part of your clip' }, h('video', { src: urlOf(`${t.id}s`, t.source), muted: '', loop: '', playsinline: '', autoplay: '' })) : null)
+        silent(h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '', ...comfyFileAttr(t.file) })), tag,
+        t.source ? h('div', { class: 'inset', title: 'The part of your clip' }, silent(h('video', { src: urlOf(`${t.id}s`, t.source), muted: '', loop: '', playsinline: '', autoplay: '' }))) : null)
     } else {
       const at = stagesOf(t).find((x) => x.id === t.failedAt)
       shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
@@ -1661,8 +1644,6 @@ function drawExamples() {
 async function recreate(ex) {
   const r = ex.remix ?? {}
   say(`Loading "${ex.title}"…`)
-  const moved = state.where !== 'cloud'
-  if (moved) setWhere('cloud')
   if (state.model !== 'seedance') setModel('seedance')
   if (r.prompt) $('prompt').value = r.prompt
   state.length = r.length ?? 5
@@ -1670,11 +1651,11 @@ async function recreate(ex) {
   $('quality').value = state.quality
   clearClip()
   state.refs = []
-  for (const src of r.refs ?? []) await addRef(await (await fetch(src)).blob(), src.split('/').pop())
+  for (const src of r.refs ?? []) await addRef(...(await sampleFile({ src, label: `${ex.title} picture` })))
   drawRefs()
-  if (r.clip) await setClip(await (await fetch(r.clip)).blob(), r.clip.split('/').pop())
+  if (r.clip) await setClip(...(await sampleFile({ src: r.clip, label: ex.title })))
   drawChoices()
-  say(`Recreating "${ex.title}" with Seedance 2.5${moved ? ' on Comfy Cloud, where Seedance runs' : ''}. Change anything, then Generate.`)
+  say(`Recreating "${ex.title}" with Seedance 2.5. Change anything, then Generate.`)
   showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
