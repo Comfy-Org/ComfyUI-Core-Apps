@@ -377,7 +377,6 @@ button.where-pick:hover, .where-pick[aria-expanded="true"] { background: var(--a
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 7px;
   color: var(--muted-foreground); font-size: var(--text-body);
 }
-.tabs button svg { flex: none; }
 .tab-row {
   position: sticky; top: 0; z-index: 5; flex: none; display: flex; align-items: center; gap: 8px;
   margin: 0 -20px 8px; padding: 16px 20px 12px; border-radius: var(--radius-panel) var(--radius-panel) 0 0;
@@ -553,34 +552,6 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
   .go.working::after, .wait, .stages li.on .dot { animation: none; }
 }
 
-.ex-hero {
-  position: relative; display: flex; align-items: center; min-height: 168px; margin-bottom: 16px; overflow: hidden;
-  border-radius: var(--radius-card);
-  background:
-    radial-gradient(120% 140% at 0% 0%, oklch(0.36 0.05 var(--hero-hue, 0)), transparent 60%),
-    linear-gradient(100deg, oklch(0.27 0.035 calc(var(--hero-hue, 0) + 40)), var(--card) 75%);
-}
-.ex-hero[hidden] { display: none; }
-.ex-hero-text { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 60%; padding: 28px 32px; }
-.ex-hero h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-title); line-height: 28px; font-weight: 600; text-wrap: balance; }
-.ex-learn {
-  height: 32px; padding: 0 14px; border-radius: var(--radius-control);
-  background: var(--foreground); color: var(--on-primary); font-size: var(--text-ui); font-weight: 600;
-}
-.ex-actions { display: flex; align-items: center; gap: 8px; }
-.ex-more {
-  height: 32px; padding: 0 12px; border-radius: var(--radius-control);
-  color: var(--muted-foreground); font-size: var(--text-ui); font-weight: 500;
-}
-.ex-more:hover { background: var(--secondary); color: var(--foreground); }
-.ex-tiles {
-  position: absolute; inset: 0 -24px 0 58%; display: flex; align-items: center; gap: 10px;
-  transform: rotate(-8deg); pointer-events: none;
-  mask-image: linear-gradient(90deg, transparent, oklch(0 0 0) 30%);
-}
-.ex-tiles[hidden] { display: none; }
-.ex-tiles img { flex: none; width: 132px; height: 84px; object-fit: cover; border-radius: var(--radius-control); }
-
 #examples > .grid:has(.card.example), #examples > .montage:has(.card.example), #examples .group > .grid:has(.card.example) {
   display: block; columns: 280px; column-gap: 16px;
 }
@@ -593,20 +564,24 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 #examples .card.example .cmp > :not(.example-media) { display: none; }
 #examples .card.example .example-media { position: static; display: block; width: 100%; height: auto; clip-path: none; }
 #examples .card.example::after {
-  content: ''; position: absolute; inset: 55% 0 0; pointer-events: none;
-  background: linear-gradient(transparent, var(--media-overlay));
+  content: ''; position: absolute; inset: auto 0 0; height: 88px; pointer-events: none;
+  background: linear-gradient(transparent, oklch(0 0 0 / 0.6) 45%);
+}
+.ex-foot {
+  position: absolute; left: 16px; right: 12px; bottom: 10px; z-index: 1;
+  display: flex; align-items: center; gap: 12px; min-height: 32px;
 }
 .ex-title {
-  position: absolute; left: 16px; right: 96px; bottom: 16px; z-index: 1;
+  flex: 1; min-width: 0;
   font-size: var(--text-body); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ex-use {
-  position: absolute; right: 12px; bottom: 10px; z-index: 1; height: 32px; padding: 0 14px;
+  position: absolute; right: 0; bottom: 0; flex: none; height: 32px; padding: 0 14px;
   border-radius: var(--radius-control); background: var(--foreground); color: var(--on-primary);
   font-size: var(--text-ui); font-weight: 600; opacity: 0; transition: opacity 0.15s;
 }
-#examples .card.example:hover .ex-use, #examples .card.example:focus-within .ex-use { opacity: 1; }
-@media (hover: none) { .ex-use { opacity: 1; } }
+#examples .card.example:hover .ex-use, #examples .card.example:focus-within .ex-use { position: static; opacity: 1; }
+@media (hover: none) { .ex-use { position: static; opacity: 1; } }
 
 .cs { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-height: 360px; }
 .cs-stage {
