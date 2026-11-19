@@ -42,11 +42,7 @@
   .cmp.follow:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
   .cmp.follow img, .cmp.follow video { pointer-events: none; }
   .cmp .play { position: absolute; right: 8px; top: 8px; z-index: 4; width: 30px; height: 30px; border-radius: 8px; background: var(--media-overlay); color: var(--foreground); font-size: 12px; }
-  #needs ul { margin: 4px 0; padding-left: 20px; }
-  .knob + .knob { margin-top: 12px; }
-  .knob .label { display: flex; justify-content: space-between; }
-  .knob output { color: var(--muted-foreground); font-weight: 400; font-variant-numeric: tabular-nums; }
-  .knob input[type="range"], .check-bar .param input { display: block; width: 100%; min-width: 0; margin: 0; accent-color: var(--foreground); }
+  .check-bar .param input { display: block; width: 100%; min-width: 0; margin: 0; accent-color: var(--foreground); }
   .tick { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--foreground); font-size: var(--text-body); cursor: pointer; }
   .tick input { width: 16px; height: 16px; margin: 0; accent-color: var(--foreground); }
   .adv-reset { display: block; height: 32px; margin: 12px 0 0 auto; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; }
@@ -94,7 +90,6 @@
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
-    <div class="src-note" id="needs" hidden></div>
 
     <div>
       <div class="field-head">
@@ -109,15 +104,7 @@
       <p class="src-note" id="srcNote" hidden></p>
     </div>
 
-    <div id="methodBox" hidden>
-      <div class="label" data-copy="sdrToHdrMethod">Method</div>
-      <div class="seg" id="method">
-        <button class="on" data-method="rtx" title="NVIDIA RTX TrueHDR. Fast, up to 10 seconds at up to 1920 pixels" data-copy-title="sdrToHdrRtxTitle">RTX TrueHDR</button>
-        <button data-method="ltx" title="LTX 2.5 AI video model. Up to 5 seconds at 1280 pixels, more credits" data-copy-title="sdrToHdrLtxTitle">LTX 2.5</button>
-      </div>
-    </div>
-
-    <div id="brightBox">
+    <div>
       <div class="label" data-copy="sdrToHdrBrightness">Brightness</div>
       <div class="seg" id="bright">
         <button data-bright="gentle" title="400 nits">Gentle</button>
@@ -126,18 +113,8 @@
       </div>
     </div>
 
-    <details class="adv" id="advBox">
+    <details class="adv" id="advBox" hidden>
       <summary data-copy="advanced">Advanced</summary>
-      <div id="rtxBox">
-        <div class="knob"><label class="label" for="contrast"><span data-copy="hdrContrast">Contrast</span><output id="contrastOut">100</output></label><input type="range" id="contrast" min="0" max="200" step="5" value="100"></div>
-        <div class="knob"><label class="label" for="saturation"><span data-copy="hdrSaturation">Saturation</span><output id="saturationOut">100</output></label><input type="range" id="saturation" min="0" max="200" step="5" value="100"></div>
-        <div class="knob"><label class="label" for="gray"><span data-copy="sdrToHdrMidTones">Mid-tones</span><output id="grayOut">50</output></label><input type="range" id="gray" min="10" max="100" step="5" value="50"></div>
-        <label class="tick"><input type="checkbox" id="deband" checked><span data-copy="sdrToHdrDeband">Clean up banding</span></label>
-      </div>
-      <div id="ltxBox" hidden>
-        <div class="knob"><label class="label" for="strength" data-copy="sdrToHdrStrength">Strength<output id="strengthOut">1.00</output></label><input type="range" id="strength" min="0.5" max="1.5" step="0.05" value="1"></div>
-        <div class="knob"><label class="label" for="seed" data-copy="sdrToHdrSeed">Seed</label><div class="addr"><input class="field" type="number" id="seed" min="0" max="2147483647" step="1" value="42"><button type="button" id="newSeed" data-copy="sdrToHdrNewSeed">New</button></div></div>
-      </div>
       <label class="tick" id="seqBox" hidden><input type="checkbox" id="seq"><span data-copy="sdrToHdrSequence">EXR sequence</span></label>
       <button class="adv-reset" id="advReset" type="button" data-copy="reset">Reset</button>
     </details>
@@ -148,7 +125,7 @@
 
   <main class="main">
     <div class="tab-row"></div>
-    <template id="how-short" data-models="ltx-2.5" data-title="How SDR to HDR works" data-title-line="sdrToHdrHowTitle">
+    <template id="how-short" data-title="How SDR to HDR works" data-title-line="sdrToHdrHowTitle">
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="howAddPictureOrVideo">Add a picture or video</b><p data-line="sdrToHdrHowAddNote">Drop it in the panel or in Create.</p></li>
         <li data-icon="cloud"><b data-line="howPickWhere">Pick where it runs</b><p data-line="howWhereFastFree">Comfy Cloud is fast. This computer is free.</p></li>
@@ -157,8 +134,8 @@
       <div class="how-good">
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
-          <li data-line="sdrToHdrHowVideos">Videos: RTX TrueHDR uses the first 10 seconds, up to 1920 px. LTX 2.5 uses the first 5 seconds at 1280 px.</li>
-          <li data-line="sdrToHdrHowRtxCard">This computer needs an NVIDIA RTX graphics card.</li>
+          <li data-line="sdrToHdrHowVideos">Videos: it uses the first 10 seconds, up to 1920 px.</li>
+          <li data-line="sdrToHdrHowLocal">This computer needs ComfyUI 0.41 or newer. There are no models to download.</li>
           <li data-line="sdrToHdrHowInspect">Press Inspect on a result to read its real brightness.</li>
           <li data-line="sdrToHdrHowScreen">You see the difference only on an HDR screen.</li>
         </ul>
@@ -173,19 +150,16 @@
       <h2>Where it runs</h2>
       <ol>
         <li><b>Comfy Cloud</b> <span data-copy="sdrToHdrWhereCloud">runs it on a Comfy Cloud GPU and uses credits from your Comfy account. The price shows on Make HDR.</span></li>
-        <li><b>This computer</b> <span data-copy="sdrToHdrWhereLocal">runs it in your own ComfyUI. It is free and nothing leaves your computer. It needs ComfyUI 0.41 or newer, and each method has its own needs below. The page says if something is missing.</span></li>
+        <li><b>This computer</b> <span data-copy="sdrToHdrWhereLocal">runs it in your own ComfyUI. It is free and nothing leaves your computer. It needs ComfyUI 0.41 or newer, and any graphics card works. The page says if your ComfyUI is too old.</span></li>
         <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, it just works.</li>
       </ol>
-      <h2 data-copy="sdrToHdrTwoWays">Two ways to make a video HDR</h2>
-      <ul>
-        <li><b>RTX TrueHDR</b> <span data-copy="sdrToHdrHowRtx">(pictures and videos): NVIDIA's HDR converter. Fast and cheap, up to 10 seconds of video at up to 1920 pixels. You set the brightness; contrast, saturation, mid-tones and banding cleanup are under Advanced. On This computer it needs an NVIDIA RTX graphics card and the NVIDIA RTX nodes.</span></li>
-        <li><b>LTX 2.5</b> <span data-copy="sdrToHdrHowLtx">(videos only): Lightricks' LTX 2.5 video model with its SDR to HDR IC-LoRA. It redraws the video in HDR, so it can rebuild bright skies and lights that were cut off at white, but small details can change. Up to 5 seconds at 1280 pixels, and it costs more credits and takes longer. Strength (how strongly the LoRA applies) and Seed are under Advanced. On This computer it needs the LTXVideo nodes, about 45 GB of model files and an NVIDIA graphics card with a lot of memory.</span></li>
-      </ul>
+      <h2 data-copy="sdrToHdrEngineTitle">How it makes HDR</h2>
+      <p data-copy="sdrToHdrEngine">It uses Convert SDR to HDR, a node that comes with ComfyUI. It works on pictures and on up to 10 seconds of video, up to 1920 pixels on the long side. You pick the brightness: Gentle, Normal or Strong. It needs no model files.</p>
       <h2>The files you get</h2>
       <ul>
         <li><b>HDR picture:</b> AVIF, 10-bit, Rec.2020 color with the HLG curve (BT.2100). Chrome and Edge show it as HDR on an HDR screen.</li>
         <li><b>HDR master:</b> OpenEXR, 16-bit float, linear light with Rec.709 colors. 1.0 is normal white and the brightest parts go above it, up to about 3 to 5. For editing and compositing apps.</li>
-        <li><b>HDR video:</b> <span data-copy="sdrToHdrFileVideo">MP4, AV1 10-bit, Rec.2020 HLG, with the sound kept. RTX TrueHDR uses the first 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920. LTX 2.5 uses the first 5 seconds at 1280 pixels on the long side. One frame also comes back as an EXR, for Inspect.</span></li>
+        <li><b>HDR video:</b> <span data-copy="sdrToHdrFileVideo">MP4, AV1 10-bit, Rec.2020 HLG, with the sound kept. It uses the first 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920. One frame also comes back as an EXR, for Inspect.</span></li>
         <li><b>EXR sequence:</b> on This computer only. For a video, tick EXR sequence under Advanced before you press Make HDR. Every frame is then also saved as an OpenEXR file (16-bit float, linear Rec.709), and the result gets an EXR sequence button that saves them all as one ZIP. It is big, about 3 MB a frame at 1280 × 720, and the run takes much longer.</li>
         <li><b>Inspect:</b> on a finished result, Inspect opens the EXR and reads its real brightness values. It says how bright the brightest point is and how much of the frame is brighter than normal white. Lower Exposure and the bright parts keep their detail. A|B puts the original on the left with the same settings. HDR areas paints everything brighter than normal white in pink. The histogram and parade show brightness in stops, with a line at normal white. Tone map, Tone and Color change only this view, not your files.</li>
         <li>On a normal (SDR) screen, your browser tones the HDR side down to fit, so the two sides look much alike. Look at it on an HDR screen to see the difference.</li>
@@ -238,20 +212,8 @@ const stage = createStage({ root: $('history'), assets: typeof bridge?.showAsset
 const NITS = { gentle: 400, normal: 650, strong: 1000 }
 const MAX_SIDE = 3840
 const MAX_BYTES = 50e6
-const METHODS = {
-  rtx: { engine: 'NVIDIA RTX TrueHDR', secs: 10, side: 1920 },
-  ltx: { engine: 'LTX 2.5', secs: 5, side: 1280 }
-}
-const LOOK = { contrast: 100, saturation: 100, gray: 50, deband: true }
-const LTX = { strength: 1, seed: 42 }
-const LTX_FILES = {
-  unet: 'ltx-2.5-22b-distilled-transformer-bf16.safetensors',
-  video: 'ltx-2.5-video-vae-bf16.safetensors',
-  audio: 'ltx-2.5-audio-vae-bf16.safetensors',
-  lora: 'ltx-2.5-22b-ic-lora-sdr-to-hdr-1.0.safetensors',
-  scene: 'ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors'
-}
-const LTX_SIGMAS = '1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0'
+const ENGINE = 'ComfyUI Convert SDR to HDR'
+const VIDEO = { secs: 10, side: 1920 }
 const FORMAT = {
   avif: 'AVIF · 10-bit · Rec.2020 HLG',
   exr: 'EXR · 16-bit float · linear Rec.709',
@@ -263,70 +225,28 @@ const extOf = (name) => (name.split('.').pop() ?? '').toLowerCase()
 const typed = (blob, name) => (TYPES[extOf(name)] && blob.type !== TYPES[extOf(name)] ? new Blob([blob], { type: TYPES[extOf(name)] }) : blob)
 const hdrScreen = matchMedia('(dynamic-range: high)').matches
 
-function ltxNodes(g, frames, ltx) {
-  const q = { ...LTX, ...ltx }
-  g.aces = { class_type: 'ImageColorSpace', inputs: { image: frames, source: 'sRGB', destination: 'HDR ACEScct' } }
-  g.snap = { class_type: 'ResizeImageMaskNode', inputs: { input: ['aces', 0], resize_type: 'scale to multiple', 'resize_type.multiple': 32, scale_method: 'lanczos' } }
-  g.size = { class_type: 'GetImageSize', inputs: { image: ['snap', 0] } }
-  g.avae = { class_type: 'VAELoader', inputs: { vae_name: LTX_FILES.audio } }
-  g.vvae = { class_type: 'VAELoader', inputs: { vae_name: LTX_FILES.video } }
-  g.vae32 = { class_type: 'LTXVVAEForceFloat32', inputs: { vae: ['vvae', 0] } }
-  g.unet = { class_type: 'UNETLoader', inputs: { unet_name: LTX_FILES.unet, weight_dtype: 'default' } }
-  g.lora = { class_type: 'LTXICLoRALoaderModelOnly', inputs: { model: ['unet', 0], lora_name: LTX_FILES.lora, strength_model: q.strength } }
-  g.emb = { class_type: 'LTXVLoadConditioning', inputs: { file_name: LTX_FILES.scene, device: 'cpu' } }
-  g.cond = { class_type: 'LTXVConditioning', inputs: { positive: ['emb', 0], negative: ['emb', 0], frame_rate: ['rate', 0] } }
-  g.blank = { class_type: 'EmptyImage', inputs: { width: 64, height: 64, batch_size: 1, color: 0 } }
-  g.empty = { class_type: 'EmptyLTXVLatentVideo', inputs: { width: ['size', 0], height: ['size', 1], length: ['size', 2], batch_size: 1 } }
-  g.i2v = { class_type: 'LTXVImgToVideoInplace', inputs: { vae: ['vae32', 0], image: ['blank', 0], latent: ['empty', 0], strength: 0.7, bypass: true } }
-  g.guide = { class_type: 'LTXAddVideoICLoRAGuide', inputs: { positive: ['cond', 0], negative: ['cond', 1], vae: ['vae32', 0], latent: ['i2v', 0], image: ['snap', 0], frame_idx: 0, strength: 1, latent_downscale_factor: ['lora', 1], crop: 'disabled', use_tiled_encode: false, tile_size: 256, tile_overlap: 64, use_streaming: false, tile_frames: 97 } }
-  g.quiet = { class_type: 'LTXVEmptyLatentAudio', inputs: { audio_vae: ['avae', 0], frames_number: ['size', 2], frame_rate: ['rate', 0], batch_size: 1 } }
-  g.av = { class_type: 'LTXVConcatAVLatent', inputs: { video_latent: ['guide', 2], audio_latent: ['quiet', 0] } }
-  g.noise = { class_type: 'RandomNoise', inputs: { noise_seed: q.seed } }
-  g.guider = { class_type: 'CFGGuider', inputs: { model: ['lora', 0], positive: ['guide', 0], negative: ['guide', 1], cfg: 1 } }
-  g.sampler = { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } }
-  g.sigmas = { class_type: 'ManualSigmas', inputs: { sigmas: LTX_SIGMAS } }
-  g.sample = { class_type: 'SamplerCustomAdvanced', inputs: { noise: ['noise', 0], guider: ['guider', 0], sampler: ['sampler', 0], sigmas: ['sigmas', 0], latent_image: ['av', 0] } }
-  g.split = { class_type: 'LTXVSeparateAVLatent', inputs: { av_latent: ['sample', 0] } }
-  g.crop = { class_type: 'LTXVCropGuides', inputs: { positive: ['guide', 0], negative: ['guide', 1], latent: ['split', 0] } }
-  g.dec = { class_type: 'VAEDecodeTiled', inputs: { samples: ['crop', 2], vae: ['vae32', 0], tile_size: 512, overlap: 64, temporal_size: 128, temporal_overlap: 32 } }
-  g.back = { class_type: 'ResizeImageMaskNode', inputs: { input: ['dec', 0], resize_type: 'match size', 'resize_type.match': frames, 'resize_type.crop': 'disabled', scale_method: 'lanczos' } }
-  g.hdr = { class_type: 'ImageColorSpace', inputs: { image: ['back', 0], source: 'HDR ACEScct', destination: 'HDR' } }
-}
-function graph({ kind, file, nits, fit, look, seconds, seq, id, method = 'rtx', ltx }) {
-  const p = { ...LOOK, ...look }
-  const m = kind === 'video' ? method : 'rtx'
-  const lim = METHODS[m]
+function graph({ kind, file, nits, fit, seconds, seq, id }) {
   const g = {}
   let frames
   if (kind === 'video') {
     g.load = { class_type: 'LoadVideo', inputs: { file } }
-    g.cut = { class_type: 'Video Slice', inputs: { video: ['load', 0], start_time: 0, duration: lim.secs, strict_duration: false } }
+    g.cut = { class_type: 'Video Slice', inputs: { video: ['load', 0], start_time: 0, duration: VIDEO.secs, strict_duration: false } }
     g.parts = { class_type: 'GetVideoComponents', inputs: { video: ['cut', 0] } }
     frames = ['parts', 0]
-    if (fit || m === 'ltx') {
-      g.fit = { class_type: 'ImageScaleToMaxDimension', inputs: { image: frames, upscale_method: 'area', largest_size: lim.side } }
+    if (fit) {
+      g.fit = { class_type: 'ImageScaleToMaxDimension', inputs: { image: frames, upscale_method: 'area', largest_size: VIDEO.side } }
       frames = ['fit', 0]
-    }
-    if (m === 'ltx') {
-      // LTX 2.5 works at up to 30 frames a second. Keep every step-th frame, so a 60 fps clip sends the frames the price and time estimate expect.
-      g.step = { class_type: 'ComfyMathExpression', inputs: { expression: 'max(1, ceil(a / 30 - 0.01))', 'values.a': ['parts', 2] } }
-      g.rate = { class_type: 'ComfyMathExpression', inputs: { expression: 'a / b', 'values.a': ['parts', 2], 'values.b': ['step', 1] } }
-      g.groups = { class_type: 'RebatchImages', inputs: { images: frames, batch_size: ['step', 1] } }
-      g.firsts = { class_type: 'ImageFromBatch', inputs: { image: ['groups', 0], batch_index: 0, length: 1 } }
-      g.even = { class_type: 'RebatchImages', inputs: { images: ['firsts', 0], batch_size: 4096 } }
-      frames = ['even', 0]
     }
   } else {
     g.load = { class_type: 'LoadImage', inputs: { image: file } }
     frames = ['load', 0]
   }
-  if (m === 'ltx') ltxNodes(g, frames, ltx)
-  else g.hdr = { class_type: 'RTXTrueHDR', inputs: { images: frames, contrast: p.contrast, saturation: p.saturation, middle_gray: p.gray, luminance: nits, debanding: p.deband, output_colorspace: 'HDR' } }
+  g.hdr = { class_type: 'ImageSDRToHDR', inputs: { image: frames, algorithm: 'lottes', 'algorithm.target_luminance': nits } }
   let still = ['hdr', 0]
   if (kind === 'video') {
-    g.mk = { class_type: 'CreateVideo', inputs: { images: ['hdr', 0], fps: m === 'ltx' ? ['rate', 0] : ['parts', 2], audio: ['parts', 1], bit_depth: 10, color_space: 'HDR' } }
+    g.mk = { class_type: 'CreateVideo', inputs: { images: ['hdr', 0], fps: ['parts', 2], audio: ['parts', 1], bit_depth: 10, color_space: 'HDR' } }
     g.save = { class_type: 'SaveVideo', inputs: { video: ['mk', 0], filename_prefix: `apps/${APP}/hdr-video`, format: 'mp4', 'format.codec': 'av1', 'format.codec.encoding': 're-encode', 'format.codec.encoding.crf': 30 } }
-    const at = Math.floor(Math.min(lim.secs, seconds ?? 0) * 12)
+    const at = Math.floor(Math.min(VIDEO.secs, seconds ?? 0) * 12)
     g.pick = { class_type: 'ImageFromBatch', inputs: { image: ['hdr', 0], batch_index: at, length: 1 } }
     g.was = { class_type: 'ImageFromBatch', inputs: { image: frames, batch_index: at, length: 1 } }
     g.ref = { class_type: 'SaveImage', inputs: { images: ['was', 0], filename_prefix: `apps/${APP}/sdr-frame` } }
@@ -502,39 +422,11 @@ function showHelp(err) {
   )
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
-const rtxNeeds = () => [copy('sdrToHdrRtxCard'), copy('sdrToHdrRtxNodes')]
-const ltxNeeds = () => [copy('sdrToHdrLtxNodes'), copy('sdrToHdrLtxFiles'), copy('sdrToHdrLtxCard')]
-const LTX_NODES = ['LTXVLoadConditioning', 'LTXICLoRALoaderModelOnly', 'LTXAddVideoICLoRAGuide', 'LTXVVAEForceFloat32']
-const NO_LACKS = { rtx: () => [], ltx: () => [] }
-let localLacks = NO_LACKS
 async function checkNodes() {
-  const names = ['RTXTrueHDR', 'ImageColorSpace', 'SaveImageAdvanced', 'CreateVideo', 'UNETLoader', 'VAELoader', ...LTX_NODES]
+  const names = ['ImageSDRToHDR', 'ImageColorSpace', 'SaveImageAdvanced', 'CreateVideo']
   const got = Object.fromEntries(await Promise.all(names.map(async (node) => [node, (await (await local(`/object_info/${node}`)).json())[node]])))
   const formats = comboOptions(got.SaveImageAdvanced?.input?.required?.format).map((o) => o?.key ?? o)
-  const ready = !!got.ImageColorSpace && formats.includes('avif') && formats.includes('exr') && comboOptions(got.CreateVideo?.input?.optional?.color_space).includes('HDR')
-  const has = (node, field, file) => comboOptions(got[node]?.input?.required?.[field]).includes(file)
-  const ltxFiles = [
-    [has('UNETLoader', 'unet_name', LTX_FILES.unet), `${LTX_FILES.unet} in models/diffusion_models`],
-    [has('VAELoader', 'vae_name', LTX_FILES.video), `${LTX_FILES.video} in models/vae`],
-    [has('VAELoader', 'vae_name', LTX_FILES.audio), `${LTX_FILES.audio} in models/vae`],
-    [has('LTXICLoRALoaderModelOnly', 'lora_name', LTX_FILES.lora), `${LTX_FILES.lora} in models/loras`],
-    [has('LTXVLoadConditioning', 'file_name', LTX_FILES.scene), `${LTX_FILES.scene} in models/embeddings`]
-  ]
-  const missing = ltxFiles.filter(([ok]) => !ok).map(([, what]) => what)
-  localLacks = ready
-    ? { rtx: got.RTXTrueHDR ? () => [] : rtxNeeds, ltx: LTX_NODES.every((n) => got[n]) ? () => missing : ltxNeeds }
-    : NO_LACKS
-  drawNeeds()
-  return ready
-}
-const methodNow = () => (source?.kind === 'video' ? state.method : 'rtx')
-const engineNow = () => METHODS[methodNow()].engine
-const lacking = (where) => (where === 'local' ? localLacks[methodNow()]() : [])
-const lacksText = () => copy('sdrToHdrCannotRun', { engine: engineNow(), missing: lacking('local').join(' ') })
-function drawNeeds() {
-  const list = lacking(state.where)
-  $('needs').hidden = !list.length
-  $('needs').replaceChildren(...(list.length ? [h('b', {}, copy('sdrToHdrNeeds', { engine: engineNow() })), h('ul', {}, ...list.map((x) => h('li', {}, x))), copy('sdrToHdrAddNodes')] : []))
+  return !!got.ImageSDRToHDR && !!got.ImageColorSpace && formats.includes('avif') && formats.includes('exr') && comboOptions(got.CreateVideo?.input?.optional?.color_space).includes('HDR')
 }
 function deskLive(clientId) {
   const off = desk.onLocalEvent((msg) => readMessage(msg, onLive))
@@ -564,8 +456,8 @@ async function connect(tried = []) {
       return
     }
     const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
-    $('conn').className = lacking('local').length ? 'conn bad' : 'conn ok'
-    $('conn').textContent = lacking('local').length ? copy('sdrToHdrConnectedCannotRun', { version, engine: engineNow() }) : `Connected: ComfyUI ${version}${gpu ? ` on ${gpu}` : ''}.`
+    $('conn').className = 'conn ok'
+    $('conn').textContent = `Connected: ComfyUI ${version}${gpu ? ` on ${gpu}` : ''}.`
     localReady = true
     localLive?.close()
     localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
@@ -582,8 +474,7 @@ async function connect(tried = []) {
   }
 }
 
-const METHOD_KEY = `${APP}:method`
-const state = { where: 'cloud', bright: 'normal', method: METHODS[localStorage.getItem(METHOD_KEY)] ? localStorage.getItem(METHOD_KEY) : 'rtx' }
+const state = { where: 'cloud', bright: 'normal' }
 let source = null
 let srcUrl = null
 function pick(seg, key, value) {
@@ -597,58 +488,18 @@ $('where').addEventListener('click', (e) => {
   if (byUser(e)) localStorage.setItem(WHERE_KEY, state.where)
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
-  drawNeeds()
   drawSeq()
   drawPrice()
   if (state.where === 'local' && !localReady && !desk) connect()
 })
 $('bright').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.bright = b.dataset.bright; pick('bright', 'bright', state.bright) })
-const KNOBS = ['contrast', 'saturation', 'gray']
-const lookNow = () => ({ contrast: Number($('contrast').value), saturation: Number($('saturation').value), gray: Number($('gray').value), deband: $('deband').checked })
-function drawLook() {
-  for (const id of KNOBS) $(`${id}Out`).textContent = $(id).value
-}
-function setLook(look) {
-  const p = { ...LOOK, ...look }
-  for (const id of KNOBS) $(id).value = p[id]
-  $('deband').checked = !!p.deband
-  drawLook()
-}
 const ADV_KEY = `${APP}:advanced`
 $('advBox').open = localStorage.getItem(ADV_KEY) === '1'
 $('advBox').addEventListener('toggle', () => localStorage.setItem(ADV_KEY, $('advBox').open ? '1' : '0'))
-$('advReset').addEventListener('click', () => { setLook(LOOK); setLtx(LTX); $('seq').checked = false })
-for (const id of KNOBS) $(id).addEventListener('input', drawLook)
-const ltxNow = () => ({ strength: Number($('strength').value), seed: Math.max(0, Math.floor(Number($('seed').value) || 0)) })
-const drawStrength = () => { $('strengthOut').textContent = Number($('strength').value).toFixed(2) }
-function setLtx(ltx) {
-  const q = { ...LTX, ...ltx }
-  $('strength').value = q.strength
-  $('seed').value = q.seed
-  drawStrength()
-}
-$('strength').addEventListener('input', drawStrength)
-$('newSeed').addEventListener('click', () => { $('seed').value = Math.floor(Math.random() * 2 ** 31) })
-function drawMethod() {
-  const ltx = methodNow() === 'ltx'
-  $('methodBox').hidden = source?.kind !== 'video'
-  pick('method', 'method', state.method)
-  $('brightBox').hidden = ltx
-  $('rtxBox').hidden = ltx
-  $('ltxBox').hidden = !ltx
-  drawNeeds()
-  drawNote()
-}
-$('method').addEventListener('click', (e) => {
-  const b = e.target.closest('button')
-  if (!b) return
-  state.method = b.dataset.method
-  localStorage.setItem(METHOD_KEY, state.method)
-  drawMethod()
-  drawPrice()
-})
+$('advReset').addEventListener('click', () => { $('seq').checked = false })
 function drawSeq() {
   $('seqBox').hidden = source?.kind !== 'video' || state.where !== 'local'
+  $('advBox').hidden = $('seqBox').hidden
 }
 const wantsSeq = () => !$('seqBox').hidden && $('seq').checked
 $('connect').addEventListener('click', () => connect())
@@ -715,12 +566,11 @@ async function takeFile(file) {
 function noteOf(src) {
   if (!src) return ''
   if (src.kind === 'image') return src.note ?? ''
-  const method = methodNow()
-  const { secs, side } = METHODS[method]
+  const { secs, side } = VIDEO
   const long = src.w ? Math.max(src.w, src.h) : null
   const notes = []
   if (src.duration > secs + 0.05) notes.push(`Only the first ${secs} seconds are used.`)
-  if (long && (long > side || (method === 'ltx' && long < side))) notes.push(`It is made at ${side} pixels on the long side.`)
+  if (long && long > side) notes.push(`It is made at ${side} pixels on the long side.`)
   if (src.unread) notes.push(`This browser can't play it, so there is no preview. It can still be made, at ${side} pixels on the long side.`)
   return notes.join(' ')
 }
@@ -734,7 +584,7 @@ function drawSource() {
   const drop = $('drop')
   drop.classList.toggle('has', !!source)
   drawSeq()
-  drawMethod()
+  drawNote()
   $('srcInfo').hidden = !source
   $('srcActions').hidden = !source
   if (srcUrl) URL.revokeObjectURL(srcUrl)
@@ -763,18 +613,13 @@ $('drop').addEventListener('drop', (e) => {
   if (f) takeFile(f)
 })
 
-const gpuOf = (kind, seconds, method) => {
-  if (kind !== 'video') return 4
-  const secs = Math.min(METHODS[method].secs, seconds ?? METHODS[method].secs)
-  return method === 'ltx' ? 20 + 12 * secs : 3 + 0.9 * secs
-}
+const gpuOf = (kind, seconds) => (kind === 'video' ? 3 + 0.9 * Math.min(VIDEO.secs, seconds ?? VIDEO.secs) : 4)
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
   if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
   const kind = source?.kind ?? 'image'
-  const method = methodNow()
-  const est = await priceRun([{ workflow: graph({ kind, file: '', nits: NITS[state.bright], fit: false, look: lookNow(), method, ltx: ltxNow() }), gpu: gpuOf(kind, source?.duration, method) }]).catch(() => null)
+  const est = await priceRun([{ workflow: graph({ kind, file: '', nits: NITS[state.bright], fit: false }), gpu: gpuOf(kind, source?.duration) }]).catch(() => null)
   if (turn !== priceTurn) return
   $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
@@ -834,14 +679,17 @@ const cloudLive = cloud.live
       return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
     }, (runId, e) => onLive(runId, e, mine())))
   : null
-const STAGE_OF = { load: 'load', cut: 'load', parts: 'load', fit: 'load', step: 'load', rate: 'load', groups: 'load', firsts: 'load', even: 'load', aces: 'load', snap: 'load', size: 'load', avae: 'model', vvae: 'model', vae32: 'model', unet: 'model', lora: 'model', emb: 'model', cond: 'model', blank: 'model', empty: 'model', i2v: 'model', guide: 'hdr', quiet: 'hdr', av: 'hdr', noise: 'hdr', guider: 'hdr', sampler: 'hdr', sigmas: 'hdr', sample: 'hdr', split: 'hdr', crop: 'hdr', dec: 'hdr', back: 'hdr', hdr: 'hdr', mk: 'save', pick: 'save', was: 'save', ref: 'save', all: 'save', seq: 'save', avif: 'save', lin: 'save', exr: 'save', tm: 'save', save: 'save' }
+const STAGE_OF = { load: 'load', cut: 'load', parts: 'load', fit: 'load', hdr: 'hdr', mk: 'save', pick: 'save', was: 'save', ref: 'save', all: 'save', seq: 'save', avif: 'save', lin: 'save', exr: 'save', tm: 'save', save: 'save' }
+const LTX_STAGE_OF = { step: 'load', rate: 'load', groups: 'load', firsts: 'load', even: 'load', aces: 'load', snap: 'load', size: 'load', avae: 'model', vvae: 'model', vae32: 'model', unet: 'model', lora: 'model', emb: 'model', cond: 'model', blank: 'model', empty: 'model', i2v: 'model', guide: 'hdr', quiet: 'hdr', av: 'hdr', noise: 'hdr', guider: 'hdr', sampler: 'hdr', sigmas: 'hdr', sample: 'hdr', split: 'hdr', crop: 'hdr', dec: 'hdr', back: 'hdr' }
 function onLive(runId, e, running = [...active.values()]) {
   const t = running.find((x) => x.runId === runId)
   if (!t || t.state !== 'waiting') return
+  const ltx = t.method === 'ltx'
+  const stage = e.node && ((ltx && LTX_STAGE_OF[e.node]) || STAGE_OF[e.node])
   if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
   if (e.kind === 'start') move(t, 'load')
-  if (e.kind === 'node' && e.node && STAGE_OF[e.node]) move(t, STAGE_OF[e.node])
-  if (e.kind === 'progress' && (e.node === 'hdr' || e.node === 'sample') && e.max > 1) {
+  if (e.kind === 'node' && stage) move(t, stage)
+  if (e.kind === 'progress' && (e.node === 'hdr' || (ltx && e.node === 'sample')) && e.max > 1) {
     move(t, 'hdr')
     t.real = e.value / e.max
     t.note = e.node === 'sample' ? `step ${e.value} of ${e.max}` : `frame ${e.value} of ${e.max}`
@@ -898,22 +746,17 @@ $('go').addEventListener('click', async () => {
     }
   }
   if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Make HDR once it says Connected.', true) }
-  if (localReady && lacking(where).length) {
-    await checkNodes().catch(() => false)
-    if (lacking(where).length) return say(lacksText(), true)
-  }
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const runner = where === 'cloud' ? cloud : here
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: source.kind, name: source.name,
-    source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null, method: methodNow(),
-    bright: methodNow() === 'ltx' ? null : state.bright, nits: methodNow() === 'ltx' ? null : NITS[state.bright],
-    look: lookNow(), ltx: methodNow() === 'ltx' ? ltxNow() : null, seq: wantsSeq(), engine: engineNow(), boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null,
+    bright: state.bright, nits: NITS[state.bright], seq: wantsSeq(), engine: ENGINE, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
-  const fit = take.kind === 'video' && (!take.w || Math.max(take.w, take.h) > METHODS[take.method].side)
+  const fit = take.kind === 'video' && (!take.w || Math.max(take.w, take.h) > VIDEO.side)
   active.set(take.id, take)
   await saveTake(take)
   const job = runs.follow(take)
@@ -932,12 +775,11 @@ $('go').addEventListener('click', async () => {
       move(take, 'send')
     }
     if (!job.live) return
-    if (lacking(take.where).length) throw new Error(lacksText())
     const name = await job.hold(inputValue(take.source, take.where, () => runner.upload(take.source, uploadName(take))))
     if (take.stopping) return
     move(take, 'queue')
     const live = take.where === 'cloud' ? cloudLive?.() : localLive
-    take.graph = graph({ kind: take.kind, file: name, nits: take.nits, fit, look: take.look, seconds: take.duration, seq: take.seq, id: take.id, method: take.method, ltx: take.ltx })
+    take.graph = graph({ kind: take.kind, file: name, nits: take.nits, fit, seconds: take.duration, seq: take.seq, id: take.id })
     track('run_started', { where: take.where, seconds: take.duration })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag('SDR to HDR', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
     if (take.stopping) return stopRun(take)
@@ -1039,11 +881,10 @@ async function keepInAccount(runId) {
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
 function expectOf(t) {
   const onCloud = t.where === 'cloud'
-  const method = t.method ?? 'rtx'
-  const secs = Math.min(METHODS[method].secs, t.duration ?? 5)
+  const secs = Math.min(t.method === 'ltx' ? 5 : VIDEO.secs, t.duration ?? 5)
   const mp = t.w && t.h ? (t.w * t.h) / 1e6 : 2
   const video = t.kind === 'video'
-  if (method === 'ltx')
+  if (t.method === 'ltx')
     return {
       ...startExpect(t),
       send: Math.max(1, (t.source?.size ?? 2e6) / 5e6),
@@ -1094,7 +935,7 @@ function progressOf(t, now = Date.now()) {
     elapsed: (now - t.created) / 1000
   }
 }
-const madeWith = (t) => [t.nits ? `${t.nits} nits` : null, t.method === 'ltx' && t.ltx ? `strength ${Number(t.ltx.strength).toFixed(2)}` : null, t.engine].filter(Boolean)
+const madeWith = (t) => [t.nits ? `${t.nits} nits` : null, t.engine].filter(Boolean)
 const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
 const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
   h('span', { class: 'dot' }), h('span', {}, x.label), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
@@ -1358,9 +1199,6 @@ function drawExamples() {
 async function recreate(ex) {
   const r = ex.remix ?? {}
   if (r.bright && NITS[r.bright]) { state.bright = r.bright; pick('bright', 'bright', r.bright) }
-  state.method = METHODS[r.method] ? r.method : 'rtx'
-  localStorage.setItem(METHOD_KEY, state.method)
-  setLtx(r.ltx)
   const file = r.file ?? r.clip
   if (file) {
     try {
@@ -1376,11 +1214,8 @@ async function recreate(ex) {
 }
 async function again(t) {
   if (t.bright && NITS[t.bright]) { state.bright = t.bright; pick('bright', 'bright', t.bright) }
-  setLook(t.look)
-  if (t.kind === 'video') { state.method = METHODS[t.method] ? t.method : 'rtx'; localStorage.setItem(METHOD_KEY, state.method) }
-  setLtx(t.ltx)
   $('seq').checked = !!t.seq
-  if (t.seq || Object.keys(LOOK).some((k) => (t.look?.[k] ?? LOOK[k]) !== LOOK[k]) || (t.ltx && (t.ltx.strength !== LTX.strength || t.ltx.seed !== LTX.seed))) $('advBox').open = true
+  if (t.seq) $('advBox').open = true
   await takeFile(keepRef(t.source, new File([t.source], t.name, { type: t.source.type })))
   say(`Your ${noun(t)} is back. Change anything, then Make HDR.`)
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
