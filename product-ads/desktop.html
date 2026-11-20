@@ -191,6 +191,7 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
+import { payLink, refusal } from '/apps/lib/credits.js'
 import { downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
@@ -238,7 +239,7 @@ async function web(path, init = {}) {
   const opts = typeof init === 'function' ? init(auth) : init
   const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
   if (res.status === 401 || res.status === 403) throw failStep(new Error('Comfy Cloud did not take your sign-in. Sign in again.'), 'sign_in')
-  if (res.status === 402) throw failStep(new Error('Your Comfy account is out of credits.'), 402)
+  if (res.status === 402) throw failStep(await refusal(res), 402)
   if (res.status === 413) throw failStep(new Error('That file is too big (20 MB at most).'), 413)
   if (!res.ok && res.status !== 404) throw failStep(new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
   return res
@@ -1037,8 +1038,8 @@ function cloudTimes(t, stage, s) {
   if (s.startedAt) t.started[stage] = s.startedAt
   t.pending = s.status === 'pending' || (!s.startedAt && s.status !== 'in_progress')
 }
-function fail(t, error) {
-  Object.assign(t, { state: 'failed', error, failedAt: t.stage })
+function fail(t, error, pay) {
+  Object.assign(t, { state: 'failed', error, pay, failedAt: t.stage })
   finish(t)
 }
 async function finish(t) {
@@ -1211,7 +1212,7 @@ async function keepRun(t, key, change) {
 }
 const lateRun = (t, key) => ({
   keep: (got) => keepRun(t, key, (saved) => ({ graphs: { ...(saved.graphs ?? {}), [key]: got.graph }, ...runFields(saved, key, got.id) })),
-  fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, failedAt: saved.stage }))
+  fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, pay: err.pay, failedAt: saved.stage }))
 })
 const fileOf = (r, node) => r.files.find((f) => f.node === node)
 const writtenOf = (r) => [r.text?.show, ...Object.values(r.text ?? {})].flat().find((x) => typeof x === 'string' && x.trim())
@@ -1238,7 +1239,7 @@ async function drive(t, job) {
     else await makeAd(t, job)
   } catch (err) {
     if (!job.live) return
-    if (t.state === 'waiting' && !/Sign in/.test(err.message)) fail(t, err.message)
+    if (t.state === 'waiting' && !/Sign in/.test(err.message)) fail(t, err.message, err.pay)
     if (kind === 'local' && !desk && (err.blocked || err.off)) showHelp(err)
   }
   if (job.live && t.state === 'waiting') { job.drop(); return drawBusy() }
@@ -1508,7 +1509,7 @@ function adCard(t) {
   } else {
     const view = viewOf(t)
     const where = view.stages.find((x) => x.id === t.failedAt)
-    shot = h('div', { class: 'shot', style: box }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${view.label(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
+    shot = h('div', { class: 'shot', style: box }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${view.label(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
   }
   const save = t.state === 'done'
     ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: fileName(t), 'data-track': 'download' }, 'Download')

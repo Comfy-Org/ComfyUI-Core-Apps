@@ -15,6 +15,7 @@ import {
 } from './lib/estimate.js'
 import { evaluatePrice, onAuthChange } from './lib/hub-session.js'
 import { t } from './lib/copy.js'
+import { payLink } from './lib/credits.js'
 import { runFailed, track } from './lib/track.js'
 import * as coverPlayer from './lib/covers.js'
 
@@ -1831,8 +1832,10 @@ async function renderApp(app, exampleId) {
 
   function report(err) {
     if (gone) return
-    if (err.unsure) askAboutLost()
-    else say(message(err), true)
+    if (err.unsure) return askAboutLost()
+    say(message(err), true)
+    const pay = payLink(err.pay ?? err.cause?.pay, { className: 'btn sm' })
+    if (pay) status.append(' ', pay)
   }
 
   function askAboutLost() {
@@ -1973,6 +1976,7 @@ async function renderApp(app, exampleId) {
               if (!err.answered) throw unsure()
               delete p.asking[i]
               p.refused = itemError(i, message(err) || t('runFailed'))
+              if (err.pay) p.pay = err.pay
               await store.setPending(p).catch(() => {})
               return
             }
@@ -2036,7 +2040,7 @@ async function renderApp(app, exampleId) {
         }
         const why =
           p.refused ?? watched.map((i) => failed[i]).find((e) => e != null)
-        if (why) throw final(new Error(why))
+        if (why) throw final(Object.assign(new Error(why), { pay: p.pay }))
         if (!g.each) {
           p.runs[g.id] = results[0]
           p.values[g.id] = refsOf(results[0])

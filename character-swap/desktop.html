@@ -202,6 +202,7 @@ import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from 
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
+import { payLink, refusal } from '/apps/lib/credits.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
@@ -473,7 +474,7 @@ async function web(path, init = {}) {
   const opts = typeof init === 'function' ? init(auth) : init
   const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
   if (res.status === 401 || res.status === 403) throw failStep(new Error('Comfy Cloud did not take your sign-in. Sign in again.'), 'sign_in')
-  if (res.status === 402) throw failStep(new Error('Your Comfy account is out of credits.'), 402)
+  if (res.status === 402) throw failStep(await refusal(res), 402)
   if (res.status === 413) throw failStep(new Error('That file is too big (20 MB at most).'), 413)
   if (!res.ok && res.status !== 404) throw failStep(new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
   return res
@@ -1176,8 +1177,8 @@ function cloudTimes(t, s) {
   if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
   if (s.startedAt && order(t, t.stage) >= order(t, first)) t.times[first] = s.startedAt
 }
-function fail(t, error) {
-  Object.assign(t, { state: 'failed', error, failedAt: t.stage })
+function fail(t, error, pay) {
+  Object.assign(t, { state: 'failed', error, pay, failedAt: t.stage })
   finish(t)
 }
 async function finish(t) {
@@ -1372,7 +1373,7 @@ $('go').addEventListener('click', async () => {
     if (await job.mine()) watch(take, job)
   } catch (err) {
     if (take.stopping || !(await job.mine())) return
-    fail(take, err.message)
+    fail(take, err.message, err.pay)
     say(err.message, true)
     if (!desk && (err.blocked || err.off)) showHelp(err)
   }
@@ -1388,7 +1389,7 @@ async function keepRun(t, change) {
 }
 const lateRun = (t) => ({
   keep: (runId) => keepRun(t, { runId, graph: t.graph }),
-  fail: (err) => keepRun(t, { state: 'failed', error: err.message, failedAt: t.stage }),
+  fail: (err) => keepRun(t, { state: 'failed', error: err.message, pay: err.pay, failedAt: t.stage }),
   stop: (runId) => stopRun({ ...t, runId })
 })
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
@@ -1536,7 +1537,7 @@ async function drawHistory() {
       dock = resultDock(t, result, pair)
     } else {
       const at = stagesOf(t).find((x) => x.id === t.failedAt)
-      shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
+      shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
     }
     shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card', style: 'margin:0' }, shot, dock,
       h('figcaption', { class: 'cap' }, h('p', {}, captionOf(t)), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, modelOf(t.model).name), h('span', {}, `${t.secs} s`),

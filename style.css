@@ -16,6 +16,9 @@ button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; }
 .btn { padding: 8px 14px; background: var(--blue); color: white; font-weight: 500; }
 .btn:disabled { opacity: .55; cursor: default; }
 .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+a.btn { display: inline-block; border-radius: 8px; }
+a.btn[hidden] { display: none; }
+.status .pay-note { margin-left: 6px; color: var(--muted); }
 .outside { margin: 8px 28px; padding: 10px 14px; border-radius: 8px; background: #3a2f12; color: #f5d27a; }
 
 .intro { padding: 0 28px; color: var(--muted); margin: 0 0 18px; }

@@ -489,6 +489,15 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
   color: var(--destructive); background: var(--destructive-soft);
 }
 .fail b { display: block; color: var(--foreground); margin-bottom: 6px; }
+.fail .pay {
+  display: flex; align-items: center; width: fit-content; height: 28px; margin: 12px auto 0; padding: 0 12px;
+  border-radius: var(--radius-control); background: var(--foreground); color: var(--on-primary);
+  font-size: var(--text-body); font-weight: 500; text-decoration: none;
+}
+.fail .pay:hover { background: var(--muted-foreground); }
+.fail .pay[hidden] { display: none; }
+.fail .pay-note { display: block; margin-top: 12px; color: var(--muted-foreground); }
+.fail .pay-note[hidden] { display: none; }
 .wait {
   position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--muted-foreground);
   background: linear-gradient(110deg, var(--card) 30%, var(--card-hover) 50%, var(--card) 70%) 0 0 / 200% 100%;
