@@ -72,14 +72,15 @@
       <div class="help" id="help" hidden></div>
     </div>
 
-    <div>
-      <div class="label" data-copy="productAdsProduct">Product</div>
-      <div id="product"></div>
+    <div id="product">
+      <div class="media-field">
+        <div class="field-head"><div class="label" data-copy="productAdsProduct">Product</div></div>
+      </div>
     </div>
 
     <div>
       <div class="label" data-copy="productAdsMore">More<span class="optional" data-copy="optional">Optional</span></div>
-      <div id="more"></div>
+      <div class="media-list" id="more"></div>
       <p class="note" id="moreLocal" hidden data-copy="productAdsMoreLocal">This computer uses the product photo and the first two more.</p>
     </div>
 
@@ -202,7 +203,7 @@ import { LOCAL_FILES, LOCAL_NODES, localScriptGraph, localStillsGraph, localVide
 import { adStores } from '/apps/product-ads/saved.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
-import { mediaTile, mediaZone } from '/apps/lib/media-input.js'
+import { mediaField, mediaZone } from '/apps/lib/media-input.js'
 import { assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
@@ -550,6 +551,7 @@ async function checkPhoto(blob, name) {
   pic.close()
   if (Math.min(width, height) < PHOTO_MIN_SIDE) throw new Error(`${file} is ${width} × ${height} pixels. Each side needs ${PHOTO_MIN_SIDE} pixels or more.`)
   if (Math.max(width, height) / Math.min(width, height) > PHOTO_MAX_RATIO) throw new Error(`${file} is too long and narrow (${width} × ${height}). Crop it so no side is more than ${PHOTO_MAX_RATIO} times the other.`)
+  return { w: width, h: height }
 }
 
 const WRITER_SYSTEM = `You are a creative director and video prompt specialist for high-end product ads. Analyze the attached reference images and write ONE complete multi-shot video prompt for Seedance (a reference-to-video model), in the sleek, editorial style of luxury product advertising (think Aesop, Dior).
@@ -873,24 +875,45 @@ function drawWhere() {
   drawMissing()
 }
 
-const photoOf = (blob, name) => ({ blob, name, url: URL.createObjectURL(blob), uploaded: {} })
+const photoOf = (blob, name, size) => ({ blob, name, url: URL.createObjectURL(blob), uploaded: {}, ...size })
 let adding = Promise.resolve()
 const inTurn = (work) => (adding = adding.then(work, work))
 const productChoice = latestChoice()
 async function setProduct(blob, name) {
   const refused = await attachRef(blob, ['image'])
   if (refused) return refused
-  try { await checkPhoto(blob, name) } catch (err) { return err.message }
+  let size
+  try { size = await checkPhoto(blob, name) } catch (err) { return err.message }
   if (state.product) URL.revokeObjectURL(state.product.url)
-  state.product = photoOf(blob, name)
+  state.product = photoOf(blob, name, size)
   return ''
 }
 async function addMore(blob, name) {
   if (state.more.length >= MORE_MAX) return `${MORE_MAX} more photos at most.`
   const refused = await attachRef(blob, ['image'])
   if (refused) return refused
-  try { await checkPhoto(blob, name) } catch (err) { return err.message }
-  state.more.push(photoOf(blob, name))
+  let size
+  try { size = await checkPhoto(blob, name) } catch (err) { return err.message }
+  state.more.push(photoOf(blob, name, size))
+  return ''
+}
+const moreChoices = new WeakMap()
+function chooseFor(photo) {
+  if (!moreChoices.has(photo)) moreChoices.set(photo, latestChoice())
+  return moreChoices.get(photo).choose()
+}
+async function replaceMore(old, blob, name, chosen) {
+  const refused = await attachRef(blob, ['image'])
+  if (!chosen()) return ''
+  if (refused) return refused
+  let size
+  try { size = await checkPhoto(blob, name) } catch (err) { return err.message }
+  const at = state.more.indexOf(old)
+  if (!chosen() || at < 0) return ''
+  const photo = photoOf(blob, name, size)
+  moreChoices.set(photo, moreChoices.get(old))
+  URL.revokeObjectURL(old.url)
+  state.more[at] = photo
   return ''
 }
 const sayProblems = (problems) => {
@@ -911,10 +934,9 @@ const removing = (drop) => () => { drop(); say(''); drawPhotos() }
 function drawPhotos() {
   const takeProduct = async ([f]) => { sayProblems([await setProduct(f, f.name)]); drawPhotos() }
   const productFile = photoInput('Your product', false, takeProduct, productChoice)
-  const product = mediaZone({
+  const productZone = mediaZone({
     input: productFile,
-    tiles: state.product ? [mediaTile({ url: state.product.url, onRemove: removing(() => { productChoice.clear(); URL.revokeObjectURL(state.product.url); state.product = null }) })] : [],
-    hint: state.product ? 'Replace' : copy('importImage', {}, 'Import image'),
+    hint: copy('importImage', {}, 'Import image'),
     samples: productSamples,
     onPick: (s) => fill(s.sample ? sampleValues(s.sample, 'photos', 'image') : SAMPLES[s.key]),
     onFiles: (files) => { productChoice.choose(); inTurn(() => takeProduct([...files])) },
@@ -922,8 +944,14 @@ function drawPhotos() {
     maxBytes: PHOTO_MAX_BYTES,
     choice: productChoice
   })
-  product.title = copy('productAdsProductNote')
-  $('product').replaceChildren(product)
+  productZone.title = copy('productAdsProductNote')
+  $('product').replaceChildren(mediaField({
+    label: copy('productAdsProduct', {}, 'Product'),
+    zone: productZone,
+    shown: state.product,
+    onRemove: removing(() => { productChoice.clear(); URL.revokeObjectURL(state.product.url); state.product = null }),
+    onFiles: (files) => { productChoice.choose(); inTurn(() => takeProduct([...files])) }
+  }))
   stage.remember(productFile, state.product ? asFiles([state.product]) : [])
   const takeMore = async (files) => {
     const problems = []
@@ -931,20 +959,31 @@ function drawPhotos() {
     sayProblems(problems)
     drawPhotos()
   }
-  const full = state.more.length >= MORE_MAX
   const moreFile = photoInput('More photos', true, takeMore)
-  if (full) Object.assign(moreFile, { disabled: true, hidden: true })
-  const more = mediaZone({
-    input: moreFile,
-    tiles: state.more.map((p, i) => mediaTile({ url: p.url, onRemove: removing(() => { URL.revokeObjectURL(p.url); state.more.splice(i, 1) }) })),
-    hint: state.more.length ? 'Add more' : copy('importImage', {}, 'Import image'),
-    full,
-    onFiles: (files) => inTurn(() => takeMore([...files])),
-    onError: (text) => say(text, true),
-    maxBytes: PHOTO_MAX_BYTES
-  })
-  more.title = copy('productAdsMoreNote')
-  $('more').replaceChildren(more)
+  const photos = state.more.map((p, i) => mediaField({
+    label: copy('productAdsMorePhoto', { n: i + 1 }, `Photo ${i + 1}`),
+    shown: p,
+    accept: PHOTO_TYPES.join(','),
+    onRemove: removing(() => { URL.revokeObjectURL(p.url); state.more.splice(state.more.indexOf(p), 1) }),
+    onFiles: ([f]) => {
+      const chosen = chooseFor(p)
+      inTurn(async () => { sayProblems([await replaceMore(p, f, f.name, chosen)]); drawPhotos() })
+    }
+  }))
+  if (state.more.length >= MORE_MAX) {
+    Object.assign(moreFile, { disabled: true, hidden: true })
+    $('more').replaceChildren(...photos, moreFile)
+  } else {
+    const more = mediaZone({
+      input: moreFile,
+      hint: state.more.length ? 'Add more' : copy('importImage', {}, 'Import image'),
+      onFiles: (files) => inTurn(() => takeMore([...files])),
+      onError: (text) => say(text, true),
+      maxBytes: PHOTO_MAX_BYTES
+    })
+    more.title = copy('productAdsMoreNote')
+    $('more').replaceChildren(...photos, more)
+  }
   stage.remember(moreFile, asFiles(state.more))
   drawPrice()
 }

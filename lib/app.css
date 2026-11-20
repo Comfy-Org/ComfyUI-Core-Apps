@@ -196,17 +196,14 @@ select option:disabled { color: var(--muted-foreground); }
 }
 .drop:hover, .drop.over { border-color: var(--ring); background: var(--secondary); }
 .drop input[type='file'] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.drop.has { min-height: 0; padding: 0; border-style: solid; border-color: var(--border); background: var(--secondary); cursor: default; }
-.drop.has:hover { border-color: var(--border); }
-.drop.has img, .drop.has video { display: block; width: 100%; max-height: 300px; object-fit: contain; }
 .drop-hint { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted-foreground); }
 .drop-hint svg { flex: none; }
-.drop.full { border-style: solid; border-color: var(--border); background: transparent; cursor: default; }
-.pic-row { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.pic { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: default; }
-.pic img, .pic video { display: block; width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-control); background: var(--secondary); }
-.pic em { color: var(--muted-foreground); font-size: var(--text-body); font-style: normal; }
-.pic .x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; line-height: 22px; }
+.media-list { display: flex; flex-direction: column; gap: 16px; }
+.media-shown { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--secondary); }
+.media-shown.over { border-color: var(--ring); }
+.media-shown img, .media-shown video { display: block; width: 100%; max-height: 300px; object-fit: contain; }
+.media-list .media-shown img, .media-list .media-shown video { max-height: 160px; }
+.media-list .field-head > .label { color: var(--muted-foreground); font-size: var(--text-ui); font-weight: 400; }
 .field-head { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 8px; }
 .field-head > .label { margin-bottom: 0; }
 .media-actions { display: flex; gap: 2px; margin-left: auto; }
@@ -287,8 +284,6 @@ select option:disabled { color: var(--muted-foreground); }
 }
 .chip:hover { background: var(--accent); color: var(--foreground); }
 .chip.on { background: var(--foreground); color: var(--on-primary); }
-
-.x { width: 24px; height: 24px; border-radius: 6px; background: var(--media-overlay); color: var(--foreground); font-size: var(--text-body); line-height: 24px; }
 
 .go-dock {
   order: 2; margin: auto 0 -20px; padding: 12px 0 20px; position: sticky; bottom: -20px; z-index: 2; flex: none;
@@ -624,16 +619,12 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 .cs-drop-text b { color: var(--foreground); font-size: var(--text-heading); font-weight: 500; }
 .cs-drop-text small { font-size: var(--text-body); }
 .cs-drop.has .cs-drop-text {
-  position: absolute; left: 12px; bottom: 12px; max-width: calc(50% - 18px); align-items: flex-start; padding: 6px 10px; border-radius: var(--radius-control);
+  position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); align-items: flex-start; padding: 6px 10px; border-radius: var(--radius-control);
   background: var(--media-overlay); text-align: left; opacity: 0; transition: opacity 0.15s;
 }
 .cs-drop.has:hover .cs-drop-text, .cs-drop.has:focus-within .cs-drop-text { opacity: 1; }
 .cs-drop.has .cs-drop-text b { font-size: var(--text-body); }
 .cs-drop.has .cs-drop-text > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-drop.has > .cs-sound {
-  position: absolute; right: 12px; bottom: 12px; max-width: calc(50% - 18px); padding: 6px 10px; border: 0; border-radius: var(--radius-control);
-  background: var(--media-overlay); color: var(--foreground); font: inherit; font-size: var(--text-body); cursor: pointer;
-}
 .cs-file { color: var(--foreground); }
 
 .cs-wait { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: auto; padding: 24px; text-align: center; }

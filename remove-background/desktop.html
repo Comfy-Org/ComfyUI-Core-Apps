@@ -107,14 +107,12 @@
     </div>
 
     <div>
-      <div class="field-head">
-        <div class="label">Your picture or video</div>
-        <div class="media-actions" id="fileActions" hidden>
-          <button type="button" class="media-action" id="replaceFile" title="Import a new picture or video" aria-label="Import a new picture or video" data-copy-title="importNewPictureOrVideo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
-          <button class="media-action" id="clearFile" title="Remove" aria-label="Remove"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+      <div id="fileField">
+        <div class="media-field">
+          <div class="field-head"><div class="label" data-copy="stageYourMedia">Your picture or video</div></div>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span></div>
         </div>
       </div>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span></div>
       <div id="trimBox" hidden>
         <div class="trim" id="trim">
           <div class="trim-rail" id="trimRail">
@@ -214,7 +212,7 @@ import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
-import { addSamples, drawSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
+import { addSamples, examplesAsSamples, mediaField, sampleAsFile } from '/apps/lib/media-input.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
@@ -899,11 +897,24 @@ async function pieceOf(clip, from, to) {
   return clip.pieces[key]
 }
 const pickedUrl = { blob: null, url: null }
-const dropHint = $('dropHint')
+const drop = $('drop')
+const clearPicked = () => { fileChoice.clear(); picked = null; filmTurn++; stage.remember($('file'), []); say(''); drawPicked(); drawPrice() }
+function drawFileField() {
+  $('fileField').replaceChildren(mediaField({
+    label: copy('stageYourMedia', {}, 'Your picture or video'),
+    zone: drop,
+    shown: picked && { url: pickedUrl.url, kind: picked.kind },
+    replaceKey: 'importNewPictureOrVideo',
+    replaceTitle: copy('importNewPictureOrVideo', {}, 'Import a new picture or video'),
+    onReplace: () => $('file').click(),
+    onRemove: clearPicked,
+    onFiles: (files) => choose(files[0])
+  }))
+  const v = $('fileField').querySelector('.media-shown video')
+  if (v) { v.id = 'clipVideo'; watchClip(v) }
+}
 function drawPicked() {
   const has = !!picked
-  $('drop').classList.toggle('has', has)
-  $('fileActions').hidden = !has
   $('fileInfo').hidden = !has
   $('bgBox').hidden = picked?.kind !== 'video' || !VIDEO_MODELS[state.method].pickBackground
   $('methodBox').hidden = picked?.kind !== 'video'
@@ -924,19 +935,14 @@ function drawPicked() {
     if (pickedUrl.url) URL.revokeObjectURL(pickedUrl.url)
     pickedUrl.blob = null
     pickedUrl.url = null
-    $('drop').replaceChildren(dropHint)
-    drawSamples($('drop'))
+    drawFileField()
     return
   }
   if (pickedUrl.blob !== picked.blob) {
     if (pickedUrl.url) URL.revokeObjectURL(pickedUrl.url)
     pickedUrl.blob = picked.blob
     pickedUrl.url = URL.createObjectURL(picked.blob)
-    $('drop').replaceChildren(picked.kind === 'video'
-      ? h('video', { id: 'clipVideo', src: pickedUrl.url, muted: '', autoplay: '', loop: '', playsinline: '' })
-      : h('img', { src: pickedUrl.url, alt: copy('stageYourPicture') }))
-    const v = clipVideo()
-    if (v) { v.muted = true; watchClip(v) }
+    drawFileField()
   }
   $('fileInfo').textContent = picked.w ? `${picked.w} × ${picked.hgt}` : ''
   if (picked.kind === 'image') return
@@ -948,14 +954,12 @@ function drawPicked() {
   $('videoNote').textContent = notes.join(' ')
   $('videoNote').hidden = !notes.length
 }
-$('drop').addEventListener('click', () => { if (!picked) $('file').click() })
-$('drop').addEventListener('keydown', (e) => { if (e.target !== e.currentTarget) return; if (!picked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('file').click() } })
-$('drop').addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over') })
-$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'))
-$('drop').addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over'); choose(e.dataTransfer?.files?.[0]) })
+drop.addEventListener('click', () => { if (!picked) $('file').click() })
+drop.addEventListener('keydown', (e) => { if (e.target !== e.currentTarget) return; if (!picked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('file').click() } })
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over') })
+drop.addEventListener('dragleave', () => drop.classList.remove('over'))
+drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); choose(e.dataTransfer?.files?.[0]) })
 $('file').addEventListener('change', async () => { await choose($('file').files?.[0]); $('file').value = '' })
-$('replaceFile').addEventListener('click', () => $('file').click())
-$('clearFile').addEventListener('click', () => { fileChoice.clear(); picked = null; filmTurn++; say(''); drawPicked(); drawPrice() })
 
 let priceTurn = 0
 const framesIn = (secs, fps = BASE_FPS) => Math.max(1, Math.round(secs * fps))

@@ -13,9 +13,6 @@
 <script type="module" src="/apps/lib/how.js"></script>
 <script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .clip { border-radius: 14px; overflow: hidden; background: var(--window); position: relative; }
-  .clip video { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--window); }
-  .clip .x { position: absolute; top: 8px; right: 8px; }
   .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
   .trim-rail { position: relative; height: 100%; }
   .trim-film { position: absolute; top: 4px; left: 0; display: block; width: 100%; height: calc(100% - 8px); border-radius: 3px; }
@@ -124,11 +121,13 @@
 
     <div id="refsBox">
       <div class="label" id="refsLabel">Your character</div>
-      <div id="refs"></div>
+      <div class="media-list" id="refs"></div>
     </div>
 
     <div>
-      <div class="label">Your video</div>
+      <div class="field-head" id="clipHead">
+        <div class="label">Your video</div>
+      </div>
       <div id="clipPick">
         <label class="drop" id="clipDrop">
           <input type="file" accept="video/*" id="clipFile" data-stage-label="Your video" data-stage-hint="The clip your character goes into">
@@ -136,7 +135,7 @@
         </label>
       </div>
       <div id="clipShow" hidden>
-        <div class="clip"><video id="clipVideo" muted loop playsinline autoplay></video><button class="x" id="clipClear" title="Remove">×</button></div>
+        <div class="media-shown"><video id="clipVideo" muted loop playsinline autoplay controls></video></div>
         <div class="trim" id="trim">
           <div class="trim-rail" id="trimRail">
             <canvas class="trim-film" id="trimFilm" aria-hidden="true"></canvas>
@@ -149,6 +148,7 @@
           </div>
         </div>
         <p class="trim-note" id="clipNote"><span id="trimLength"></span><span id="trimSpan"></span></p>
+        <p class="media-caption" id="clipInfo"></p>
       </div>
     </div>
 
@@ -217,7 +217,7 @@ import { showTab } from '/apps/lib/tabs.js'
 import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { popoverFor } from '/apps/lib/try-examples.js'
-import { addSamples, mediaTile, mediaZone } from '/apps/lib/media-input.js'
+import { addSamples, mediaActions, mediaField, mediaZone, takeDrops } from '/apps/lib/media-input.js'
 import { addRecent, assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 import { showExamples } from '/apps/lib/example-grid.js'
@@ -837,12 +837,17 @@ async function setClip(blob, given) {
   if (refused) return say(refused, true)
   const name = clipName(blob, given)
   const url = URL.createObjectURL(blob)
-  const v = $('clipVideo')
+  const v = document.createElement('video')
+  v.muted = true
+  v.preload = 'metadata'
   v.src = url
   const ok = await new Promise((done) => { v.onloadedmetadata = () => done(true); v.onerror = () => done(false) })
-  if (!ok || !Number.isFinite(v.duration)) { say('This clip would not play here. Try an MP4.', true); return clearClip() }
-  if (v.duration < MIN_CLIP) { say(`Pick a clip at least ${MIN_CLIP} seconds long.`, true); return clearClip() }
+  if (!chosen()) return URL.revokeObjectURL(url)
+  if (!ok || !Number.isFinite(v.duration)) return refuseClip(url, 'This clip would not play here. Try an MP4.')
+  if (v.duration < MIN_CLIP) return refuseClip(url, `Pick a clip at least ${MIN_CLIP} seconds long.`)
   if (state.clip) URL.revokeObjectURL(state.clip.url)
+  $('clipVideo').src = url
+  $('clipInfo').textContent = v.videoWidth && v.videoHeight ? `${v.videoWidth} × ${v.videoHeight}` : ''
   state.clip = { blob, name, ext: (name.match(CLIP_EXT)?.[1] ?? 'mp4').toLowerCase(), url, duration: v.duration, w: v.videoWidth || 1280, h: v.videoHeight || 720, uploaded: {}, pieces: {} }
   stage.remember($('clipFile'), [new File([blob], name, { type: blob.type })])
   state.start = 0
@@ -850,9 +855,16 @@ async function setClip(blob, given) {
   fitSpan(state.length)
   $('clipPick').hidden = true
   $('clipShow').hidden = false
+  $('clipActions').hidden = false
   drawTrim()
   drawFilm()
   say('')
+}
+function refuseClip(url, text) {
+  URL.revokeObjectURL(url)
+  say(text, true)
+  $('clipFile').value = ''
+  if (!state.clip) clearClip()
 }
 function clearClip() {
   if (state.clip) URL.revokeObjectURL(state.clip.url)
@@ -861,6 +873,7 @@ function clearClip() {
   $('clipVideo').removeAttribute('src')
   $('clipPick').hidden = false
   $('clipShow').hidden = true
+  $('clipActions').hidden = true
   $('clipFile').value = ''
   stage.remember($('clipFile'), [])
 }
@@ -1017,7 +1030,11 @@ function drawClipSamples(samples) {
 }
 addRecent($('clipDrop'), { kinds: ['video'], choice: clipChoice, onPick: (file) => setClip(file, file.name), onError: (text) => say(text, true) })
 drawClipSamples(CLIP_SAMPLES)
-$('clipClear').addEventListener('click', () => { clipChoice.clear(); clearClip() })
+const clipActions = mediaActions({ label: copy('stageYourVideo', {}, 'Your video'), replaceKey: 'importNewVideo', replaceTitle: copy('importNewVideo', {}, 'Import a new video'), onReplace: () => $('clipFile').click(), onRemove: () => { clipChoice.clear(); clearClip(); $('clipFile').focus() } })
+clipActions.id = 'clipActions'
+clipActions.hidden = !state.clip
+$('clipHead').append(clipActions)
+takeDrops($('clipVideo').parentElement, ([f]) => setClip(f, f.name))
 
 async function pieceOf(clip, from, to) {
   const key = `${from}-${to}`
@@ -1030,8 +1047,7 @@ async function pieceOf(clip, from, to) {
 }
 
 const pictureSize = (blob) => createImageBitmap(blob).then((b) => { const size = [b.width, b.height]; b.close(); return size }, () => null)
-async function addRef(blob, name) {
-  if (state.refs.length >= MAX_REFS) return say('Three pictures at most.', true)
+async function refOf(blob, name) {
   const refused = await attachRef(blob, ['image'])
   if (refused) return say(refused, true)
   const size = await pictureSize(blob)
@@ -1039,8 +1055,33 @@ async function addRef(blob, name) {
   const [w, ht] = size
   if (Math.min(w, ht) < 300) return say(`This picture is ${w}×${ht}. Pick one at least 300 pixels on each side.`, true)
   if (Math.max(w / ht, ht / w) > 2.5) return say('This picture is too long and thin. Pick one no wider than 5:2 and no taller than 2:5.', true)
+  return { blob, name, ext: picExt(blob, name), url: URL.createObjectURL(blob), uploaded: {}, w, h: ht }
+}
+async function addRef(blob, name) {
   if (state.refs.length >= MAX_REFS) return say('Three pictures at most.', true)
-  state.refs.push({ blob, name, ext: picExt(blob, name), url: URL.createObjectURL(blob), uploaded: {} })
+  const ref = await refOf(blob, name)
+  if (!ref) return
+  if (state.refs.length >= MAX_REFS) {
+    URL.revokeObjectURL(ref.url)
+    return say('Three pictures at most.', true)
+  }
+  state.refs.push(ref)
+  say('')
+  drawRefs()
+}
+const refChoices = new WeakMap()
+function chooseFor(ref) {
+  if (!refChoices.has(ref)) refChoices.set(ref, latestChoice())
+  return refChoices.get(ref).choose()
+}
+async function replaceRef(old, blob, name, chosen) {
+  const ref = await refOf(blob, name)
+  if (!ref) return
+  const at = state.refs.indexOf(old)
+  if (!chosen() || at < 0) return URL.revokeObjectURL(ref.url)
+  refChoices.set(ref, refChoices.get(old))
+  URL.revokeObjectURL(old.url)
+  state.refs[at] = ref
   say('')
   drawRefs()
 }
@@ -1049,10 +1090,19 @@ function drawRefs() {
   const file = h('input', { type: 'file', accept: 'image/*', multiple: '', 'data-stage-label': PICS_COPY.label, 'data-stage-hint': PICS_COPY.hint, ...(full ? { disabled: '', hidden: '' } : {}) })
   const addAll = async (files) => { for (const f of files) await addRef(f, f.name) }
   file.addEventListener('change', () => addAll(file.files))
-  const tiles = state.refs.map((r, i) => mediaTile({ url: r.url, tag: `@image${i + 1}`, onRemove: () => { state.refs.splice(i, 1); drawRefs() } }))
-  const zone = mediaZone({ input: file, samples: picSamples, tiles, full, hint: tiles.length ? 'Add more' : copy('importImage', {}, 'Import image'), onFiles: addAll, onError: (text) => say(text, true), onPick: async (s) => addRef(...(await sampleFile(s))) })
-  zone.title = copy('importPersonPictures', { max: MAX_REFS }, `Import up to ${MAX_REFS} pictures of a person`)
-  $('refs').replaceChildren(zone)
+  const pictures = state.refs.map((r, i) => mediaField({
+    label: `@image${i + 1}`,
+    shown: r,
+    accept: 'image/*',
+    onRemove: () => { URL.revokeObjectURL(r.url); state.refs.splice(state.refs.indexOf(r), 1); drawRefs() },
+    onFiles: ([f]) => replaceRef(r, f, f.name, chooseFor(r))
+  }))
+  if (full) $('refs').replaceChildren(...pictures, file)
+  else {
+    const zone = mediaZone({ input: file, samples: state.refs.length ? [] : picSamples, hint: state.refs.length ? 'Add more' : copy('importImage', {}, 'Import image'), onFiles: addAll, onError: (text) => say(text, true), onPick: async (s) => addRef(...(await sampleFile(s))) })
+    zone.title = copy('importPersonPictures', { max: MAX_REFS }, `Import up to ${MAX_REFS} pictures of a person`)
+    $('refs').replaceChildren(...pictures, zone)
+  }
   stage.remember(file, state.refs.map((r) => new File([r.blob], r.name, { type: r.blob.type })))
 }
 function insert(text) {
@@ -1599,7 +1649,7 @@ async function ownerChanged() {
   await drawHistory()
 }
 addEventListener('comfyappscopy', () => { drawName(); stage.keepView(drawRefs); drawHistory(); drawChoices() })
-drawWords('importWords', () => fillCopy($('clipDrop')))
+drawWords('importWords', () => fillCopy($('clipHead').parentElement))
 
 function appName() {
   const name = copy('characterSwap')

@@ -13,7 +13,6 @@
 <script type="module" src="/apps/lib/how.js"></script>
 <script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .drop.has { cursor: pointer; }
   .src-note { margin: 8px 0 0; font-size: var(--text-body); color: var(--muted-foreground); }
   .screen { margin: 0 0 12px; color: var(--subtle-foreground); font-size: 12px; }
   .screen b { color: var(--foreground); font-weight: 600; }
@@ -92,15 +91,15 @@
     </div>
 
     <div>
-      <div class="field-head">
-        <div class="label">Your picture or video</div>
-        <div class="media-actions" id="srcActions" hidden><button class="media-action" id="change" title="Import a new picture or video" aria-label="Import a new picture or video" data-copy-title="importNewPictureOrVideo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button></div>
-      </div>
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="PNG, JPG, WebP, MP4, MOV or WebM">
-        <span class="drop-hint" id="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span>
+      <div id="srcField">
+        <div class="media-field">
+          <div class="field-head"><div class="label" data-copy="stageYourMedia">Your picture or video</div></div>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="PNG, JPG, WebP, MP4, MOV or WebM">
+            <span class="drop-hint" id="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span>
+          </div>
+        </div>
       </div>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
-      <p class="media-caption" id="srcInfo" hidden></p>
       <p class="src-note" id="srcNote" hidden></p>
     </div>
 
@@ -184,7 +183,7 @@ import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
-import { addSamples, drawSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
+import { addSamples, examplesAsSamples, mediaField, sampleAsFile } from '/apps/lib/media-input.js'
 import { pairVideos } from '/apps/lib/video-pair.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
@@ -581,27 +580,33 @@ function drawNote() {
   $('srcNote').hidden = !note
   $('srcNote').textContent = note
 }
-const ask = $('ask')
+const drop = $('drop')
+const pickFile = () => $('file').click()
+function clearSource() {
+  fileChoice.clear()
+  source = null
+  stage.remember($('file'), [])
+  drawSource()
+  drawPrice()
+}
 function drawSource() {
-  const drop = $('drop')
-  drop.classList.toggle('has', !!source)
   drawSeq()
   drawNote()
-  $('srcInfo').hidden = !source
-  $('srcActions').hidden = !source
   if (srcUrl) URL.revokeObjectURL(srcUrl)
-  srcUrl = null
-  if (!source) { drop.replaceChildren(ask); drawSamples($('drop')); return }
-  const url = (srcUrl = URL.createObjectURL(source.blob))
-  const media = source.kind === 'video' ? h('video', { src: url, controls: '', playsinline: '', preload: 'metadata' }) : h('img', { src: url, alt: 'Your picture' })
-  if (source.kind === 'video') media.muted = true
-  drop.replaceChildren(media)
-  $('srcInfo').textContent = source.w ? `${source.w} × ${source.h}` : ''
+  srcUrl = source ? URL.createObjectURL(source.blob) : null
+  $('srcField').replaceChildren(mediaField({
+    label: copy('stageYourMedia', {}, 'Your picture or video'),
+    zone: drop,
+    shown: source && { url: srcUrl, kind: source.kind, w: source.w, h: source.h },
+    replaceKey: 'importNewPictureOrVideo',
+    replaceTitle: copy('importNewPictureOrVideo', {}, 'Import a new picture or video'),
+    onReplace: pickFile,
+    onRemove: clearSource,
+    onFiles: (files) => takeFile(files[0])
+  }))
 }
-const pickFile = () => $('file').click()
-$('drop').addEventListener('click', (e) => { if (!source || e.target === $('drop') || e.target.tagName === 'IMG') pickFile() })
+$('drop').addEventListener('click', pickFile)
 $('drop').addEventListener('keydown', (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickFile() } })
-$('change').addEventListener('click', pickFile)
 $('file').addEventListener('change', async () => {
   const f = $('file').files?.[0]
   if (f) await takeFile(f)
@@ -1234,6 +1239,7 @@ drawCopy()
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
+drawSource()
 addRecent($('drop'), { kinds: ['image', 'video'], maxBytes: MAX_BYTES, choice: fileChoice, onPick: (file) => takeFile(file), onError: (text) => say(text, true) })
 drawPrice()
 await drawHistory()
