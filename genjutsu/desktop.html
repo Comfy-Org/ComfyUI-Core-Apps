@@ -33,7 +33,6 @@
   .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 8px 2px 0; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
   .trim-note b { color: var(--foreground); font-weight: 600; }
   .trim-note.err { color: var(--destructive); }
-  .people { display: flex; flex-direction: column; gap: 8px; }
   .prompt-field { position: relative; }
   .prompt-field textarea { padding: 8px 12px 44px; }
   .at-open {
@@ -56,8 +55,27 @@
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 12; }
   .shot > video { width: 100%; object-fit: cover; display: block; }
-  .inset { position: absolute; right: 8px; bottom: 8px; width: 30%; border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); }
-  .inset video { width: 100%; display: block; }
+  .shot > video[hidden], .slide[hidden] { display: none; }
+  .ed-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
+  .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
+  .ed-views .seg { display: inline-grid; }
+  .ed-actions button, .ed-actions a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--radius-control); font-size: var(--text-ui); white-space: nowrap; text-decoration: none; }
+  .ed-actions button, .ed-actions a { background: var(--secondary); color: var(--foreground); }
+  .ed-actions button:hover, .ed-actions a:hover { background: var(--accent); }
+  .ed-actions .keep { background: var(--foreground); color: var(--on-primary); font-weight: 600; }
+  .ed-actions .keep:hover { background: var(--foreground); }
+  .slide { position: relative; --at: 50%; }
+  .shot > .slide { position: absolute; inset: 0; }
+  .slide[data-view="compare"] { cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+  .slide > .slide-after { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .slide .slide-before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 calc(100% - var(--at)) 0 0); pointer-events: none; background: var(--window); }
+  .slide:not([data-view="compare"]) .slide-line { display: none; }
+  .slide[data-view="original"] .slide-before { clip-path: none; }
+  .slide .slide-line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: var(--foreground); pointer-events: none; box-shadow: 0 0 6px var(--media-overlay); }
+  .slide .slide-line i { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--foreground); box-shadow: 0 2px 8px var(--media-overlay); }
+  .cs-view .shot > .slide { position: relative; inset: auto; }
+  .cs-view .slide > .slide-after { width: auto; height: auto; max-width: 100cqw; max-height: 100cqh; object-fit: contain; }
+  .cs-view .slide .slide-before { object-fit: contain; }
   .wait b { display: block; color: var(--foreground); font-size: 22px; font-variant-numeric: tabular-nums; }
   .live-pic { position: relative; background: var(--window); min-height: 220px; }
   .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
@@ -109,12 +127,6 @@
       <div id="refs"></div>
     </div>
 
-    <div id="peopleBox" hidden data-stage-skip>
-      <div class="label">Who to put in</div>
-      <div class="people" id="people"></div>
-      <p class="note">The left picture replaces the person on the left of your clip, and the right picture the person on the right.</p>
-    </div>
-
     <div>
       <div class="label">Your video</div>
       <div id="clipPick">
@@ -164,7 +176,7 @@
 
   <main class="main">
     <div class="tab-row"></div>
-    <template id="how-short" data-models="minimax-h3,qwen-image-2.1,sam-3.1" data-title="How Character Swap works" data-title-line="characterSwapHowTitle">
+    <template id="how-short" data-models="minimax-h3" data-title="How Character Swap works" data-title-line="characterSwapHowTitle">
       <ol class="how-steps">
         <li data-icon="film"><b data-line="howAddClip">Add a clip</b><p data-model-line="clip">Pick 4 to 15 seconds of it.</p></li>
         <li data-icon="users"><b data-line="characterSwapHowWho">Add who goes in</b><p data-model-line="who">Up to three pictures of a person or a thing.</p></li>
@@ -174,7 +186,7 @@
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
           <li data-line="characterSwapHowMoves">It copies the moves, timing and camera of your clip.</li>
-          <li data-line="characterSwapHowNextTo">The result plays next to your clip.</li>
+          <li data-line="characterSwapHowNextTo">Compare the result with your clip using the slider.</li>
           <li data-line="howCreditsOrFree">Comfy Cloud and partner models use credits. Open models on this computer are free.</li>
         </ul>
       </div>
@@ -212,77 +224,56 @@ await copyReady()
 const runs = ownedRuns(ownerChanged)
 
 const APP = 'genjutsu'
+const SAVE_TO = 'apps/character-swap'
 
 const HF = {
-  scail: 'https://huggingface.co/Comfy-Org/SCAIL-2/resolve/main',
-  wan21: 'https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files',
-  kijai: 'https://huggingface.co/Kijai/WanVideo_comfy/resolve/main',
   h3: 'https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main',
-  qwen: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main'
+  swap: 'https://huggingface.co/akatz-ai/MiniMax-H3-Character-Swap-LoRA/resolve/main'
 }
 const FILES = {
-  editUnet: { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'qwen_image_2.1_turbo_int8_convrot.safetensors', label: 'Qwen Image 2.1 Turbo', size: 7256787829, url: `${HF.qwen}/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors` },
-  editText: { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_8b_int8_convrot.safetensors', label: 'Qwen3-VL 8B text encoder', size: 9350798360, url: `${HF.qwen}/text_encoders/qwen3vl_8b_int8_convrot.safetensors` },
-  editVae: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'qwen_image_2.1_vae_bf16.safetensors', label: 'Qwen Image 2.1 VAE', size: 675509688, url: `${HF.qwen}/vae/qwen_image_2.1_vae_bf16.safetensors` },
-  sam: { folder: 'checkpoints', node: 'CheckpointLoaderSimple', field: 'ckpt_name', name: 'sam3.1_multiplex_fp16.safetensors', label: 'SAM 3.1', size: 1745546848, url: 'https://huggingface.co/Comfy-Org/sam3.1/resolve/main/checkpoints/sam3.1_multiplex_fp16.safetensors' },
-  scail: { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'wan2.1_14B_SCAIL_2_int8_convrot.safetensors', label: 'SCAIL-2 Int8', size: 16654506256, url: `${HF.scail}/diffusion_models/wan2.1_14B_SCAIL_2_int8_convrot.safetensors` },
-  dpo: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'wan2.1_SCAIL_2_DPO_lora_bf16.safetensors', label: 'SCAIL-2 DPO LoRA', size: 1226936552, url: `${HF.scail}/loras/wan2.1_SCAIL_2_DPO_lora_bf16.safetensors` },
-  distill: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors', label: 'lightx2v speed-up LoRA', size: 738005744, url: `${HF.kijai}/Lightx2v/lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors` },
-  umt5: { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'umt5_xxl_fp16.safetensors', label: 'UMT5 XXL text encoder', size: 11366399385, url: `${HF.wan21}/text_encoders/umt5_xxl_fp16.safetensors` },
-  wanVae: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'Wan2_1_VAE_bf16.safetensors', label: 'Wan 2.1 VAE', size: 253806278, url: `${HF.kijai}/Wan2_1_VAE_bf16.safetensors` },
-  vision: { folder: 'clip_vision', node: 'CLIPVisionLoader', field: 'clip_name', name: 'clip_vision_h.safetensors', label: 'CLIP Vision H', size: 1264219396, url: `${HF.wan21}/clip_vision/clip_vision_h.safetensors` },
-  rife: { folder: 'frame_interpolation', node: 'FrameInterpolationModelLoader', field: 'model_name', name: 'rife_v4.26.safetensors', label: 'RIFE 4.26', size: 22674688, url: 'https://huggingface.co/Comfy-Org/frame_interpolation/resolve/main/frame_interpolation/rife_v4.26.safetensors' },
-  h3: { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'minimax_h3_ref2va_pruned_int8_convrot.safetensors', label: 'MiniMax H3 Int8', size: 20970379616, url: `${HF.h3}/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors` },
   h3Text: { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors', label: 'Qwen3-VL 32B text encoder', size: 15687142551, url: `${HF.h3}/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` },
   h3Vae: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'minimax_h3_video_vae_int8_convrot.safetensors', label: 'H3 video VAE', size: 2811065184, url: `${HF.h3}/vae/minimax_h3_video_vae_int8_convrot.safetensors` },
   h3Audio: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'minimax_h3_audio_vae_fp32.safetensors', label: 'H3 sound VAE', size: 605254808, url: `${HF.h3}/vae/minimax_h3_audio_vae_fp32.safetensors` },
-  h3Turbo: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors', label: 'H3 4-step speed-up LoRA', size: 1956193000, url: `${HF.h3}/loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors` }
+  pikaBase: { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'minimax_h3_fl2va_pruned_int8_convrot.safetensors', label: 'MiniMax H3 FL2VA Int8', size: 20970379616, url: `${HF.h3}/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors` },
+  pikaFlex: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'pika_h3_flex_fl2va_v1_bf16.safetensors', label: 'Pika H3 Flex LoRA', size: 1956172304, url: `${HF.h3}/loras/pika_h3_flex_fl2va_v1_bf16.safetensors` },
+  pikaSwap: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'h3_character_swap_v1.5.safetensors', label: 'H3 Character Swap V1.5 LoRA', size: 155110792, url: `${HF.swap}/h3_character_swap_v1.5.safetensors` }
 }
 const LOCAL_FILES = {
-  scail2: [FILES.editUnet, FILES.editText, FILES.editVae, FILES.sam, FILES.scail, FILES.dpo, FILES.distill, FILES.umt5, FILES.wanVae, FILES.vision, FILES.rife],
-  h3: [FILES.h3, FILES.h3Text, FILES.h3Vae, FILES.h3Audio, FILES.h3Turbo]
+  h3pika: [FILES.pikaBase, FILES.h3Text, FILES.h3Vae, FILES.h3Audio, FILES.pikaFlex, FILES.pikaSwap]
 }
 const LOCAL_NODES = {
-  scail2: ['TextEncodeQwenImage21', 'QwenImage21Cache', 'SAM3_VideoTrack', 'SCAIL2ColoredMask', 'WanSCAILToVideo', 'VideoFrameSample', 'FrameInterpolate'],
-  h3: ['MiniMaxH3ReferenceToVideo'],
-  seedance: ['ByteDance2ReferenceNodeV2']
+  h3pika: ['MiniMaxH3ReferenceToVideo', 'VideoFrameSample', 'BatchImagesNode', 'ComfyMathExpression', 'ComfySwitchNode'],
+  seedance: ['ByteDance2ReferenceNodeV2'],
+  wan3: ['Wan3ReferenceToVideoApi']
 }
 
-const TEMPLATE = 'Replace the people in the video with the characters from the reference pictures. Keep the scene, the camera, the timing and the lighting of the video.'
-const FILM_LINE = ' Live-action footage of real actors, shot on 35mm film: natural skin texture with pores, real hair strands, soft film grain, the colour of a feature film.'
-const EDIT_FILM_LINE = ' Make her a real actress photographed on 35mm film like the rest of Picture 1: natural skin texture with pores, real hair strands, the same film grain and colour as Picture 1.'
-const editInstruction = (side, other) => `Replace the person on the ${side} in Picture 1 with the character from Picture 2, with her face, hair and clothes as in Picture 2. Keep the person on the ${other}, the pose, the framing, the room and the lighting of Picture 1 unchanged.`
-const H3_PROMPT = 'Replace the people in <Video 1> with the characters from <Picture 1> and <Picture 2>, left to right. Keep the scene, the camera, the timing and the lighting of <Video 1>.' + FILM_LINE
-const EDIT_SIGMAS = {
-  cloud: '1.000000, 0.902913, 0.756098, 0.508197, 0.000000',
-  local: '1, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0'
-}
-const CARRY = 13
 const KEEP = ' Keep the exact moves, timing and camera of @video1.'
 
 const MODELS = [
   { id: 'seedance', name: 'Seedance 2.5', cloud: true, local: true, partner: true },
-  { id: 'scail2', name: 'SCAIL-2', cloud: true, local: true },
-  { id: 'h3', name: 'MiniMax H3', cloud: true, local: true }
+  { id: 'wan3', name: 'Wan 3.0', cloud: true, local: true, partner: true },
+  { id: 'h3pika', name: 'MiniMax H3 - Pika H3 Flex', cloud: true, local: true }
 ]
-const DEFAULT_MODEL = { cloud: 'seedance', local: 'scail2' }
-const modelOf = (id) => MODELS.find((m) => m.id === id) ?? MODELS[0]
+const DEFAULT_MODEL = { cloud: 'seedance', local: 'h3pika' }
+const RETIRED = { scail2: 'SCAIL-2', h3: 'MiniMax H3' }
+const modelOf = (id) => MODELS.find((m) => m.id === id) ?? (RETIRED[id] ? { id, name: RETIRED[id] } : MODELS[0])
 const canRun = (id, where) => modelOf(id)[where] === true
 const usesCredits = (id, where) => where === 'cloud' || !!modelOf(id).partner
-const LIMITS = { seedance: { min: 4, max: 15 }, scail2: { min: 3, max: 10 }, h3: { min: 3, max: 10 } }
+const LIMITS = { seedance: { min: 4, max: 15 }, wan3: { min: 2, max: 15 }, h3pika: { min: 5, max: 15 } }
+const PARTNER_QUALITY = ['480p', '720p', '1080p']
+const QUALITIES = { seedance: PARTNER_QUALITY, wan3: PARTNER_QUALITY, h3pika: ['480p', '768p'] }
+const DEFAULT_QUALITY = { seedance: '720p', wan3: '720p', h3pika: '768p' }
+const H3_SIZES = { '480p': { edge: 480, most: 864 * 480 }, '768p': { edge: 768, most: 1344 * 768 } }
 
 function pipeOf(id, where) {
   const local = where === 'local'
-  if (id === 'scail2') return [
-    { title: 'Put your people into the first frame', model: local ? 'Qwen Image 2.1 Turbo' : 'Qwen-Image-Edit 2511', how: `${local ? 'Qwen Image 2.1 Turbo' : 'Qwen-Image-Edit 2511'} puts the person from each picture into the first frame of your clip, one person at a time, with a fixed instruction.` },
-    { title: 'Find the people', model: 'SAM 3.1', how: 'SAM 3.1 finds the people in that frame and in your clip, and pairs them left to right.' },
-    { title: 'Make the video', model: 'SCAIL-2 Int8', how: `SCAIL-2 redraws your clip with your people at 12 frames a second, 81 frames at a time with ${CARRY} carried over so the parts join.` },
-    { title: 'Smooth the motion', model: 'RIFE 4.26', how: 'RIFE 4.26 adds a frame between each two, for 24 frames a second.' },
-    { title: 'Add the audio back', model: 'your clip', how: "Your clip's audio goes back on the new video." }
+  if (id === 'h3pika') return [
+    { title: 'Cut your clip', model: 'the part you chose', how: 'The part of your clip you chose is cut out and set to 24 frames a second, keeping its timing.' },
+    { title: 'Make the new clip', model: 'MiniMax H3 with Pika H3 Flex', how: 'MiniMax H3, with the Pika H3 Flex and H3 Character Swap LoRAs, reads your clip, its audio and your pictures, and makes the new video in 6 steps. Your clip keeps its own audio.' }
   ]
-  if (id === 'h3') return [
-    { title: 'Cut your clip', model: 'the part you chose', how: 'The part of your clip you chose is cut out, with its audio.' },
-    { title: 'Make the video and its audio', model: 'MiniMax H3', how: `MiniMax H3 reads your clip, its audio and both pictures, and makes the new video and its own audio in one pass, 24 frames a second.${local ? ' On This computer it uses the 4-step speed-up instead of 20 steps.' : ''}` }
+  if (id === 'wan3') return [
+    { title: 'Cut your clip', model: 'the part you chose', how: `${local ? 'Your ComfyUI' : 'Comfy Cloud'} cuts the part of the clip you chose.` },
+    { title: 'Make the new clip', model: 'Wan 3.0', how: `Wan 3.0 makes a new clip from it and your pictures: someone from your pictures doing the same moves.${local ? ' It runs as a partner node and uses your Comfy credits.' : ''}` }
   ]
   return [
     { title: 'Cut your clip', model: 'the part you chose', how: `${local ? 'Your ComfyUI' : 'Comfy Cloud'} cuts the part of the clip you chose.` },
@@ -292,39 +283,26 @@ function pipeOf(id, where) {
 
 const RUN_STAGES = {
   seedance: [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'gen', label: 'Seedance 2.5 is making your video' }, { id: 'save', label: 'Saving the new clip' }],
-  scail2: [{ id: 'edit', label: 'Putting your people into the first frame' }, { id: 'find', label: 'Finding the people' }, { id: 'make', label: 'Making the video' }, { id: 'smooth', label: 'Smoothing the motion' }, { id: 'save', label: 'Adding the audio back' }],
-  h3: [{ id: 'prep', label: 'Cutting your clip' }, { id: 'make', label: 'MiniMax H3 is making the video and its audio' }, { id: 'save', label: 'Saving the video' }]
+  wan3: [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'gen', label: 'Wan 3.0 is making your video' }, { id: 'save', label: 'Saving the new clip' }],
+  h3pika: [{ id: 'prep', label: 'Cutting your clip' }, { id: 'make', label: 'MiniMax H3 is making your video' }, { id: 'save', label: 'Saving the video' }]
 }
 const KEY_NODES = {
   seedance: [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']],
-  scail2: [[/^e_[lr]sample$/, 'edit'], [/^f_ref$/, 'find'], [/^s\d+_sample$/, 'make'], [/^r_double$/, 'smooth'], [/^(out_video|save)$/, 'save']],
-  h3: [[/^(cut|parts)$/, 'prep'], [/^h_sample$/, 'make'], [/^(out_video|save)$/, 'save']]
+  wan3: [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']],
+  h3pika: [[/^(cut|parts|p_timed|p_24|p_fit)$/, 'prep'], [/^p_sample$/, 'make'], [/^(out_video|save)$/, 'save']]
 }
 
 const o = (id, i = 0) => [id, i]
-function workSize(w, h, pixels, step = 32) {
-  const k = Math.sqrt(pixels / (w * h))
-  return [Math.max(step, Math.round((w * k) / step) * step), Math.max(step, Math.round((h * k) / step) * step)]
+function h3Size(w, h, { edge, most }, step = 32) {
+  const k = edge / Math.min(w, h)
+  const fit = Math.min(1, Math.sqrt(most / (w * k * h * k)))
+  return [Math.max(step, Math.round((w * k * fit) / step) * step), Math.max(step, Math.round((h * k * fit) / step) * step)]
 }
-function refSize(w, h) {
-  const k = Math.min(1, 1280 / Math.max(w, h))
-  return [Math.max(16, Math.round((w * k) / 16) * 16), Math.max(16, Math.round((h * k) / 16) * 16)]
-}
-const up4 = (n) => 4 * Math.max(0, Math.ceil((n - 1) / 4)) + 1
-function segmentsOf(n, size = 81, carry = CARRY) {
-  const segs = [[0, Math.min(size, up4(n))]]
-  while (segs.at(-1)[0] + segs.at(-1)[1] < n) {
-    const start = segs.at(-1)[0] + segs.at(-1)[1] - carry
-    segs.push([start, Math.min(size, up4(n - start))])
-  }
-  return segs
-}
-const scailFrames = (secs) => Math.max(1, Math.round(secs * 12))
 function h3Length(secs) {
   const n = Math.max(5, Math.round(secs * 24))
   return n + ((((5 - (n % 17)) % 17) + 17) % 17)
 }
-const saveVideo = (video, name) => ({ class_type: 'SaveVideo', inputs: { video, filename_prefix: `apps/${APP}/${name}`, format: 'auto', 'format.codec': 'auto' } })
+const saveVideo = (video, name) => ({ class_type: 'SaveVideo', inputs: { video, filename_prefix: `${SAVE_TO}/${name}`, format: 'auto', 'format.codec': 'auto' } })
 
 function cutClip(g, { clip, start, secs }) {
   g.clip = { class_type: 'LoadVideo', inputs: { file: clip } }
@@ -333,145 +311,11 @@ function cutClip(g, { clip, start, secs }) {
   g.src_save = saveVideo(o('cut'), 'source')
 }
 
-function firstFrame(g, where, { w, h, left, right, seed }) {
-  const cloud = where === 'cloud'
-  const [ew, eh] = workSize(w, h, cloud ? 1376 * 768 : 768 * 768)
-  g.e_first = { class_type: 'ImageFromBatch', inputs: { image: o('parts'), batch_index: 0, length: 1 } }
-  g.e_fit = { class_type: 'ImageScale', inputs: { image: o('e_first'), upscale_method: 'lanczos', width: ew, height: eh, crop: 'disabled' } }
-  if (cloud) {
-    g.e_unet = { class_type: 'UNETLoader', inputs: { unet_name: 'qwen_image_edit_2511_fp8mixed.safetensors', weight_dtype: 'default' } }
-    g.e_shift = { class_type: 'ModelSamplingAuraFlow', inputs: { model: o('e_unet'), shift: 3.1 } }
-    g.e_norm = { class_type: 'CFGNorm', inputs: { model: o('e_shift'), strength: 1 } }
-    g.e_model = { class_type: 'LoraLoaderModelOnly', inputs: { model: o('e_norm'), lora_name: 'Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors', strength_model: 1 } }
-    g.e_clip = { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen_2.5_vl_7b_fp8_scaled.safetensors', type: 'qwen_image', device: 'default' } }
-    g.e_vae = { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_vae.safetensors' } }
-  } else {
-    g.e_unet = { class_type: 'UNETLoader', inputs: { unet_name: FILES.editUnet.name, weight_dtype: 'default' } }
-    g.e_model = { class_type: 'QwenImage21Cache', inputs: { model: o('e_unet'), device: 'auto', dtype: 'default' } }
-    g.e_clip = { class_type: 'CLIPLoader', inputs: { clip_name: FILES.editText.name, type: 'qwen_image', device: 'default' } }
-    g.e_vae = { class_type: 'VAELoader', inputs: { vae_name: FILES.editVae.name } }
-  }
-  g.e_pick = { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } }
-  g.e_sigmas = { class_type: 'ManualSigmas', inputs: { sigmas: EDIT_SIGMAS[where] } }
-  let img = o('e_fit')
-  for (const [k, side, other, pic] of [['l', 'left', 'right', left], ['r', 'right', 'left', right]]) {
-    const text = editInstruction(side, other) + EDIT_FILM_LINE
-    g[`e_${k}pic`] = { class_type: 'LoadImage', inputs: { image: pic } }
-    if (cloud) {
-      const imgs = { image1: img, image2: o(`e_${k}pic`) }
-      g[`e_${k}tp`] = { class_type: 'TextEncodeQwenImageEditPlus', inputs: { clip: o('e_clip'), prompt: text, vae: o('e_vae'), ...imgs } }
-      g[`e_${k}tn`] = { class_type: 'TextEncodeQwenImageEditPlus', inputs: { clip: o('e_clip'), prompt: '', vae: o('e_vae'), ...imgs } }
-      g[`e_${k}pos`] = { class_type: 'FluxKontextMultiReferenceLatentMethod', inputs: { conditioning: o(`e_${k}tp`), reference_latents_method: 'index_timestep_zero' } }
-      g[`e_${k}neg`] = { class_type: 'FluxKontextMultiReferenceLatentMethod', inputs: { conditioning: o(`e_${k}tn`), reference_latents_method: 'index_timestep_zero' } }
-      g[`e_${k}guide`] = { class_type: 'CFGGuider', inputs: { model: o('e_model'), positive: o(`e_${k}pos`), negative: o(`e_${k}neg`), cfg: 1 } }
-    } else {
-      g[`e_${k}text`] = { class_type: 'TextEncodeQwenImage21', inputs: { clip: o('e_clip'), prompt: text, negative_prompt: '', vae: o('e_vae'), resolution: 768, 'images.image_1': img, 'images.image_2': o(`e_${k}pic`) } }
-      g[`e_${k}guide`] = { class_type: 'CFGGuider', inputs: { model: o('e_model'), positive: o(`e_${k}text`, 0), negative: o(`e_${k}text`, 1), cfg: 1 } }
-    }
-    g[`e_${k}noise`] = { class_type: 'RandomNoise', inputs: { noise_seed: seed } }
-    g[`e_${k}enc`] = { class_type: 'VAEEncode', inputs: { pixels: img, vae: o('e_vae') } }
-    g[`e_${k}sample`] = { class_type: 'SamplerCustomAdvanced', inputs: { noise: o(`e_${k}noise`), guider: o(`e_${k}guide`), sampler: o('e_pick'), sigmas: o('e_sigmas'), latent_image: o(`e_${k}enc`) } }
-    g[`e_${k}img`] = { class_type: 'VAEDecode', inputs: { samples: o(`e_${k}sample`), vae: o('e_vae') } }
-    img = o(`e_${k}img`)
-  }
-  const [rw, rh] = refSize(w, h)
-  g.e_back = { class_type: 'ImageScale', inputs: { image: img, upscale_method: 'lanczos', width: rw, height: rh, crop: 'disabled' } }
-  g.e_save = { class_type: 'SaveImage', inputs: { images: o('e_back'), filename_prefix: `apps/${APP}/first-frame` } }
-  return o('e_back')
-}
-
-function scailGraph({ where, clip, start, secs, w, h, left, right, seed }) {
-  const g = {}
-  cutClip(g, { clip, start, secs })
-  const ref = firstFrame(g, where, { w, h, left, right, seed })
-  const n = scailFrames(secs)
-  const [W, H] = workSize(w, h, 896 * 512)
-  g.s_unet = { class_type: 'UNETLoader', inputs: { unet_name: FILES.scail.name, weight_dtype: 'default' } }
-  g.s_dpo = { class_type: 'LoraLoaderModelOnly', inputs: { model: o('s_unet'), lora_name: FILES.dpo.name, strength_model: 1 } }
-  g.s_fast = { class_type: 'LoraLoaderModelOnly', inputs: { model: o('s_dpo'), lora_name: FILES.distill.name, strength_model: 0.8 } }
-  g.s_shift = { class_type: 'ModelSamplingSD3', inputs: { model: o('s_fast'), shift: 5 } }
-  g.s_sigmas = { class_type: 'BasicScheduler', inputs: { model: o('s_fast'), scheduler: 'simple', steps: 6, denoise: 1 } }
-  g.s_pick = { class_type: 'KSamplerSelect', inputs: { sampler_name: 'euler' } }
-  g.s_clip = { class_type: 'CLIPLoader', inputs: { clip_name: where === 'cloud' ? 'umt5_xxl_fp8_e4m3fn_scaled.safetensors' : FILES.umt5.name, type: 'wan', device: 'default' } }
-  g.s_pos = { class_type: 'CLIPTextEncode', inputs: { clip: o('s_clip'), text: TEMPLATE + FILM_LINE } }
-  g.s_neg = { class_type: 'CLIPTextEncode', inputs: { clip: o('s_clip'), text: '' } }
-  g.s_vae = { class_type: 'VAELoader', inputs: { vae_name: FILES.wanVae.name } }
-  g.s_cv = { class_type: 'CLIPVisionLoader', inputs: { clip_name: FILES.vision.name } }
-  g.s_vision = { class_type: 'CLIPVisionEncode', inputs: { clip_vision: o('s_cv'), image: ref, crop: 'none' } }
-  g.f_sam = { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: FILES.sam.name } }
-  g.f_human = { class_type: 'CLIPTextEncode', inputs: { clip: o('f_sam', 1), text: 'human' } }
-  const track = (id, images) => { g[id] = { class_type: 'SAM3_VideoTrack', inputs: { images, model: o('f_sam'), detection_threshold: 0.5, max_objects: 4, detect_interval: 1, conditioning: o('f_human') } } }
-  track('f_ref', ref)
-  g.s_drive = { class_type: 'VideoFrameSample', inputs: { video: o('cut'), num_frames: n, strategy: 'uniform', seed: 0 } }
-  g.s_frames = { class_type: 'GetVideoComponents', inputs: { video: o('s_drive') } }
-  let prev = null
-  let acc = null
-  segmentsOf(n).forEach(([st, len], i) => {
-    g[`s${i}_take`] = { class_type: 'ImageFromBatch', inputs: { image: o('s_frames'), batch_index: st, length: len } }
-    g[`s${i}_fit`] = { class_type: 'ResizeImageMaskNode', inputs: { input: o(`s${i}_take`), resize_type: 'scale dimensions', 'resize_type.width': W, 'resize_type.height': H, 'resize_type.crop': 'center', scale_method: 'area' } }
-    track(`f${i}_track`, o(`s${i}_fit`))
-    g[`f${i}_mask`] = { class_type: 'SCAIL2ColoredMask', inputs: { driving_track_data: o(`f${i}_track`), object_indices: '', sort_by: 'left_to_right', replacement_mode: true, ref_track_data: o('f_ref') } }
-    const cond = { positive: o('s_pos'), negative: o('s_neg'), vae: o('s_vae'), width: W, height: H, length: len, batch_size: 1, pose_strength: 1, pose_start: 0, pose_end: 1, video_frame_offset: 0, previous_frame_count: CARRY, pose_video: o(`s${i}_fit`), pose_video_mask: o(`f${i}_mask`, 0), replacement_mode: true, reference_image: ref, reference_image_mask: o(`f${i}_mask`, 1), clip_vision_output: o('s_vision') }
-    if (prev) cond.previous_frames = prev
-    g[`s${i}_cond`] = { class_type: 'WanSCAILToVideo', inputs: cond }
-    g[`s${i}_sample`] = { class_type: 'SamplerCustom', inputs: { model: o('s_shift'), add_noise: true, noise_seed: seed, cfg: 1, positive: o(`s${i}_cond`, 0), negative: o(`s${i}_cond`, 1), sampler: o('s_pick'), sigmas: o('s_sigmas'), latent_image: o(`s${i}_cond`, 2) } }
-    g[`s${i}_decode`] = { class_type: 'VAEDecode', inputs: { samples: o(`s${i}_sample`), vae: o('s_vae') } }
-    let part = o(`s${i}_decode`)
-    if (prev) {
-      g[`s${i}_drop`] = { class_type: 'ImageFromBatch', inputs: { image: part, batch_index: CARRY, length: 4096 } }
-      part = o(`s${i}_drop`)
-    }
-    if (acc) {
-      g[`s${i}_join`] = { class_type: 'ImageBatch', inputs: { image1: acc, image2: part } }
-      acc = o(`s${i}_join`)
-    } else acc = part
-    prev = part
-  })
-  g.s_all = { class_type: 'ImageFromBatch', inputs: { image: acc, batch_index: 0, length: n } }
-  g.r_model = { class_type: 'FrameInterpolationModelLoader', inputs: { model_name: FILES.rife.name } }
-  g.r_double = { class_type: 'FrameInterpolate', inputs: { interp_model: o('r_model'), images: o('s_all'), multiplier: 2 } }
-  g.out_video = { class_type: 'CreateVideo', inputs: { images: o('r_double'), audio: o('parts', 1), fps: 24 } }
-  g.save = saveVideo(o('out_video'), 'result')
-  return g
-}
-
-function h3Graph({ where, clip, start, secs, w, h, left, right, seed }) {
-  const g = {}
-  cutClip(g, { clip, start, secs })
-  const local = where === 'local'
-  const [W, H] = workSize(w, h, 864 * 480)
-  g.h_unet = { class_type: 'UNETLoader', inputs: { unet_name: FILES.h3.name, weight_dtype: 'default' } }
-  let model = o('h_unet')
-  if (local) {
-    g.h_turbo = { class_type: 'LoraLoaderModelOnly', inputs: { model, lora_name: FILES.h3Turbo.name, strength_model: 1 } }
-    model = o('h_turbo')
-  }
-  g.h_clip = { class_type: 'CLIPLoader', inputs: { clip_name: FILES.h3Text.name, type: 'minimax', device: 'default' } }
-  g.h_vae = { class_type: 'VAELoader', inputs: { vae_name: local ? FILES.h3Vae.name : 'minimax_h3_video_vae_fp16.safetensors' } }
-  g.h_audio_vae = { class_type: 'VAELoader', inputs: { vae_name: FILES.h3Audio.name } }
-  g.h_left = { class_type: 'LoadImage', inputs: { image: left } }
-  g.h_right = { class_type: 'LoadImage', inputs: { image: right } }
-  g.h_r2v = { class_type: 'MiniMaxH3ReferenceToVideo', inputs: {
-    clip: o('h_clip'), prompt: H3_PROMPT, width: W, height: H, length: h3Length(secs), ref_image_size: 'match', vae: o('h_vae'), audio_vae: o('h_audio_vae'),
-    'ref_images.ref_image_0': o('h_left'), 'ref_images.ref_image_1': o('h_right'), 'ref_videos.ref_video_0': o('parts', 0), 'ref_video_audios.ref_video_audio_0': o('parts', 1)
-  } }
-  g.h_noise = { class_type: 'RandomNoise', inputs: { noise_seed: seed } }
-  g.h_guide = { class_type: 'BasicGuider', inputs: { model, conditioning: o('h_r2v', 0) } }
-  g.h_pick = { class_type: 'KSamplerSelect', inputs: { sampler_name: 'res_multistep' } }
-  g.h_steps = { class_type: 'BasicScheduler', inputs: { model, scheduler: 'simple', steps: local ? 4 : 20, denoise: 1 } }
-  g.h_sample = { class_type: 'SamplerCustomAdvanced', inputs: { noise: o('h_noise'), guider: o('h_guide'), sampler: o('h_pick'), sigmas: o('h_steps'), latent_image: o('h_r2v', 1) } }
-  g.h_frames = { class_type: 'VAEDecode', inputs: { samples: o('h_sample'), vae: o('h_vae') } }
-  g.h_sound = { class_type: 'VAEDecodeAudio', inputs: { samples: o('h_sample'), vae: o('h_audio_vae') } }
-  g.out_video = { class_type: 'CreateVideo', inputs: { images: o('h_frames'), audio: o('h_sound'), fps: 24 } }
-  g.save = saveVideo(o('out_video'), 'result')
-  return g
-}
-
 function seedanceGraph({ clipName, start, length, quality = '480p', refNames, prompt }) {
   const g = {
     v: { class_type: 'LoadVideo', inputs: { file: clipName } },
     cut: { class_type: 'Video Slice', inputs: { video: ['v', 0], start_time: start, duration: length, strict_duration: false } },
-    src_save: { class_type: 'SaveVideo', inputs: { video: ['cut', 0], filename_prefix: 'apps/genjutsu/source', format: 'auto', codec: 'auto' } },
+    src_save: { class_type: 'SaveVideo', inputs: { video: ['cut', 0], filename_prefix: `${SAVE_TO}/source`, format: 'auto', codec: 'auto' } },
     gen: { class_type: 'ByteDance2ReferenceNodeV2', inputs: {
       model: 'Seedance 2.5',
       'model.prompt': prompt + KEEP,
@@ -487,22 +331,109 @@ function seedanceGraph({ clipName, start, length, quality = '480p', refNames, pr
       seed: Math.floor(Math.random() * 2 ** 31),
       watermark: false
     } },
-    save: { class_type: 'SaveVideo', inputs: { video: ['gen', 0], filename_prefix: 'apps/genjutsu/result', format: 'auto', codec: 'auto' } }
+    save: { class_type: 'SaveVideo', inputs: { video: ['gen', 0], filename_prefix: `${SAVE_TO}/result`, format: 'auto', codec: 'auto' } }
   }
+  addPictures(g, refNames, prompt, (i) => `model.reference_images.image_${i}`)
+  return g
+}
+
+function usedPictures(refNames, prompt) {
   const named = refNames.map((_, i) => prompt.includes(`@image${i + 1}`))
   const used = named.some(Boolean) ? refNames.filter((_, i) => named[i]) : refNames
   const renumber = (text) => used.reduce((t, name, j) => t.replaceAll(`@image${refNames.indexOf(name) + 1}`, `@picture${j + 1}`), text).replaceAll('@picture', '@image')
+  return { used, renumber }
+}
+
+function addPictures(g, refNames, prompt, slot) {
+  const { used, renumber } = usedPictures(refNames, prompt)
   g.gen.inputs['model.prompt'] = renumber(g.gen.inputs['model.prompt'])
   used.forEach((name, i) => {
     g[`img${i + 1}`] = { class_type: 'LoadImage', inputs: { image: name } }
-    g.gen.inputs[`model.reference_images.image_${i + 1}`] = [`img${i + 1}`, 0]
+    g.gen.inputs[slot(i + 1)] = [`img${i + 1}`, 0]
   })
+}
+
+function wan3Graph({ clipName, start, length, quality = '480p', refNames, prompt }) {
+  const { min, max } = LIMITS.wan3
+  const g = {
+    v: { class_type: 'LoadVideo', inputs: { file: clipName } },
+    cut: { class_type: 'Video Slice', inputs: { video: ['v', 0], start_time: start, duration: length, strict_duration: false } },
+    src_save: { class_type: 'SaveVideo', inputs: { video: ['cut', 0], filename_prefix: `${SAVE_TO}/source`, format: 'auto', codec: 'auto' } },
+    gen: { class_type: 'Wan3ReferenceToVideoApi', inputs: {
+      model: 'wan3.0-video',
+      'model.prompt': prompt + KEEP,
+      'model.resolution': quality.toUpperCase(),
+      'model.ratio': 'adaptive',
+      'model.duration': String(Math.min(max, Math.max(min, Math.round(length)))),
+      'model.audio': false,
+      'model.prompt_extend': false,
+      'model.reference_videos.video1': ['cut', 0],
+      seed: Math.floor(Math.random() * 2 ** 31),
+      watermark: false
+    } },
+    save: { class_type: 'SaveVideo', inputs: { video: ['gen', 0], filename_prefix: `${SAVE_TO}/result`, format: 'auto', codec: 'auto' } }
+  }
+  addPictures(g, refNames, prompt, (i) => `model.reference_images.image${i}`)
+  return g
+}
+
+const h3Tags = (text) => text.replace(/@video(\d+)/g, '<Video $1>').replace(/@image(\d+)/g, '<Picture $1>')
+
+function h3PikaGraph({ where, clipName, start, length, w, h, quality = '768p', refNames, prompt, seed }) {
+  const g = {}
+  cutClip(g, { clip: clipName, start, secs: length })
+  const frames = Math.max(5, Math.round(length * 24))
+  const padded = h3Length(length)
+  const [W, H] = h3Size(w, h, H3_SIZES[quality] ?? H3_SIZES['768p'])
+  const { used, renumber } = usedPictures(refNames, prompt)
+  g.p_count = { class_type: 'GetImageSize', inputs: { image: o('parts', 0) } }
+  g.p_frames_24 = { class_type: 'ComfyMathExpression', inputs: { expression: 'max(1, round(a * 24 / b))', 'values.a': o('p_count', 2), 'values.b': o('parts', 2) } }
+  g.p_repeat = { class_type: 'ComfyMathExpression', inputs: { expression: 'max(1, ceil(24 / a))', 'values.a': o('parts', 2) } }
+  g.p_slow = { class_type: 'ComfyMathExpression', inputs: { expression: 'a < 24', 'values.a': o('parts', 2) } }
+  g.p_in_fps = { class_type: 'ComfyMathExpression', inputs: { expression: 'a * b', 'values.a': o('parts', 2), 'values.b': o('p_repeat', 1) } }
+  g.p_each = { class_type: 'RebatchImages', inputs: { images: o('parts', 0), batch_size: 1 } }
+  g.p_repeated = { class_type: 'RepeatImageBatch', inputs: { image: o('p_each'), amount: o('p_repeat', 1) } }
+  g.p_joined = { class_type: 'RebatchImages', inputs: { images: o('p_repeated'), batch_size: 4096 } }
+  g.p_frames_in = { class_type: 'ComfySwitchNode', inputs: { switch: o('p_slow', 2), on_false: o('parts', 0), on_true: o('p_joined') } }
+  g.p_timed = { class_type: 'CreateVideo', inputs: { images: o('p_frames_in'), fps: o('p_in_fps', 0) } }
+  g.p_24 = { class_type: 'VideoFrameSample', inputs: { video: o('p_timed'), num_frames: o('p_frames_24', 1), strategy: 'uniform', seed: 0 } }
+  g.p_src = { class_type: 'GetVideoComponents', inputs: { video: o('p_24') } }
+  g.p_fit = { class_type: 'ImageScale', inputs: { image: o('p_src'), upscale_method: 'lanczos', width: W, height: H, crop: 'center' } }
+  g.p_fit_count = { class_type: 'GetImageSize', inputs: { image: o('p_fit') } }
+  g.p_missing = { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, ${padded} - a)`, 'values.a': o('p_fit_count', 2) } }
+  g.p_last = { class_type: 'ImageFromBatch', inputs: { image: o('p_fit'), batch_index: -1, length: 1 } }
+  g.p_tail = { class_type: 'RepeatImageBatch', inputs: { image: o('p_last'), amount: o('p_missing', 1) } }
+  g.p_pad = { class_type: 'BatchImagesNode', inputs: { 'images.image0': o('p_fit'), 'images.image1': o('p_tail') } }
+  g.p_ref = { class_type: 'ImageFromBatch', inputs: { image: o('p_pad'), batch_index: 0, length: padded } }
+  g.p_unet = { class_type: 'UNETLoader', inputs: { unet_name: FILES.pikaBase.name, weight_dtype: 'default' } }
+  g.p_pika = { class_type: 'LoraLoaderModelOnly', inputs: { model: o('p_unet'), lora_name: FILES.pikaFlex.name, strength_model: 1 } }
+  g.p_swap = { class_type: 'LoraLoaderModelOnly', inputs: { model: o('p_pika'), lora_name: FILES.pikaSwap.name, strength_model: 1 } }
+  g.p_clip = { class_type: 'CLIPLoader', inputs: { clip_name: FILES.h3Text.name, type: 'minimax', device: 'default' } }
+  g.p_vae = { class_type: 'VAELoader', inputs: { vae_name: where === 'local' ? FILES.h3Vae.name : 'minimax_h3_video_vae_fp16.safetensors' } }
+  g.p_audio_vae = { class_type: 'VAELoader', inputs: { vae_name: FILES.h3Audio.name } }
+  g.p_r2v = { class_type: 'MiniMaxH3ReferenceToVideo', inputs: {
+    clip: o('p_clip'), prompt: h3Tags(renumber(prompt)), width: W, height: H, length: padded, ref_image_size: 'match', vae: o('p_vae'), audio_vae: o('p_audio_vae'),
+    'ref_videos.ref_video_0': o('p_ref'), 'ref_video_audios.ref_video_audio_0': o('parts', 1)
+  } }
+  used.forEach((name, i) => {
+    g[`img${i + 1}`] = { class_type: 'LoadImage', inputs: { image: name } }
+    g.p_r2v.inputs[`ref_images.ref_image_${i}`] = o(`img${i + 1}`)
+  })
+  g.p_noise = { class_type: 'RandomNoise', inputs: { noise_seed: seed } }
+  g.p_guide = { class_type: 'BasicGuider', inputs: { model: o('p_swap'), conditioning: o('p_r2v', 0) } }
+  g.p_pick = { class_type: 'KSamplerSelect', inputs: { sampler_name: 'lcm' } }
+  g.p_steps = { class_type: 'ManualSigmas', inputs: { sigmas: '1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0' } }
+  g.p_sample = { class_type: 'SamplerCustomAdvanced', inputs: { noise: o('p_noise'), guider: o('p_guide'), sampler: o('p_pick'), sigmas: o('p_steps'), latent_image: o('p_r2v', 1) } }
+  g.p_frames = { class_type: 'VAEDecode', inputs: { samples: o('p_sample'), vae: o('p_vae') } }
+  g.p_trim = { class_type: 'ImageFromBatch', inputs: { image: o('p_frames'), batch_index: 0, length: frames } }
+  g.out_video = { class_type: 'CreateVideo', inputs: { images: o('p_trim'), audio: o('parts', 1), fps: 24 } }
+  g.save = saveVideo(o('out_video'), 'result')
   return g
 }
 
 function graphOf(model, args) {
-  if (model === 'scail2') return scailGraph(args)
-  if (model === 'h3') return h3Graph(args)
+  if (model === 'h3pika') return h3PikaGraph(args)
+  if (model === 'wan3') return wan3Graph(args)
   return seedanceGraph(args)
 }
 
@@ -802,8 +733,9 @@ const dropTake = (t) => takeDb.drop(t)
 const WHERE_KEY = `${APP}:where`
 const modelKey = (where) => `${APP}:${where}-model`
 const PROMPT = 'Replace the person in @video1 with the person in @image1.'
-const state = { where: 'cloud', model: DEFAULT_MODEL.cloud, clip: null, start: 0, end: 0, length: 5, quality: '480p', refs: [], people: [null, null] }
-const open = () => state.model !== 'seedance'
+const PROMPTS = { h3pika: "Replace the person in @video1 with the character in @image1. Keep the reference character's face, hair and clothing. Follow the source performance's pose, gaze, expression and movement. Preserve the scene, the camera and the background." }
+const promptFor = (id) => PROMPTS[id] ?? PROMPT
+const state = { where: 'cloud', model: DEFAULT_MODEL.cloud, clip: null, start: 0, end: 0, length: 5, quality: '720p', refs: [] }
 const storedModel = (where) => {
   const id = localStorage.getItem(modelKey(where))
   return id && canRun(id, where) ? id : DEFAULT_MODEL[where]
@@ -838,26 +770,29 @@ function drawHow() {
 }
 function drawHowShort() {
   const { min, max } = LIMITS[state.model]
-  const who = open()
-    ? copy('characterSwapHowWhoPair', {}, 'One picture for the person on the left, one for the person on the right.')
-    : copy('characterSwapHowWhoAny', {}, 'Up to three pictures of a person or a thing.')
+  const who = copy('characterSwapHowWhoAny', {}, 'Up to three pictures of a person or a thing.')
   const lines = { clip: copy('howClipSeconds', { min, max }, `Pick ${min} to ${max} seconds of it.`), who }
   for (const root of [$('how-short').content, document])
     for (const node of root.querySelectorAll('[data-model-line]')) node.textContent = lines[node.dataset.modelLine]
 }
+function drawQuality() {
+  const list = QUALITIES[state.model] ?? PARTNER_QUALITY
+  if (!list.includes(state.quality)) state.quality = DEFAULT_QUALITY[state.model] ?? list[0]
+  $('quality').replaceChildren(...list.map((value) => h('option', {}, value)))
+  $('quality').value = state.quality
+}
+function drawPrompt() {
+  const text = $('prompt').value.trim()
+  if (!text || text === PROMPT || Object.values(PROMPTS).includes(text)) $('prompt').value = promptFor(state.model)
+}
 function drawChoices() {
   settle()
-  const free = open()
+  drawQuality()
+  drawPrompt()
   for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
   $('where').dataset.partnerModel = modelOf(state.model).partner ? modelOf(state.model).name : ''
   $('localBox').hidden = state.where !== 'local' || !!desk
-  $('refsBox').hidden = free
-  $('promptBox').hidden = free
-  $('opts').hidden = free
-  $('peopleBox').hidden = !free
-  $('refsBox').toggleAttribute('data-stage-skip', free)
-  $('peopleBox').toggleAttribute('data-stage-skip', !free)
-  $('clipDrop').title = `${free ? 'A clip with two people side by side' : 'A clip to take the moves from'}. You pick ${LIMITS[state.model].min} to ${LIMITS[state.model].max} seconds of it.`
+  $('clipDrop').title = `A clip to take the moves from. You pick ${LIMITS[state.model].min} to ${LIMITS[state.model].max} seconds of it.`
   drawCopy()
   if (state.clip) { fitSpan(state.length); drawTrim() }
   drawModels()
@@ -886,13 +821,8 @@ $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
 const PICS_COPY = { label: 'Your character', hint: 'Who to put in the video' }
-const CLIP_HINT = {
-  motion: 'The clip your character goes into',
-  free: 'The clip with two people in it'
-}
 function drawCopy() {
   $('refsLabel').textContent = PICS_COPY.label
-  $('clipFile').dataset.stageHint = open() ? CLIP_HINT.free : CLIP_HINT.motion
   const refsInput = $('refs').querySelector('input[type="file"]')
   if (refsInput) Object.assign(refsInput.dataset, { stageLabel: PICS_COPY.label, stageHint: PICS_COPY.hint })
 }
@@ -1132,7 +1062,6 @@ function insert(text) {
   ta.selectionStart = ta.selectionEnd = at + text.length + 1
 }
 function atTags() {
-  if (open()) return []
   const pictures = Math.min(MAX_REFS, Math.max(1, state.refs.length))
   return [
     { tag: '@video1', url: state.clip?.url, kind: 'video', missing: 'No video yet' },
@@ -1166,38 +1095,6 @@ const picExt = (blob, name) => name?.match(PIC_EXT)?.[1].toLowerCase().replace('
 const CLIP_EXT = /\.(mp4|mov|webm)$/i
 const CLIP_TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' }
 const clipName = (blob, name) => (CLIP_EXT.test(name) || !CLIP_TYPES[blob.type] ? name : `${name}.${CLIP_TYPES[blob.type]}`)
-const personChoices = [latestChoice(), latestChoice()]
-async function setPerson(i, blob, name) {
-  if (!PIC_EXT.test(name ?? '')) return say('Pick a PNG, JPG or WEBP picture.', true)
-  const chosen = personChoices[i].choose()
-  const refused = await attachRef(blob, ['image'])
-  if (!chosen()) return
-  if (refused) return say(refused, true)
-  const ext = name.match(PIC_EXT)[1].toLowerCase().replace('jpeg', 'jpg')
-  if (state.people[i]?.url) URL.revokeObjectURL(state.people[i].url)
-  state.people[i] = { blob, name, ext, url: URL.createObjectURL(blob), uploaded: {} }
-  say('')
-  drawPeople()
-}
-const PEOPLE = [
-  { label: 'Left person', hint: 'Who goes in on the left' },
-  { label: 'Right person', hint: 'Who goes in on the right' }
-]
-function drawPeople() {
-  const inputs = []
-  $('people').replaceChildren(...PEOPLE.map(({ label, hint }, i) => {
-    const p = state.people[i]
-    const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', 'data-stage-label': label, 'data-stage-hint': hint })
-    const take = (files) => files[0] && setPerson(i, files[0], files[0].name)
-    file.addEventListener('change', () => take(file.files))
-    const tiles = p ? [mediaTile({ url: p.url, tag: label, onRemove: () => { personChoices[i].clear(); URL.revokeObjectURL(p.url); state.people[i] = null; drawPeople() } })] : []
-    const zone = mediaZone({ input: file, samples: picSamples, tiles, hint: p ? 'Replace' : label, onFiles: take, onError: (text) => say(text, true), choice: personChoices[i], onPick: async (s) => setPerson(i, ...(await sampleFile(s))) })
-    zone.title = copy('importPersonPicture', { person: label.toLowerCase() }, `Import a picture of the ${label.toLowerCase()}`)
-    inputs.push([file, p])
-    return zone
-  }))
-  for (const [file, p] of inputs) stage.remember(file, p ? [new File([p.blob], p.name, { type: p.blob.type })] : [])
-}
 
 const BEFORE = [
   { id: 'models', label: 'Getting the models (one time)' },
@@ -1252,16 +1149,13 @@ function stageOfNode(t, node) {
 }
 function progressNote(t, node, e) {
   const id = String(node)
-  let m
-  if ((m = id.match(/^e_([lr])sample$/))) return { frac: ((m[1] === 'r' ? 1 : 0) + e.value / e.max) / 2, note: `person ${m[1] === 'r' ? 2 : 1} of 2` }
-  if ((m = id.match(/^s(\d+)_sample$/))) return { frac: (Number(m[1]) + e.value / e.max) / t.parts, note: `part ${Number(m[1]) + 1} of ${t.parts}` }
-  if (id === 'h_sample') return { frac: e.value / e.max, note: `step ${e.value} of ${e.max}` }
-  if (id === 'r_double' || id === 'gen') return { frac: e.value / e.max, note: '' }
+  if (id === 'p_sample') return { frac: e.value / e.max, note: `step ${e.value} of ${e.max}` }
+  if (id === 'gen') return { frac: e.value / e.max, note: '' }
   return null
 }
 function onLive(runId, e, cloudRuns) {
   const running = cloudRuns ?? [...active.values()]
-  const t = runId ? running.find((x) => x.runId === runId) : cloudRuns?.find((x) => x.model === 'seedance' && x.stage === 'gen')
+  const t = runId ? running.find((x) => x.runId === runId) : cloudRuns?.find((x) => modelOf(x.model).partner && x.stage === 'gen')
   if (!t || t.state !== 'waiting') return
   const first = (RUN_STAGES[t.model] ?? RUN_STAGES.seedance)[0].id
   if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
@@ -1321,13 +1215,12 @@ $('go').addEventListener('click', async () => {
   if (!canRun(model, where)) return say(`${modelOf(model)[where]}.`, true)
   if (!state.clip) return say('Add a clip first.', true)
   if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
-  const free = open()
-  if (!free && !state.refs.length) return say('Add at least one picture of who takes the moves.', true)
-  if (free && (!state.people[0] || !state.people[1])) return say('Add a picture of each person to put in: left and right.', true)
-  const prompt = free ? null : $('prompt').value.trim()
-  if (!free && !prompt) return say('Say what to do.', true)
+  if (!state.refs.length) return say('Add at least one picture of who takes the moves.', true)
+  drawPrompt()
+  const prompt = $('prompt').value.trim()
+  if (!prompt) return say('Say what to do.', true)
   if (where === 'local' && !CLIP_EXT.test(state.clip.name)) return say('Pick an MP4, MOV or WEBM clip to run on this computer.', true)
-  if (where === 'local' && (free ? state.people : state.refs).some((f) => f.blob.size > 50_000_000)) return say('Pick pictures under 50 MB to run on this computer.', true)
+  if (where === 'local' && state.refs.some((f) => f.blob.size > 50_000_000)) return say('Pick pictures under 50 MB to run on this computer.', true)
   let plan = null
   if (where === 'local' && desk) {
     try {
@@ -1349,11 +1242,11 @@ $('go').addEventListener('click', async () => {
   const secs = seconds()
   const clip = state.clip
   const from = tenth(state.start)
-  const others = free ? state.people : state.refs
+  const others = state.refs
   const take = {
     id: `take-${stamp}`, created: Date.now(), where, model, prompt, secs, length: secs, start: from,
-    quality: free ? null : state.quality, parts: model === 'scail2' ? segmentsOf(scailFrames(secs)).length : 1,
-    pic: (free ? state.people[0]?.blob : state.refs[0]?.blob) ?? null, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
+    quality: state.quality,
+    pic: state.refs[0]?.blob ?? null, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
     bytes0: [clip, ...others].reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
   }
   take.stage = stagesOf(take)[0].id
@@ -1402,7 +1295,7 @@ $('go').addEventListener('click', async () => {
     for (const f of todo) {
       if (!job.live) return
       const ext = f.ext
-      const role = f === part ? 'clip' : free ? (f === state.people[0] ? 'left' : 'right') : `picture-${others.indexOf(f) + 1}`
+      const role = f === part ? 'clip' : `picture-${others.indexOf(f) + 1}`
       const name = where === 'local' ? `${APP}-${stamp}-${role}.${ext}` : `${APP}-${stamp}-${f.name}`
       const send = async () => {
         if (partTooBig(f)) throw new Error(tooBig)
@@ -1418,14 +1311,12 @@ $('go').addEventListener('click', async () => {
     }
     move(take, 'queue')
     drawLive(take)
-    take.graph = free
-      ? graphOf(model, { where, clip: part.uploaded[slot], start: offset, secs, w: clip.w, h: clip.h, left: state.people[0].uploaded[slot], right: state.people[1].uploaded[slot], seed: Math.floor(Math.random() * 2 ** 31) })
-      : seedanceGraph({ clipName: part.uploaded[slot], start: offset, length: secs, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt })
+    take.graph = graphOf(model, { where, clipName: part.uploaded[slot], start: offset, length: secs, w: clip.w, h: clip.h, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt, seed: Math.floor(Math.random() * 2 ** 31) })
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model, partner: where === 'local' && !!modelOf(take.model).partner }), lateRun(take))
     if (take.stopping) return stopRun(take)
-    if (where === 'cloud' && !cloud.live && model === 'seedance') move(take, 'gen')
+    if (where === 'cloud' && !cloud.live && modelOf(model).partner) move(take, 'gen')
     await saveTake(take)
     if (await job.mine()) watch(take, job)
   } catch (err) {
@@ -1586,27 +1477,84 @@ async function drawHistory() {
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     const tag = h('span', { class: 'tag' }, tagText(t))
     let shot
+    let dock = null
     if (t.state === 'done') {
-      shot = h('div', { class: 'shot' },
-        silent(h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '', ...comfyFileAttr(t.file) })), tag,
-        t.source ? h('div', { class: 'inset', title: 'The part of your clip' }, silent(h('video', { src: urlOf(`${t.id}s`, t.source), muted: '', loop: '', playsinline: '', autoplay: '' }))) : null)
+      const result = silent(h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '', ...comfyFileAttr(t.file) }))
+      const pair = t.source ? slider(quietVideo(urlOf(`${t.id}r`, t.result)), quietVideo(urlOf(`${t.id}s`, t.source))) : null
+      shot = h('div', { class: 'shot' }, result, pair?.box, tag)
+      dock = resultDock(t, result, pair)
     } else {
       const at = stagesOf(t).find((x) => x.id === t.failedAt)
       shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'))), tag)
     }
-    const save = t.state === 'done'
-      ? h('a', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', href: urlOf(`${t.id}r`, t.result), download: `character-swap-${t.id}.mp4`, 'data-track': 'download' }, 'Download')
-      : null
-    shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card', style: 'margin:0' }, shot,
-      h('figcaption', { class: 'cap' }, h('p', {}, captionOf(t)), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, modelOf(t.model).name), h('span', {}, `${t.secs} s`), save,
-        t.state === 'done' ? openButton(t) : null,
-        h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete'))))) })
+    shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card', style: 'margin:0' }, shot, dock,
+      h('figcaption', { class: 'cap' }, h('p', {}, captionOf(t)), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, modelOf(t.model).name), h('span', {}, `${t.secs} s`),
+        h('button', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete'))))) })
   }
   runsNow = shown
   stage.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('button', { class: 'chip', style: 'display:inline-flex;align-items:center', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => t.graph ? h('button', { type: 'button', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+
+const VIEWS = [['new', 'Result', 'The new clip'], ['compare', 'Compare', 'Slide between your clip and the new one'], ['original', 'Original', 'The part of your clip']]
+const looks = new Map()
+function quietVideo(src) {
+  const v = silent(h('video', { src, muted: '', loop: '', playsinline: '', preload: 'metadata' }))
+  v.draggable = false
+  return v
+}
+function slider(after, before) {
+  after.classList.add('slide-after')
+  before.classList.add('slide-before')
+  const box = h('div', { class: 'slide', 'data-view': 'compare', hidden: '' }, after, before, h('div', { class: 'slide-line' }, h('i')))
+  const set = (v) => box.style.setProperty('--at', `${(Math.min(1, Math.max(0, v)) * 100).toFixed(2)}%`)
+  const follow = (e) => { const r = box.getBoundingClientRect(); set((e.clientX - r.left) / r.width) }
+  const comparing = () => !box.hidden && box.dataset.view === 'compare'
+  box.addEventListener('click', (e) => { if (comparing()) e.stopPropagation() })
+  box.addEventListener('pointerenter', () => { if (!box.hidden && after.paused) after.play().catch(() => {}) })
+  box.addEventListener('pointermove', (e) => { if (comparing()) follow(e) })
+  box.addEventListener('pointerdown', (e) => { if (!comparing()) return; box.setPointerCapture(e.pointerId); follow(e) })
+  const sync = () => {
+    if (!box.isConnected || box.hidden) { after.pause(); before.pause(); return }
+    const want = Math.min(after.currentTime, Math.max(0, (before.duration || after.currentTime) - 0.05))
+    if (Math.abs(before.currentTime - want) > 0.12) before.currentTime = want
+    if (after.paused && !before.paused) before.pause()
+    if (!after.paused && before.paused && !before.ended) before.play().catch(() => {})
+  }
+  for (const ev of ['timeupdate', 'play', 'pause', 'seeked']) after.addEventListener(ev, sync)
+  return {
+    box,
+    show(view) {
+      box.hidden = view === 'new'
+      if (box.hidden) { after.pause(); before.pause(); return }
+      box.dataset.view = view
+      after.play().catch(() => {})
+    }
+  }
+}
+function resultDock(t, result, pair) {
+  const look = looks.get(t.id) ?? { view: 'new' }
+  looks.set(t.id, look)
+  const views = pair ? VIEWS.map(([view, label, title]) => h('button', { type: 'button', 'data-view': view, title, onclick: () => show(view) }, label)) : []
+  const show = (view) => {
+    look.view = view
+    for (const b of views) {
+      b.classList.toggle('on', b.dataset.view === view)
+      b.setAttribute('aria-pressed', String(b.dataset.view === view))
+    }
+    result.hidden = view !== 'new'
+    if (result.hidden) result.pause()
+    else if (result.isConnected) result.play().catch(() => {})
+    pair?.show(view)
+  }
+  show(pair ? look.view : 'new')
+  return h('div', { class: 'ed-dock', role: 'group', 'aria-label': 'Result' },
+    pair ? h('div', { class: 'ed-views' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'View' }, ...views)) : null,
+    h('div', { class: 'ed-actions' },
+      openButton(t),
+      h('a', { class: 'keep', href: urlOf(`${t.id}r`, t.result), download: `character-swap-${t.id}.mp4`, 'data-track': 'download' }, 'Download')))
+}
 
 async function keepInAccount(runId) {
   if (bridge || !(await signedInHere())) return
@@ -1641,7 +1589,7 @@ async function recreate(ex) {
   if (state.model !== 'seedance') setModel('seedance')
   if (r.prompt) $('prompt').value = r.prompt
   state.length = r.length ?? 5
-  state.quality = r.quality ?? '480p'
+  state.quality = r.quality ?? '720p'
   $('quality').value = state.quality
   clearClip()
   state.refs = []
@@ -1662,7 +1610,7 @@ async function ownerChanged() {
   drawBusy()
   await drawHistory()
 }
-addEventListener('comfyappscopy', () => { drawName(); stage.keepView(() => { drawRefs(); drawPeople() }); drawHistory(); drawChoices() })
+addEventListener('comfyappscopy', () => { drawName(); stage.keepView(drawRefs); drawHistory(); drawChoices() })
 drawWords('importWords', () => fillCopy($('clipDrop')))
 
 function appName() {
@@ -1680,13 +1628,11 @@ keepText(`${APP}:prompt`, () => ({ prompt: $('prompt').value }), (saved) => {
 })
 drawCopy()
 drawRefs()
-drawPeople()
 samplesFor('clip', CLIP_SAMPLES, 'video').then((found) => found !== CLIP_SAMPLES && drawClipSamples(found))
 samplesFor('refs', PIC_SAMPLES, 'image').then((found) => {
   if (found === PIC_SAMPLES) return
   picSamples = found
   drawRefs()
-  drawPeople()
 })
 setWhere('cloud', false)
 startWhere(desk, WHERE_KEY, () => setWhere('local', false))
