@@ -185,6 +185,7 @@ import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, drawSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
+import { pairVideos } from '/apps/lib/video-pair.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
 import { hdrViewer, readExr } from '/apps/lib/hdr-viewer.js'
@@ -1010,12 +1011,7 @@ function compare({ before, after, fallback, kind, w, hgt, poster, file, follow =
     })
   }
   if (kind === 'video') {
-    const sync = () => {
-      if (Math.abs(b.currentTime - a.currentTime) > 0.12) b.currentTime = a.currentTime
-      if (a.paused && !b.paused) b.pause()
-      if (!a.paused && b.paused) b.play().catch(() => {})
-    }
-    for (const ev of ['timeupdate', 'play', 'pause', 'seeked']) a.addEventListener(ev, sync)
+    pairVideos(a, b, { retimed: false })
     const play = h('button', { class: 'play', title: 'Play or pause', 'aria-label': 'Play or pause' }, '❚❚')
     play.addEventListener('click', () => { a.paused ? a.play().catch(() => {}) : a.pause() })
     a.addEventListener('play', () => { play.textContent = '❚❚' })

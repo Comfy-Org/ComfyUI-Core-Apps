@@ -576,13 +576,13 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
   flex: 1; min-width: 0;
   font-size: var(--text-body); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+#examples .card.example.ex-pick { cursor: pointer; }
 .ex-use {
   position: absolute; right: 0; bottom: 0; flex: none; height: 32px; padding: 0 14px;
   border-radius: var(--radius-control); background: var(--foreground); color: var(--on-primary);
-  font-size: var(--text-ui); font-weight: 600; opacity: 0; transition: opacity 0.15s;
+  font-size: var(--text-ui); font-weight: 600; opacity: 0; pointer-events: none;
 }
-#examples .card.example:hover .ex-use, #examples .card.example:focus-within .ex-use { position: static; opacity: 1; }
-@media (hover: none) { .ex-use { position: static; opacity: 1; } }
+.ex-use:focus-visible { position: static; opacity: 1; pointer-events: auto; }
 
 .cs { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-height: 360px; }
 .cs-stage {
