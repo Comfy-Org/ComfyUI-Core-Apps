@@ -111,13 +111,13 @@
     </div>
 
     <div>
-      <div class="label">Your product</div>
+      <div class="label">Product</div>
       <div class="media-list" id="refs"></div>
     </div>
 
     <div>
       <div class="field-head" id="clipHead">
-        <div class="label">Your video</div>
+        <div class="label">Video</div>
       </div>
       <div id="clipPick">
         <label class="drop" id="clipDrop">
@@ -144,7 +144,7 @@
     </div>
 
     <div>
-      <label class="label" for="prompt">What to swap</label>
+      <label class="label" for="prompt">Prompt</label>
       <div class="prompt-field">
         <textarea id="prompt">Replace the product in @video1 with the one in @image1.</textarea>
         <button type="button" class="at-open" id="atOpen" aria-haspopup="menu" aria-label="Add a tag" title="Add a tag">@</button>
@@ -155,9 +155,14 @@
       </div>
     </div>
 
+    <div id="modelBox">
+      <label class="label" for="model" data-copy="productSwapModel">Model</label>
+      <select id="model"><option value="seedance">Seedance 2.5</option><option value="flash">Seedance 2.5 Flash</option><option value="h3pika">MiniMax H3 + Pika H3 Flex</option></select>
+    </div>
+
     <div id="opts">
       <label class="label" for="quality">Quality</label>
-      <select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select>
+      <select id="quality"><option>480p</option><option selected>720p</option><option>1080p</option></select>
     </div>
 
     <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
@@ -190,7 +195,7 @@
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
-import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink, refusal } from '/apps/lib/credits.js'
@@ -218,12 +223,21 @@ const runs = ownedRuns(ownerChanged)
 
 const APP = 'product-swap'
 const GPU_SECONDS = 6
-const MODELS = {
-  seedance: { name: 'Seedance 2.5', min: 4, max: 15 },
-  h3: { name: 'MiniMax H3', min: 3, max: 10 }
-}
-const MODEL_AT = { cloud: 'seedance', local: 'h3' }
-const modelOf = (id) => MODELS[id] ?? MODELS.seedance
+const PAID = ['ByteDance2ReferenceNodeV2']
+const MODELS = [
+  { id: 'seedance', name: 'Seedance 2.5', node: 'Seedance 2.5', cloud: true, partner: true },
+  { id: 'flash', name: 'Seedance 2.5 Flash', node: 'Seedance 2.5 Flash', cloud: true, partner: true },
+  { id: 'h3pika', name: 'MiniMax H3 + Pika H3 Flex', cloud: true, local: true }
+]
+const DEFAULT_MODEL = { cloud: 'seedance', local: 'h3pika' }
+const RETIRED = { h3: 'MiniMax H3' }
+const modelOf = (id) => MODELS.find((m) => m.id === id) ?? (RETIRED[id] ? { id, name: RETIRED[id] } : MODELS[0])
+const canRun = (id, where) => modelOf(id)[where] === true
+const LIMITS = { seedance: { min: 4, max: 15 }, flash: { min: 4, max: 15 }, h3pika: { min: 5, max: 15 } }
+const QUALITIES = { seedance: ['480p', '720p', '1080p'], flash: ['480p', '720p'], h3pika: ['480p', '768p'] }
+const DEFAULT_QUALITY = { seedance: '720p', flash: '720p', h3pika: '768p' }
+const H3_SIZES = { '480p': { edge: 480, most: 864 * 480 }, '768p': { edge: 768, most: 1344 * 768 } }
+const OPEN_GPU = { base: 8, perSecond: 17 }
 const KEEP = ' Keep everything else in @video1 the same: the person, the moves, the place, the light and the camera.'
 const PROMPTS = {
   bag: 'Replace the bag in @video1 with the bag in @image1.',
@@ -237,90 +251,126 @@ const FILES = {
   h3Text: { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors', label: 'Qwen3-VL 32B text encoder', size: 15687142551, url: `${HF_H3}/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` },
   h3Vae: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'minimax_h3_video_vae_int8_convrot.safetensors', label: 'H3 video VAE', size: 2811065184, url: `${HF_H3}/vae/minimax_h3_video_vae_int8_convrot.safetensors` },
   h3Audio: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'minimax_h3_audio_vae_fp32.safetensors', label: 'H3 sound VAE', size: 605254808, url: `${HF_H3}/vae/minimax_h3_audio_vae_fp32.safetensors` },
-  h3Turbo: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors', label: 'H3 4-step speed-up LoRA', size: 1956193000, url: `${HF_H3}/loras/minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors` }
+  pika: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'pika_h3_flex_ref2va_v1_bf16.safetensors', label: 'Pika H3 Flex LoRA', size: 1956172304, url: `${HF_H3}/loras/pika_h3_flex_ref2va_v1_bf16.safetensors` }
 }
+const CLOUD_VAE = 'minimax_h3_video_vae_fp16.safetensors'
 const LOCAL_FILES = Object.values(FILES)
-const LOCAL_NODES = ['MiniMaxH3ReferenceToVideo', 'VideoFrameSample', 'GetImageSize', 'ComfyMathExpression', 'RebatchImages', 'RepeatImageBatch', 'ComfySwitchNode', 'ImageFromBatch', 'BatchImagesNode']
+const LOCAL_NODES = ['MiniMaxH3ReferenceToVideo', 'VideoFrameSample', 'GetImageSize', 'ComfyMathExpression', 'RebatchImages', 'RepeatImageBatch', 'ComfySwitchNode', 'ImageFromBatch', 'BatchImagesNode', 'ImageScale', 'ManualSigmas']
 const H3_FPS = 24
+const PIKA_SIGMAS = '1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0'
 const SAVE_AUTO = { format: 'auto', codec: 'auto', 'format.codec': 'auto' }
 
-function pipeOf(where) {
-  if (where === 'local') return [
+function pipeOf(id) {
+  if (id === 'h3pika') return [
     { title: copy('productSwapCutTitle'), how: copy('productSwapLocalCutHow') },
     { title: copy('productSwapMakeTitle'), how: copy('productSwapLocalMakeHow') }
   ]
   return [
     { title: 'Cut your clip', how: 'Comfy Cloud cuts the part of the clip you chose.' },
-    { title: 'Make the new clip', how: 'Seedance 2.5 makes the clip again with your product in place of the thing you named, and keeps the rest the same.' }
+    { title: 'Make the new clip', how: copy('productSwapMakeHow', { model: modelOf(id).name }, `${modelOf(id).name} makes the clip again with your product in place of the thing you named, and keeps the rest the same.`) }
   ]
 }
+const partnerStages = (name) => [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'gen', label: () => copy('productSwapMaking', { model: name }, `${name} is making your video`) }, { id: 'save', label: 'Saving the new clip' }]
+const H3_STAGES = [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'make', label: () => copy('productSwapH3Making') }, { id: 'save', label: 'Saving the new clip' }]
 const RUN_STAGES = {
-  seedance: [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'gen', label: 'Seedance 2.5 is making your video' }, { id: 'save', label: 'Saving the new clip' }],
-  h3: [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'make', label: () => copy('productSwapH3Making') }, { id: 'save', label: 'Saving the new clip' }]
+  seedance: partnerStages('Seedance 2.5'),
+  flash: partnerStages('Seedance 2.5 Flash'),
+  h3pika: H3_STAGES,
+  h3: H3_STAGES
 }
+const PARTNER_NODES = [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']]
+const H3_NODES = [[/^(cut|parts|p_\w+|h_(count|frames_24|repeat|slow|in_fps|each|repeated|joined|frames_in|timed|24fps|ref|ref_count|pad|last|tail|padded|ref_frames))$/, 'prep'], [/^h_sample$/, 'make'], [/^(out_video|save)$/, 'save']]
 const KEY_NODES = {
-  seedance: [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']],
-  h3: [[/^(cut|parts|h_count|h_frames_24|h_repeat|h_slow|h_in_fps|h_each|h_repeated|h_joined|h_frames_in|h_timed|h_24fps|h_ref|h_ref_count|h_pad|h_last|h_tail|h_padded|h_ref_frames)$/, 'prep'], [/^h_sample$/, 'make'], [/^(out_video|save)$/, 'save']]
+  seedance: PARTNER_NODES,
+  flash: PARTNER_NODES,
+  h3pika: H3_NODES,
+  h3: H3_NODES
 }
-const SAMPLING = { seedance: { node: 'gen', stage: 'gen' }, h3: { node: 'h_sample', stage: 'make' } }
+const H3_SAMPLING = { node: 'h_sample', stage: 'make' }
+const SAMPLING = { seedance: { node: 'gen', stage: 'gen' }, flash: { node: 'gen', stage: 'gen' }, h3pika: H3_SAMPLING, h3: H3_SAMPLING }
 const runStages = (t) => RUN_STAGES[t.model] ?? RUN_STAGES.seedance
 
 const o = (id, i = 0) => [id, i]
-function workSize(w, h, pixels, step = 32) {
-  const k = Math.sqrt(pixels / (w * h))
-  return [Math.max(step, Math.round((w * k) / step) * step), Math.max(step, Math.round((h * k) / step) * step)]
+function h3Size(w, h, { edge, most }, step = 32) {
+  const k = edge / Math.min(w, h)
+  const fit = Math.min(1, Math.sqrt(most / (w * k * h * k)))
+  return [Math.max(step, Math.round((w * k * fit) / step) * step), Math.max(step, Math.round((h * k * fit) / step) * step)]
 }
 function h3Length(secs) {
   const n = Math.max(5, Math.round(secs * H3_FPS))
   return n + ((((5 - (n % 17)) % 17) + 17) % 17)
 }
-
-function h3Graph({ clipName, start, length, w, h, refNames, prompt, seed }) {
+function usedPictures(refNames, prompt) {
   const named = refNames.map((_, i) => prompt.includes(`@image${i + 1}`))
   const used = named.some(Boolean) ? refNames.filter((_, i) => named[i]) : refNames
-  const text = used.reduce((t, name, j) => t.replaceAll(`@image${refNames.indexOf(name) + 1}`, `<Picture ${j + 1}>`), prompt + KEEP).replaceAll('@video1', '<Video 1>')
-  const [W, H] = workSize(w, h, 864 * 480)
-  const frames = h3Length(length)
+  const renumber = (text) => used.reduce((t, name, j) => t.replaceAll(`@image${refNames.indexOf(name) + 1}`, `@picture${j + 1}`), text).replaceAll('@picture', '@image')
+  return { used, renumber }
+}
+const h3Tags = (text) => text.replace(/@video(\d+)/g, '<Video $1>').replace(/@image(\d+)/g, '<Picture $1>')
+
+function pikaPrompt(ask, pictures) {
+  const pics = Array.from({ length: pictures }, (_, i) => `<Picture ${i + 1}>`)
+  const swap = h3Tags(ask).trim().replace(/([^.!?])$/, '$1.')
+  return [
+    'subject_definitions:',
+    '<Video 1>: the source video.',
+    `${pics.join(', ')}: the new product${pictures > 1 ? ', seen from different sides' : ''}.`,
+    `summary: [video editing] ${swap}`,
+    'retention_analysis:',
+    '<Video 1>: partially_preserved - the people, their moves, the place, the light, the camera and the timing stay the same; only the thing being swapped changes.',
+    ...pics.map((p) => `${p}: fully_preserved - the product's shape, proportions, colors, materials, label and printed words.`),
+    `detailed_description: ${swap} The new product takes the place of the old one throughout <Video 1>: held, worn or placed the same way, at the same size and angle, with the same light and shadows on it. Everything else in <Video 1> stays exactly the same.`,
+    'overall_soundscape: The original sound of <Video 1>, unchanged.',
+    'non_diegetic_music: None.'
+  ].join('\n')
+}
+
+function h3PikaGraph({ where, clipName, start, length, w, h, quality = '768p', refNames, prompt, seed }) {
+  const { used, renumber } = usedPictures(refNames, prompt)
+  const frames = Math.max(5, Math.round(length * H3_FPS))
+  const padded = h3Length(length)
+  const [W, H] = h3Size(w, h, H3_SIZES[quality] ?? H3_SIZES['768p'])
   const g = {
     clip: { class_type: 'LoadVideo', inputs: { file: clipName } },
     cut: { class_type: 'Video Slice', inputs: { video: o('clip'), start_time: start, duration: length, strict_duration: false } },
     parts: { class_type: 'GetVideoComponents', inputs: { video: o('cut') } },
-    h_count: { class_type: 'GetImageSize', inputs: { image: o('parts', 0) } },
-    h_frames_24: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, round(a * ${H3_FPS} / b))`, 'values.a': o('h_count', 2), 'values.b': o('parts', 2) } },
-    h_repeat: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, ceil(${H3_FPS} / a))`, 'values.a': o('parts', 2) } },
-    h_slow: { class_type: 'ComfyMathExpression', inputs: { expression: `a < ${H3_FPS}`, 'values.a': o('parts', 2) } },
-    h_in_fps: { class_type: 'ComfyMathExpression', inputs: { expression: 'a * b', 'values.a': o('parts', 2), 'values.b': o('h_repeat', 1) } },
-    h_each: { class_type: 'RebatchImages', inputs: { images: o('parts', 0), batch_size: 1 } },
-    h_repeated: { class_type: 'RepeatImageBatch', inputs: { image: o('h_each'), amount: o('h_repeat', 1) } },
-    h_joined: { class_type: 'RebatchImages', inputs: { images: o('h_repeated'), batch_size: 4096 } },
-    h_frames_in: { class_type: 'ComfySwitchNode', inputs: { switch: o('h_slow', 2), on_false: o('parts', 0), on_true: o('h_joined') } },
-    h_timed: { class_type: 'CreateVideo', inputs: { images: o('h_frames_in'), fps: o('h_in_fps', 0) } },
-    h_24fps: { class_type: 'VideoFrameSample', inputs: { video: o('h_timed'), num_frames: o('h_frames_24', 1), strategy: 'uniform', seed: 0 } },
-    h_ref: { class_type: 'GetVideoComponents', inputs: { video: o('h_24fps') } },
-    h_ref_count: { class_type: 'GetImageSize', inputs: { image: o('h_ref', 0) } },
-    h_pad: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, ${frames} - a)`, 'values.a': o('h_ref_count', 2) } },
-    h_last: { class_type: 'ImageFromBatch', inputs: { image: o('h_ref', 0), batch_index: -1, length: 1 } },
-    h_tail: { class_type: 'RepeatImageBatch', inputs: { image: o('h_last'), amount: o('h_pad', 1) } },
-    h_padded: { class_type: 'BatchImagesNode', inputs: { 'images.image0': o('h_ref', 0), 'images.image1': o('h_tail') } },
-    h_ref_frames: { class_type: 'ImageFromBatch', inputs: { image: o('h_padded'), batch_index: 0, length: frames } },
     src_save: { class_type: 'SaveVideo', inputs: { video: o('cut'), filename_prefix: `apps/${APP}/source`, ...SAVE_AUTO } },
+    p_count: { class_type: 'GetImageSize', inputs: { image: o('parts', 0) } },
+    p_frames_24: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, round(a * ${H3_FPS} / b))`, 'values.a': o('p_count', 2), 'values.b': o('parts', 2) } },
+    p_repeat: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, ceil(${H3_FPS} / a))`, 'values.a': o('parts', 2) } },
+    p_slow: { class_type: 'ComfyMathExpression', inputs: { expression: `a < ${H3_FPS}`, 'values.a': o('parts', 2) } },
+    p_in_fps: { class_type: 'ComfyMathExpression', inputs: { expression: 'a * b', 'values.a': o('parts', 2), 'values.b': o('p_repeat', 1) } },
+    p_each: { class_type: 'RebatchImages', inputs: { images: o('parts', 0), batch_size: 1 } },
+    p_repeated: { class_type: 'RepeatImageBatch', inputs: { image: o('p_each'), amount: o('p_repeat', 1) } },
+    p_joined: { class_type: 'RebatchImages', inputs: { images: o('p_repeated'), batch_size: 4096 } },
+    p_frames_in: { class_type: 'ComfySwitchNode', inputs: { switch: o('p_slow', 2), on_false: o('parts', 0), on_true: o('p_joined') } },
+    p_timed: { class_type: 'CreateVideo', inputs: { images: o('p_frames_in'), fps: o('p_in_fps', 0) } },
+    p_24: { class_type: 'VideoFrameSample', inputs: { video: o('p_timed'), num_frames: o('p_frames_24', 1), strategy: 'uniform', seed: 0 } },
+    p_src: { class_type: 'GetVideoComponents', inputs: { video: o('p_24') } },
+    p_fit: { class_type: 'ImageScale', inputs: { image: o('p_src'), upscale_method: 'lanczos', width: W, height: H, crop: 'center' } },
+    p_fit_count: { class_type: 'GetImageSize', inputs: { image: o('p_fit') } },
+    p_missing: { class_type: 'ComfyMathExpression', inputs: { expression: `max(1, ${padded} - a)`, 'values.a': o('p_fit_count', 2) } },
+    p_last: { class_type: 'ImageFromBatch', inputs: { image: o('p_fit'), batch_index: -1, length: 1 } },
+    p_tail: { class_type: 'RepeatImageBatch', inputs: { image: o('p_last'), amount: o('p_missing', 1) } },
+    p_pad: { class_type: 'BatchImagesNode', inputs: { 'images.image0': o('p_fit'), 'images.image1': o('p_tail') } },
+    p_ref: { class_type: 'ImageFromBatch', inputs: { image: o('p_pad'), batch_index: 0, length: padded } },
     h_unet: { class_type: 'UNETLoader', inputs: { unet_name: FILES.h3.name, weight_dtype: 'default' } },
-    h_turbo: { class_type: 'LoraLoaderModelOnly', inputs: { model: o('h_unet'), lora_name: FILES.h3Turbo.name, strength_model: 1 } },
+    h_pika: { class_type: 'LoraLoaderModelOnly', inputs: { model: o('h_unet'), lora_name: FILES.pika.name, strength_model: 1 } },
     h_clip: { class_type: 'CLIPLoader', inputs: { clip_name: FILES.h3Text.name, type: 'minimax', device: 'default' } },
-    h_vae: { class_type: 'VAELoader', inputs: { vae_name: FILES.h3Vae.name } },
+    h_vae: { class_type: 'VAELoader', inputs: { vae_name: where === 'cloud' ? CLOUD_VAE : FILES.h3Vae.name } },
     h_audio_vae: { class_type: 'VAELoader', inputs: { vae_name: FILES.h3Audio.name } },
     h_r2v: { class_type: 'MiniMaxH3ReferenceToVideo', inputs: {
-      clip: o('h_clip'), prompt: text, width: W, height: H, length: frames, ref_image_size: 'match', vae: o('h_vae'), audio_vae: o('h_audio_vae'),
-      'ref_videos.ref_video_0': o('h_ref_frames'), 'ref_video_audios.ref_video_audio_0': o('parts', 1)
+      clip: o('h_clip'), prompt: pikaPrompt(renumber(prompt), used.length), width: W, height: H, length: padded, ref_image_size: 'match', vae: o('h_vae'), audio_vae: o('h_audio_vae'),
+      'ref_videos.ref_video_0': o('p_ref'), 'ref_video_audios.ref_video_audio_0': o('parts', 1)
     } },
     h_noise: { class_type: 'RandomNoise', inputs: { noise_seed: seed } },
-    h_guide: { class_type: 'BasicGuider', inputs: { model: o('h_turbo'), conditioning: o('h_r2v', 0) } },
-    h_pick: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'res_multistep' } },
-    h_steps: { class_type: 'BasicScheduler', inputs: { model: o('h_turbo'), scheduler: 'simple', steps: 4, denoise: 1 } },
+    h_guide: { class_type: 'BasicGuider', inputs: { model: o('h_pika'), conditioning: o('h_r2v', 0) } },
+    h_pick: { class_type: 'KSamplerSelect', inputs: { sampler_name: 'lcm' } },
+    h_steps: { class_type: 'ManualSigmas', inputs: { sigmas: PIKA_SIGMAS } },
     h_sample: { class_type: 'SamplerCustomAdvanced', inputs: { noise: o('h_noise'), guider: o('h_guide'), sampler: o('h_pick'), sigmas: o('h_steps'), latent_image: o('h_r2v', 1) } },
     h_frames: { class_type: 'VAEDecode', inputs: { samples: o('h_sample'), vae: o('h_vae') } },
-    h_sound: { class_type: 'VAEDecodeAudio', inputs: { samples: o('h_sample'), vae: o('h_audio_vae') } },
-    out_video: { class_type: 'CreateVideo', inputs: { images: o('h_frames'), audio: o('h_sound'), fps: H3_FPS } },
+    h_trim: { class_type: 'ImageFromBatch', inputs: { image: o('h_frames'), batch_index: 0, length: frames } },
+    out_video: { class_type: 'CreateVideo', inputs: { images: o('h_trim'), audio: o('parts', 1), fps: H3_FPS } },
     save: { class_type: 'SaveVideo', inputs: { video: o('out_video'), filename_prefix: `apps/${APP}/result`, ...SAVE_AUTO } }
   }
   used.forEach((name, i) => {
@@ -330,14 +380,15 @@ function h3Graph({ clipName, start, length, w, h, refNames, prompt, seed }) {
   return g
 }
 
-function seedanceGraph({ clipName, start, length, quality = '480p', refNames, prompt }) {
+function seedanceGraph({ model = 'seedance', clipName, start, length, quality = '720p', refNames, prompt }) {
+  const { used, renumber } = usedPictures(refNames, prompt)
   const g = {
     v: { class_type: 'LoadVideo', inputs: { file: clipName } },
     cut: { class_type: 'Video Slice', inputs: { video: ['v', 0], start_time: start, duration: length, strict_duration: false } },
     src_save: { class_type: 'SaveVideo', inputs: { video: ['cut', 0], filename_prefix: `apps/${APP}/source`, format: 'auto', codec: 'auto' } },
     gen: { class_type: 'ByteDance2ReferenceNodeV2', inputs: {
-      model: 'Seedance 2.5',
-      'model.prompt': prompt + KEEP,
+      model: modelOf(model).node ?? MODELS[0].node,
+      'model.prompt': renumber(prompt + KEEP),
       'model.resolution': quality,
       'model.ratio': 'adaptive',
       'model.duration': Math.min(30, Math.max(4, Math.round(length))),
@@ -352,16 +403,13 @@ function seedanceGraph({ clipName, start, length, quality = '480p', refNames, pr
     } },
     save: { class_type: 'SaveVideo', inputs: { video: ['gen', 0], filename_prefix: `apps/${APP}/result`, format: 'auto', codec: 'auto' } }
   }
-  const named = refNames.map((_, i) => prompt.includes(`@image${i + 1}`))
-  const used = named.some(Boolean) ? refNames.filter((_, i) => named[i]) : refNames
-  const renumber = (text) => used.reduce((t, name, j) => t.replaceAll(`@image${refNames.indexOf(name) + 1}`, `@picture${j + 1}`), text).replaceAll('@picture', '@image')
-  g.gen.inputs['model.prompt'] = renumber(g.gen.inputs['model.prompt'])
   used.forEach((name, i) => {
     g[`img${i + 1}`] = { class_type: 'LoadImage', inputs: { image: name } }
     g.gen.inputs[`model.reference_images.image_${i + 1}`] = [`img${i + 1}`, 0]
   })
   return g
 }
+const graphOf = (model, args) => (model === 'h3pika' ? h3PikaGraph(args) : seedanceGraph({ ...args, model }))
 
 const bridge = window.comfyDesktopApps
 const desk = localDesk(bridge)
@@ -660,29 +708,37 @@ const allTakes = () => takeDb.all()
 const dropTake = (t) => takeDb.drop(t)
 
 const WHERE_KEY = `${APP}:where`
-const state = { where: 'cloud', clip: null, start: 0, end: 0, length: 5, quality: '480p', refs: [] }
-const current = () => modelOf(MODEL_AT[state.where])
-const MIN_CLIP = Math.min(...Object.values(MODELS).map((m) => m.min))
+const modelKey = (where) => `${APP}:${where}-model`
+const state = { where: 'cloud', model: DEFAULT_MODEL.cloud, clip: null, start: 0, end: 0, length: LIMITS[DEFAULT_MODEL.cloud].max, quality: DEFAULT_QUALITY[DEFAULT_MODEL.cloud], refs: [] }
+const current = () => modelOf(state.model)
+const limits = () => LIMITS[state.model] ?? LIMITS[DEFAULT_MODEL.cloud]
+const storedModel = (where) => {
+  let id = null
+  try { id = localStorage.getItem(modelKey(where)) } catch {}
+  return id && canRun(id, where) ? id : DEFAULT_MODEL[where]
+}
 const tenth = (s) => Math.round(s * 10) / 10
 const clipEnd = () => Math.floor(state.clip.duration * 10) / 10
-const clipShort = () => !!state.clip && clipEnd() < current().min
-const shortText = () => `This clip is ${clipEnd().toFixed(1)} s. ${current().name} needs at least ${current().min} s.`
+const clipShort = () => !!state.clip && clipEnd() < limits().min
+const needsText = () => copy('productSwapNeeds', { model: current().name, min: limits().min, max: limits().max }, `${current().name} needs ${limits().min} to ${limits().max} seconds.`)
+const shortText = () => `${copy('productSwapClipIs', { secs: clipEnd().toFixed(1) }, `This clip is ${clipEnd().toFixed(1)} s.`)} ${needsText()}`
 const seconds = () => (state.clip ? tenth(state.end - state.start) : state.length)
 function settle() {
   if (state.where === 'local' && localOff) state.where = 'cloud'
-  state.length = Math.max(current().min, Math.min(current().max, state.length))
+  if (!canRun(state.model, state.where)) state.model = storedModel(state.where)
+  state.length = Math.max(limits().min, Math.min(limits().max, state.length))
 }
 
 let priceTurn = 0
+function priceItem(secs) {
+  const ask = { model: state.model, where: 'cloud', clipName: 'clip.mp4', start: 0, length: secs, w: 1280, h: 720, quality: state.quality, refNames: state.refs.map((_, i) => `picture-${i + 1}.png`), prompt: '', seed: 0 }
+  if (!current().partner) return { workflow: graphOf(state.model, ask), gpu: OPEN_GPU.base + OPEN_GPU.perSecond * secs }
+  return { workflow: graphOf(state.model, ask), hints: { gen: { inputSeconds: secs } }, gpu: GPU_SECONDS }
+}
 async function drawPrice() {
   const turn = ++priceTurn
   if (state.where === 'local') { $('goPrice').textContent = '· free'; $('goPrice').title = ''; return }
-  const secs = seconds()
-  const est = await priceRun([{
-    workflow: seedanceGraph({ clipName: 'clip.mp4', start: 0, length: secs, quality: state.quality, refNames: state.refs.map((_, i) => `picture-${i + 1}.png`), prompt: '' }),
-    hints: { gen: { inputSeconds: secs } },
-    gpu: GPU_SECONDS
-  }]).catch(() => null)
+  const est = await priceWhole([priceItem(seconds())], PAID).catch(() => null)
   if (turn !== priceTurn) return
   $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
@@ -690,7 +746,7 @@ async function drawPrice() {
 function drawHow() {
   $('how').replaceChildren(
     h('h2', {}, copy('productSwapHowHeading', { model: current().name, where: copy(state.where === 'local' ? 'whereLocal' : 'whereCloud') })),
-    h('ol', {}, ...pipeOf(state.where).map((s) => h('li', {}, h('b', {}, s.title), `. ${s.how}`))))
+    h('ol', {}, ...pipeOf(state.model).map((s) => h('li', {}, h('b', {}, s.title), `. ${s.how}`))))
 }
 function drawHowWhere() {
   const local = state.where === 'local'
@@ -702,7 +758,7 @@ function drawHowWhere() {
     n.dataset.line = key
     n.textContent = line
   }
-  const { min, max } = current()
+  const { min, max } = limits()
   const clip = copy('howClipSeconds', { min, max }, `Pick ${min} to ${max} seconds of it.`)
   for (const n of [...$('how-short').content.querySelectorAll('[data-how-clip]'), ...document.querySelectorAll('[data-how-clip]')]) {
     n.dataset.min = String(min)
@@ -710,14 +766,22 @@ function drawHowWhere() {
     n.textContent = clip
   }
 }
+function drawQuality() {
+  const list = QUALITIES[state.model] ?? QUALITIES.seedance
+  if (!list.includes(state.quality)) state.quality = DEFAULT_QUALITY[state.model] ?? list[0]
+  $('quality').replaceChildren(...list.map((value) => h('option', {}, value)))
+  $('quality').value = state.quality
+}
 function drawChoices() {
   settle()
   const local = state.where === 'local'
   for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
   $('localBox').hidden = !local || !!desk
-  $('opts').hidden = local
-  $('clipDrop').title = `A clip with a product in it. You pick ${current().min} to ${current().max} seconds of it.`
-  if (state.clip) { fitSpan(); drawTrim() }
+  $('modelBox').hidden = local
+  $('model').value = state.model
+  drawQuality()
+  $('clipDrop').title = copy('productSwapClipHint', { min: limits().min, max: limits().max }, `A clip with a product in it. You pick ${limits().min} to ${limits().max} seconds of it.`)
+  if (state.clip) { fitSpan(state.length); drawTrim() }
   drawPartner()
   drawPrice()
   drawHow()
@@ -727,17 +791,25 @@ function drawChoices() {
 function setWhere(where, save = true) {
   state.where = where === 'local' && !localOff ? 'local' : 'cloud'
   if (save) localStorage.setItem(WHERE_KEY, state.where)
+  state.model = storedModel(state.where)
   drawChoices()
   if (state.where === 'local' && !localReady && !desk) connect()
 }
+function setModel(id) {
+  if (!canRun(id, state.where)) return
+  state.model = id
+  try { localStorage.setItem(modelKey(state.where), id) } catch {}
+  drawChoices()
+}
 $('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, byUser(e)) })
+$('model').addEventListener('change', (e) => setModel(e.target.value))
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawPrice() })
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
 const CLIP_EXT = /\.(mp4|mov|webm)$/i
 const clipChoice = latestChoice()
-async function setClip(blob, name) {
+async function setClip(blob, name, length = limits().max) {
   const chosen = clipChoice.choose()
   const refused = await attachRef(blob, ['video'])
   if (!chosen()) return
@@ -750,7 +822,6 @@ async function setClip(blob, name) {
   const ok = await new Promise((done) => { v.onloadedmetadata = () => done(true); v.onerror = () => done(false) })
   if (!chosen()) return URL.revokeObjectURL(url)
   if (!ok || !Number.isFinite(v.duration)) return refuseClip(url, 'This clip would not play here. Try an MP4.')
-  if (v.duration < MIN_CLIP) return refuseClip(url, `Pick a clip at least ${MIN_CLIP} seconds long.`)
   if (state.clip) URL.revokeObjectURL(state.clip.url)
   $('clipVideo').src = url
   $('clipInfo').textContent = v.videoWidth && v.videoHeight ? `${v.videoWidth} × ${v.videoHeight}` : ''
@@ -758,6 +829,7 @@ async function setClip(blob, name) {
   stage.remember($('clipFile'), [new File([blob], name, { type: blob.type })])
   state.start = 0
   state.end = 0
+  state.length = length
   fitSpan(state.length)
   $('clipPick').hidden = true
   $('clipShow').hidden = false
@@ -786,7 +858,7 @@ function clearClip() {
 }
 
 function fitSpan(length = state.end - state.start) {
-  const { min, max } = current()
+  const { min, max } = limits()
   const top = clipEnd()
   if (top < min) { state.start = 0; state.end = top; return }
   const len = tenth(Math.min(max, top, Math.max(min, length)))
@@ -794,7 +866,7 @@ function fitSpan(length = state.end - state.start) {
   state.end = tenth(state.start + len)
 }
 function moveEdge(edge, t) {
-  const { min, max } = current()
+  const { min, max } = limits()
   if (edge === 'start') state.start = tenth(Math.min(state.end - min, Math.max(state.end - max, 0, t)))
   else state.end = tenth(Math.max(state.start + min, Math.min(state.start + max, clipEnd(), t)))
 }
@@ -807,7 +879,7 @@ const clock = (s) => `${Math.floor(tenth(s) / 60)}:${(tenth(s) % 60).toFixed(1).
 function drawTrim() {
   const clip = state.clip
   if (!clip) return
-  const { min, max } = current()
+  const { min, max } = limits()
   const at = (s) => `${(s / clip.duration) * 100}%`
   const short = clipShort()
   $('trim').classList.toggle('short', short)
@@ -1109,7 +1181,7 @@ function stageOfNode(t, node) {
 }
 function onLive(runId, e, cloudRuns) {
   const running = cloudRuns ?? [...active.values()]
-  const t = runId ? running.find((x) => x.runId === runId) : cloudRuns?.find((x) => x.model === 'seedance' && x.stage === 'gen')
+  const t = runId ? running.find((x) => x.runId === runId) : cloudRuns?.find((x) => modelOf(x.model).partner && x.stage === 'gen')
   if (!t || t.state !== 'waiting') return
   const sampling = SAMPLING[t.model] ?? SAMPLING.seedance
   if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
@@ -1121,7 +1193,7 @@ function onLive(runId, e, cloudRuns) {
   if (e.kind === 'progress' && e.max > 1 && String(e.node) === sampling.node && order(t, sampling.stage) >= order(t, t.stage)) {
     move(t, sampling.stage)
     t.real = Math.min(1, e.value / e.max)
-    if (t.model === 'h3') t.note = copy('productSwapSamplingStep', { n: e.value, total: e.max })
+    if (sampling === H3_SAMPLING) t.note = copy('productSwapSamplingStep', { n: e.value, total: e.max })
   }
   if (e.kind === 'text' && e.node === 'gen' && e.text) t.note = e.text.split('\n').filter(Boolean).pop()
   if (e.kind === 'success') wakes.get(t.id)?.()
@@ -1168,15 +1240,19 @@ const uploadSlot = (take) => uploadKey(take.owner, take.where, take.where === 'l
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   settle()
-  const { where } = state
-  const model = MODEL_AT[where]
+  const { where, model } = state
   if (!state.clip) return say('Add a clip first.', true)
   if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
   if (!state.refs.length) return say('Add a picture of your product.', true)
   const prompt = $('prompt').value.trim()
   if (!prompt) return say('Say what to swap.', true)
-  if (where === 'local' && !CLIP_EXT.test(state.clip.name)) return say(copy('productSwapLocalClipType'), true)
-  if (where === 'local' && state.refs.some((f) => f.blob.size > 50_000_000)) return say(copy('productSwapLocalPictureSize'), true)
+  const quality = (QUALITIES[model] ?? []).includes(state.quality) ? state.quality : DEFAULT_QUALITY[model]
+  const clip = state.clip
+  const refs = [...state.refs]
+  const from = tenth(state.start)
+  const secs = Math.max(LIMITS[model].min, Math.min(LIMITS[model].max, seconds()))
+  if (where === 'local' && !CLIP_EXT.test(clip.name)) return say(copy('productSwapLocalClipType'), true)
+  if (where === 'local' && refs.some((f) => f.blob.size > 50_000_000)) return say(copy('productSwapLocalPictureSize'), true)
   let plan = null
   if (where === 'local' && desk) {
     try {
@@ -1193,13 +1269,9 @@ $('go').addEventListener('click', async () => {
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const stamp = Date.now().toString(36)
-  const secs = seconds()
-  const clip = state.clip
-  const refs = [...state.refs]
-  const from = tenth(state.start)
   const take = {
     id: `take-${stamp}`, created: Date.now(), where, model, prompt, secs, length: secs, start: from,
-    quality: where === 'cloud' ? state.quality : null, pic: refs[0].blob, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
+    quality, pic: refs[0].blob, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
     bytes0: [clip, ...refs].reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
   }
   take.stage = stagesOf(take)[0].id
@@ -1263,14 +1335,12 @@ $('go').addEventListener('click', async () => {
     move(take, 'queue')
     drawLive(take)
     const refNames = refs.map((r) => r.uploaded[slot])
-    take.graph = where === 'local'
-      ? h3Graph({ clipName: part.uploaded[slot], start: offset, length: secs, w: clip.w, h: clip.h, refNames, prompt, seed: Math.floor(Math.random() * 2 ** 31) })
-      : seedanceGraph({ clipName: part.uploaded[slot], start: offset, length: secs, quality: take.quality, refNames, prompt })
+    take.graph = graphOf(model, { where, clipName: part.uploaded[slot], start: offset, length: secs, w: clip.w, h: clip.h, quality: take.quality, refNames, prompt, seed: Math.floor(Math.random() * 2 ** 31) })
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model }), lateRun(take))
     if (take.stopping) return stopRun(take)
-    if (where === 'cloud' && !cloud.live) move(take, 'gen')
+    if (where === 'cloud' && !cloud.live) move(take, (SAMPLING[model] ?? SAMPLING.seedance).stage)
     await saveTake(take)
     if (await job.mine()) watch(take, job)
   } catch (err) {
@@ -1523,14 +1593,14 @@ async function recreate(ex) {
   const r = ex.remix ?? {}
   say(`Loading "${ex.title}"…`)
   if (r.prompt) $('prompt').value = r.prompt
-  state.length = r.length ?? 5
-  state.quality = r.quality ?? '480p'
+  if (MODELS.some((m) => m.id === r.model)) setModel(r.model)
+  state.quality = (QUALITIES[state.model] ?? []).includes(r.quality) ? r.quality : DEFAULT_QUALITY[state.model]
   $('quality').value = state.quality
   clearClip()
   state.refs = []
   for (const src of r.refs ?? []) await addRef(await (await fetch(src)).blob(), src.split('/').pop())
   drawRefs()
-  if (r.clip) await setClip(await (await fetch(r.clip)).blob(), r.clip.split('/').pop())
+  if (r.clip) await setClip(await (await fetch(r.clip)).blob(), r.clip.split('/').pop(), r.length ?? limits().max)
   say(`Recreating "${ex.title}". Change anything, then Generate.`)
   showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
@@ -1569,7 +1639,7 @@ function drawName() {
   $('appName').textContent = name
 }
 function drawPartner() {
-  $('where').dataset.partnerModel = state.where === 'cloud' ? current().name : ''
+  $('where').dataset.partnerModel = current().partner ? current().name : ''
 }
 
 keepText(`${APP}:prompt`, () => ({ prompt: $('prompt').value }), (saved) => {
