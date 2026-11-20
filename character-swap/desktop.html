@@ -223,7 +223,7 @@ import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
-const APP = 'genjutsu'
+const APP = 'character-swap'
 const SAVE_TO = 'apps/character-swap'
 
 const HF = {
@@ -1005,9 +1005,9 @@ $('clipVideo').addEventListener('seeked', () => { if (state.clip) $('trimPlay').
 $('clipFile').addEventListener('change', (e) => e.target.files[0] && setClip(e.target.files[0], e.target.files[0].name))
 const CLIP_SAMPLES = [{ src: '/apps/samples/rooftop-kick.mp4', label: 'Rooftop kick', kind: 'video' }]
 const PIC_SAMPLES = [
-  { src: '/apps/genjutsu/astronaut.jpg', label: 'Astronaut' },
-  { src: '/apps/genjutsu/knight.jpg', label: 'Knight' },
-  { src: '/apps/genjutsu/tracksuit.jpg', label: 'Tracksuit' }
+  { src: '/apps/character-swap/astronaut.jpg', label: 'Astronaut' },
+  { src: '/apps/character-swap/knight.jpg', label: 'Knight' },
+  { src: '/apps/character-swap/tracksuit.jpg', label: 'Tracksuit' }
 ]
 const MAX_REFS = 3
 let picSamples = PIC_SAMPLES
@@ -1561,13 +1561,13 @@ async function keepInAccount(runId) {
   try {
     const res = await web(`/jobs/${runId}/assets?limit=10`)
     for (const a of (await res.json()).assets ?? [])
-      await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: ['app:genjutsu'] }) })
+      await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: ['app:character-swap'] }) })
   } catch {}
 }
 let examples = []
 async function readExamples() {
   const all = await fetch('/apps/apps.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
-  examples = (Array.isArray(all) ? all : []).find((a) => a.id === 'genjutsu')?.examples ?? []
+  examples = (Array.isArray(all) ? all : []).find((a) => a.id === 'character-swap')?.examples ?? []
 }
 const onScreen = new IntersectionObserver((seen) => {
   for (const e of seen) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()
