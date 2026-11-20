@@ -70,7 +70,8 @@
   #examples .card.example .cmp > .before { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 calc(100% - var(--x)) 0 0); }
   #examples .card.example .cmp > .line, #examples .card.example .cmp > input[type=range] { display: block; }
   #examples .card.example .cmp > .side { display: block; top: 8px; bottom: auto; }
-  #examples .card.example .ex-use { z-index: 4; }
+  #examples .card.example .ex-foot { z-index: 4; pointer-events: none; }
+  #examples .card.example .ex-use { pointer-events: auto; }
   .live-pic { position: relative; background: var(--window); min-height: 220px; }
   .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
   .live-pic .nopic { position: absolute; inset: 0; background: linear-gradient(110deg, var(--surface) 30%, var(--secondary) 50%, var(--surface) 70%) 0 0 / 200% 100%; animation: shine 1.6s linear infinite; }
