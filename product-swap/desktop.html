@@ -211,6 +211,7 @@ import { addRecent, assetRef, attachRef, inputValue, latestChoice } from '/apps/
 import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 import { pairVideos } from '/apps/lib/video-pair.js'
 import { byUser } from '/apps/lib/panel.js'
+import { showExamples } from '/apps/lib/example-grid.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -1366,7 +1367,7 @@ function followPointer(box, label) {
 
 function compare({ before, after, poster, follow = false }) {
   const make = (src, cls) => {
-    const v = h('video', { class: cls, src, loop: '', playsinline: '', autoplay: '', preload: 'auto', ...(poster && cls === 'after' ? { poster } : {}) })
+    const v = h('video', { class: cls, src, loop: '', playsinline: '', ...(follow ? { preload: 'none' } : { autoplay: '', preload: 'auto' }), ...(poster && cls === 'after' ? { poster } : {}) })
     v.muted = true
     return v
   }
@@ -1462,21 +1463,11 @@ async function readExamples() {
   const all = await fetch('/apps/apps.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
   examples = (Array.isArray(all) ? all : []).find((a) => a.id === APP)?.examples ?? []
 }
-const onScreen = new IntersectionObserver((seen) => {
-  for (const e of seen) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()
-}, { rootMargin: '200px' })
-function drawExamples() {
-  $('examples').replaceChildren(h('div', { class: 'montage' }, ...examples.map((ex) => {
-    const before = ex.before ?? ex.remix?.clip
-    const pair = before ? compare({ before, after: ex.src, poster: ex.poster, follow: true }) : null
-    const v = pair?.video ?? h('video', { src: ex.src, poster: ex.poster ?? '', muted: '', loop: '', playsinline: '', preload: 'metadata' })
-    v.muted = true
-    onScreen.observe(v)
-    return h('figure', { class: 'card ex', style: 'margin:0 0 12px' },
-      h('div', { class: 'shot' }, pair?.box ?? v, h('button', { class: 'recreate', onclick: () => recreate(ex) }, 'Recreate')),
-      h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'made' }, ex.made ?? '')))
-  })))
+const exampleCompare = (ex) => {
+  const before = ex.before ?? ex.remix?.clip
+  return before ? compare({ before, after: ex.src, poster: ex.poster, follow: true }) : null
 }
+const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate, media: exampleCompare })
 async function recreate(ex) {
   const r = ex.remix ?? {}
   say(`Loading "${ex.title}"…`)

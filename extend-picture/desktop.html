@@ -281,6 +281,7 @@ import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/l
 import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { t as copy } from '/apps/lib/copy.js'
+import { showExamples } from '/apps/lib/example-grid.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const APP = 'extend-picture'
@@ -1706,15 +1707,7 @@ function remixPads(w, hgt, r) {
   return zoomedAt(w, hgt, padsOf(w, hgt, r), r.scale ?? 1)
 }
 const remixChip = (r) => (r.pads ? 'custom' : r.shape === 'sides' ? 'original' : r.shape === 'original' || SHAPES[r.shape] ? r.shape : '16:9')
-function exampleCard(ex) {
-  const shot = h('div', { class: 'shot' }, h('img', { src: ex.src, alt: ex.title, loading: 'lazy', style: 'display:block;width:100%' }))
-  const tools = h('div', {}, h('span', {}, ex.made ?? ''), h('button', { class: 'first', onclick: () => recreate(ex) }, 'Recreate'))
-  return h('figure', { class: 'card' }, shot, h('figcaption', { class: 'cap' }, h('p', {}, ex.title), tools))
-}
-function drawExamples() {
-  if (!examples.length) { $('examples').replaceChildren(h('p', { style: 'color:#71717a' }, 'No examples yet.')); return }
-  $('examples').replaceChildren(h('div', { class: 'grid' }, ...examples.map(exampleCard)))
-}
+const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
 async function recreate(ex) {
   const r = ex.remix ?? {}
   if (!r.before) return

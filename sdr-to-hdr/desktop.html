@@ -190,6 +190,7 @@ import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/l
 import { byUser } from '/apps/lib/panel.js'
 import { hdrViewer, readExr } from '/apps/lib/hdr-viewer.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
+import { showExamples } from '/apps/lib/example-grid.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -1185,13 +1186,7 @@ async function readExamples() {
     examples = apps.find((a) => a.id === APP)?.examples ?? []
   } catch {}
 }
-function drawExamples() {
-  if (!examples.length) { $('examples').replaceChildren(h('p', { style: 'color:#71717a' }, 'No examples yet.')); return }
-  $('examples').replaceChildren(h('div', { class: 'grid' }, ...examples.map((ex) => h('figure', { class: 'card' },
-    h('div', { class: 'shot' }, compare({ before: ex.before ?? ex.remix?.clip, after: ex.hdr ?? ex.src, fallback: ex.src, kind: ex.kind, w: ex.width, hgt: ex.height, poster: ex.poster, follow: true }), h('span', { class: 'tag' }, ex.kind === 'video' ? 'Video' : 'Picture')),
-    h('figcaption', { class: 'cap' }, h('p', {}, ex.title), ex.format ? h('div', { class: 'fmt' }, ex.format) : null,
-      h('div', { class: 'acts' }, h('span', {}, ex.made ?? ''), ex.hdr ?? ex.src ? h('a', { href: ex.hdr ?? ex.src, download: '' }, 'HDR file') : null, h('button', { onclick: () => recreate(ex) }, 'Recreate')))))))
-}
+const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
 async function recreate(ex) {
   const r = ex.remix ?? {}
   if (r.bright && NITS[r.bright]) { state.bright = r.bright; pick('bright', 'bright', r.bright) }
@@ -1243,7 +1238,7 @@ addRecent($('drop'), { kinds: ['image', 'video'], maxBytes: MAX_BYTES, choice: f
 drawPrice()
 await drawHistory()
 await readExamples()
-addSamples($('drop'), examplesAsSamples(examples, (ex) => ex.remix?.file ?? ex.remix?.clip), async ({ src, kind }) => {
+addSamples($('drop'), examplesAsSamples(examples, (ex) => ex.remix?.file ?? ex.remix?.clip, (ex) => ex.poster), async ({ src, kind }) => {
   try { await takeFile(await sampleAsFile(src, kind === 'video' ? '.mp4' : '.jpg')) } catch { say("Couldn't load that example.", true) }
 })
 drawExamples()
