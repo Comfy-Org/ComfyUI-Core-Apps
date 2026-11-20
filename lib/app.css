@@ -624,11 +624,16 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 .cs-drop-text b { color: var(--foreground); font-size: var(--text-heading); font-weight: 500; }
 .cs-drop-text small { font-size: var(--text-body); }
 .cs-drop.has .cs-drop-text {
-  position: absolute; left: 12px; bottom: 12px; align-items: flex-start; padding: 6px 10px; border-radius: var(--radius-control);
+  position: absolute; left: 12px; bottom: 12px; max-width: calc(50% - 18px); align-items: flex-start; padding: 6px 10px; border-radius: var(--radius-control);
   background: var(--media-overlay); text-align: left; opacity: 0; transition: opacity 0.15s;
 }
 .cs-drop.has:hover .cs-drop-text, .cs-drop.has:focus-within .cs-drop-text { opacity: 1; }
 .cs-drop.has .cs-drop-text b { font-size: var(--text-body); }
+.cs-drop.has .cs-drop-text > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-drop.has > .cs-sound {
+  position: absolute; right: 12px; bottom: 12px; max-width: calc(50% - 18px); padding: 6px 10px; border: 0; border-radius: var(--radius-control);
+  background: var(--media-overlay); color: var(--foreground); font: inherit; font-size: var(--text-body); cursor: pointer;
+}
 .cs-file { color: var(--foreground); }
 
 .cs-wait { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: auto; padding: 24px; text-align: center; }

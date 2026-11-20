@@ -25,7 +25,6 @@
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--subtle-foreground); font-size: 12px; }
   .row .push { margin-left: auto; }
   .row a, .row button.act { height: 26px; padding: 0 10px; border-radius: 8px; background: var(--secondary); color: var(--muted-foreground); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
-  .row a.main-dl { background: var(--foreground); color: var(--window); }
   .swatches { display: flex; gap: 6px; }
   .swatches button { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border-strong); }
   .swatches button.on { border-color: var(--foreground); }
@@ -33,6 +32,58 @@
   .swatches [data-bg="white"] { background: var(--foreground); }
   .swatches [data-bg="black"] { background: #000000; }
   .swatches [data-bg="green"] { background: #00b140; }
+  .ed-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
+  .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
+  .ed-views { gap: 12px; padding-right: 6px; }
+  .ed-views .seg { display: inline-grid; }
+  .ed-actions button, .ed-actions a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--radius-control); font-size: var(--text-ui); white-space: nowrap; text-decoration: none; }
+  .ed-actions button, .ed-actions a { background: var(--secondary); color: var(--foreground); }
+  .ed-actions button:hover, .ed-actions a:hover { background: var(--accent); }
+  .ed-actions .keep { background: var(--foreground); color: var(--on-primary); font-weight: 600; }
+  .ed-actions .keep:hover { background: var(--foreground); }
+  .trio { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 12px; align-items: center; width: 100%; }
+  .trio.one { grid-template-columns: minmax(0, 1fr); }
+  .trio .tile { position: relative; min-width: 0; }
+  .trio .tile[hidden] { display: none; }
+  .trio video { display: block; width: 100%; object-fit: contain; }
+  .trio .tile.bg-transparent video { background: repeating-conic-gradient(var(--muted-foreground) 0 25%, var(--foreground) 0 50%) 0 0 / 20px 20px; }
+  .cs-view .shot > .trio { width: 100cqw; }
+  .cs-view .trio video { max-height: 100cqh; }
+  .cs-view .trio.one video { width: auto; max-width: 100%; margin: 0 auto; }
+  .trio[hidden], .slide[hidden] { display: none; }
+  .tile-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; background: var(--media-overlay); font-size: 11px; font-weight: 500; }
+  .trio .tile > .tile-tag { position: absolute; top: 10px; left: 10px; pointer-events: none; }
+  .slide { position: relative; --at: 50%; }
+  .slide[data-view="compare"] { cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+  .slide > .slide-after { display: block; width: 100%; height: auto; }
+  .slide .slide-before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; clip-path: inset(0 calc(100% - var(--at)) 0 0); pointer-events: none; }
+  .slide[data-view="compare"] .slide-after { pointer-events: none; }
+  .slide[data-view="new"] .slide-before, .slide:not([data-view="compare"]) .slide-line { display: none; }
+  .slide[data-view="original"] .slide-before { clip-path: none; }
+  .slide .slide-line { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: var(--foreground); pointer-events: none; box-shadow: 0 0 6px var(--media-overlay); }
+  .slide .slide-line i { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--foreground); box-shadow: 0 2px 8px var(--media-overlay); }
+  .cs-view .slide > .slide-after { width: auto; max-width: 100cqw; max-height: 100cqh; }
+  .shot.bg-transparent .slide-after, .slide.bg-transparent .slide-after { background: repeating-conic-gradient(var(--muted-foreground) 0 25%, var(--foreground) 0 50%) 0 0 / 20px 20px; }
+  .shot.bg-white .slide-after { background: var(--foreground); }
+  .shot.bg-black .slide-after { background: #000000; }
+  .shot.bg-green .slide-after { background: #00b140; }
+  .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .trim-rail { position: relative; height: 100%; }
+  .trim-film { position: absolute; top: 4px; left: 0; display: block; width: 100%; height: calc(100% - 8px); border-radius: 3px; }
+  .trim-off { position: absolute; top: 4px; bottom: 4px; background: oklch(0 0 0 / 0.62); pointer-events: none; }
+  .trim-off.after { right: 0; }
+  .trim-keep { position: absolute; top: 0; bottom: 0; border-block: 3px solid var(--foreground); cursor: grab; }
+  .trim-keep:active { cursor: grabbing; }
+  .trim-grip { position: absolute; top: 0; bottom: 0; width: 14px; display: grid; place-items: center; background: var(--foreground); cursor: ew-resize; touch-action: none; }
+  .trim-grip::after { content: ''; width: 2px; height: 16px; border-radius: 1px; background: var(--window); }
+  .trim-grip.from { border-radius: 8px 0 0 8px; transform: translateX(-100%); }
+  .trim-grip.to { border-radius: 0 8px 8px 0; }
+  .trim-play { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.45); pointer-events: none; }
+  .trim.short { cursor: default; }
+  .trim.short .trim-keep, .trim.short .trim-grip { display: none; }
+  .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 8px 2px 0; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
+  .trim-note b { color: var(--foreground); font-weight: 600; }
+  .trim-note.err { color: var(--destructive); }
 </style>
 </head>
 <body>
@@ -49,8 +100,8 @@
     </div>
 
     <div class="local" id="localBox" hidden>
-      <div class="label" style="margin:0">Your ComfyUI</div>
-      <div class="addr"><input id="addr" spellcheck="false"><button id="connect">Connect</button></div>
+      <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
+      <div class="addr"><input id="addr" spellcheck="false"><button id="connect" data-copy="productSwapConnect">Connect</button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
@@ -64,19 +115,49 @@
         </div>
       </div>
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span></div>
+      <div id="trimBox" hidden>
+        <div class="trim" id="trim">
+          <div class="trim-rail" id="trimRail">
+            <canvas class="trim-film" id="trimFilm" aria-hidden="true"></canvas>
+            <div class="trim-off" id="trimBefore"></div>
+            <div class="trim-off after" id="trimAfter"></div>
+            <div class="trim-keep" id="trimKeep"></div>
+            <i class="trim-play" id="trimPlay"></i>
+            <span class="trim-grip from" id="trimFrom" data-edge="start" role="slider" tabindex="0" aria-label="Start of the part to use" data-copy-label="removeBackgroundTrimStart"></span>
+            <span class="trim-grip to" id="trimTo" data-edge="end" role="slider" tabindex="0" aria-label="End of the part to use" data-copy-label="removeBackgroundTrimEnd"></span>
+          </div>
+        </div>
+        <p class="trim-note" id="clipNote"><span id="trimLength"></span><span id="trimSpan"></span></p>
+      </div>
       <p class="media-caption" id="fileInfo" hidden></p>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" hidden>
     </div>
 
-    <div id="bgBox" hidden>
-      <div class="label">Video background</div>
-      <div class="seg" id="bg">
-        <button class="on" data-bg="transparent" title="Saved as WEBM">See-through</button>
-        <button data-bg="green" title="Saved as MP4">Green</button>
-        <button data-bg="white" title="Saved as MP4">White</button>
-        <button data-bg="black" title="Saved as MP4">Black</button>
+    <div id="picModelBox" hidden>
+      <div class="label" data-copy="removeBackgroundPictureModel">Picture model</div>
+      <div class="seg" id="picModel">
+        <button class="on" data-pic="birefnet">BiRefNet</button>
+        <button data-pic="bria">Bria</button>
       </div>
-      <p class="note" id="bgNote"></p>
+    </div>
+
+    <div id="methodBox" hidden>
+      <div class="label" data-copy="removeBackgroundVideoModel">Video model</div>
+      <div class="seg" id="method">
+        <button class="on" data-method="birefnet">BiRefNet</button>
+        <button data-method="bria">Bria</button>
+      </div>
+      <p class="note" id="videoNote" hidden></p>
+    </div>
+
+    <div id="bgBox" hidden>
+      <div class="label" data-copy="removeBackgroundVideoBackground">Video background</div>
+      <div class="seg" id="bg">
+        <button class="on" data-bg="green" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4" data-copy="removeBackgroundGreen">Green</button>
+        <button data-bg="white" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4" data-copy="removeBackgroundWhite">White</button>
+        <button data-bg="black" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4" data-copy="removeBackgroundBlack">Black</button>
+        <button data-bg="transparent" title="Saved as WEBM" data-copy-title="removeBackgroundSavedWebm" data-copy="removeBackgroundTransparent">Transparent</button>
+      </div>
     </div>
 
     <button class="go" id="go" data-track="run">Remove background<small id="goPrice" hidden></small></button>
@@ -89,14 +170,13 @@
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="howAddPictureOrVideo">Add a picture or video</b><p data-line="removeBackgroundHowAddNote">The app finds what is in front.</p></li>
         <li data-icon="cloud"><b data-line="howPickWhere">Pick where it runs</b><p data-line="howWhereFastFree">Comfy Cloud is fast. This computer is free.</p></li>
-        <li data-icon="scissors"><b data-line="removeBackgroundHowPress">Press Remove background</b><p data-line="removeBackgroundHowPressNote">Everything behind it becomes see-through.</p></li>
+        <li data-icon="scissors"><b data-line="removeBackgroundHowPress">Press Remove background</b><p data-line="removeBackgroundHowPressNote">Everything behind it becomes transparent.</p></li>
       </ol>
       <div class="how-good">
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
-          <li data-line="removeBackgroundHowColor">For a video, pick see-through or a color first.</li>
-          <li data-line="removeBackgroundHowCloud">Comfy Cloud videos: first 20 seconds, 5 cents a second.</li>
-          <li data-line="removeBackgroundHowLocal">This computer: videos use the first 10 seconds.</li>
+          <li data-line="removeBackgroundHowVideo">A video gives the subject on green, a transparent WEBM and the mask.</li>
+          <li data-line="howClipSeconds" data-min="1" data-max="15">Pick 1 to 15 seconds of it.</li>
         </ul>
       </div>
     </template>
@@ -105,10 +185,12 @@
     <section id="how" class="how" hidden>
       <h2>From a photo to a cutout</h2>
       <ol>
-        <li>You drop in a picture or a short video. The app finds the person, animal or thing in front and makes everything else see-through.</li>
-        <li><b>Pictures on Comfy Cloud</b> use BiRefNet HR Matting, a model trained on fine hair and fur. It takes a few seconds and uses a few credits. You get a see-through PNG, and you can put it on white, black or green before you download.</li>
-        <li><b>Videos on Comfy Cloud</b> use Bria's video background removal, which keeps the edges steady from frame to frame. It costs 5 cents of credits per second of video and works on the first 20 seconds. Pick the background first: see-through gives a WEBM with no sound, and a color gives an MP4.</li>
-        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer, with the BiRefNet model built into ComfyUI. Videos are cut one frame at a time, from the first 10 seconds, at up to 1280 pixels. In Comfy Desktop, the first run downloads the model for you (0.4 GB). It is free and nothing leaves your computer.</li>
+        <li>You drop in a picture or a short video. The app finds the person, animal or thing in front and makes everything else transparent.</li>
+        <li><b>Pictures</b> can use BiRefNet or Bria, under Picture model. Bria (RMBG 3.0, Comfy Cloud only) costs about 2 cents a picture and also gives a transparent PNG.</li>
+        <li><b>BiRefNet pictures</b> use the BiRefNet model built into ComfyUI, the same steps on Comfy Cloud and on This computer, so both give the same cut-out. On Comfy Cloud it takes a few seconds and uses a few credits. You get a transparent PNG, and you can put it on white, black or green before you download.</li>
+        <li><b>Videos</b> use BiRefNet by default, the same model built into ComfyUI that pictures use. It cuts out every frame of the part you pick, on Comfy Cloud or on This computer. Every run shows three results side by side, each with its own download: the subject on green (an MP4 with sound), the transparent subject (a WEBM) and the black and white mask (an MP4, for video editors). Under your video you pick the part to use: 1 to 15 seconds at up to 1920 pixels on Comfy Cloud, 1 to 10 seconds at up to 1280 pixels on This computer. A clip with more than 30 frames a second gets a shorter part, so the number of frames stays the same. On Comfy Cloud it uses a few credits for the machine time; on This computer it is free and uses the same 0.4 GB model as pictures.</li>
+        <li><b>Other video models</b>: under Video model you can pick Bria, on Comfy Cloud only. It takes up to 60 seconds and costs 5 cents of credits per second. On Transparent it also gives you the mask; on a color it gives only the MP4. Only the part you pick is cut out and paid for. The app sends just that part when your browser can cut the file; otherwise it sends the whole file and ComfyUI cuts it.</li>
+        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer. Pictures use the BiRefNet model built into ComfyUI; in Comfy Desktop, the first run downloads it for you (0.4 GB). It is free and nothing leaves your computer.</li>
         <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
       </ol>
     </section>
@@ -118,7 +200,7 @@
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
-import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { priceRun, priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
@@ -135,6 +217,7 @@ import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, drawSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
+import { cutPart } from '/apps/lib/clip-cut.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -155,26 +238,48 @@ if (bridge || inDesktop()) {
 else if (inHubPage()) document.body.classList.add('in-hub')
 const stage = createStage({ root: $('history'), assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 
-const MAX_SECONDS = { cloud: 20, local: 10 }
-const LOCAL_SIDE = 1280
+const VIDEO_MODELS = {
+  birefnet: { name: 'BiRefNet', runsOn: ['cloud', 'local'], pickBackground: false, background: 'green', title: () => copy('removeBackgroundBirefnetVideoTitle') },
+  bria: { name: 'Bria', runsOn: ['cloud'], pickBackground: true, title: () => copy('removeBackgroundBriaVideoTitle') }
+}
+const BASE_FPS = 30
+const LIMITS = {
+  birefnet: { cloud: { min: 1, max: 15, side: 1920 }, local: { min: 1, max: 10, side: 1280 } },
+  bria: { cloud: { min: 1, max: 60 } }
+}
+function limitsOf(method, where, fps = BASE_FPS) {
+  const limits = LIMITS[method][where] ?? LIMITS[method].cloud
+  if (method === 'bria') return limits
+  return { ...limits, max: Math.max(limits.min, Math.floor(limits.max * Math.min(1, BASE_FPS / fps) * 10) / 10) }
+}
+const PICTURE_MODELS = {
+  birefnet: { name: 'BiRefNet', runsOn: ['cloud', 'local'], title: () => copy('removeBackgroundBirefnetPictureTitle') },
+  bria: { name: 'Bria', runsOn: ['cloud'], title: () => copy('removeBackgroundBriaPictureTitle') }
+}
+const BRIA_PICTURE_MODEL = 'RMBG3'
+const canUsePicture = (model, where) => !!PICTURE_MODELS[model]?.runsOn.includes(where)
+const canUse = (method, where) => !!VIDEO_MODELS[method]?.runsOn.includes(where)
+const OUT_NODES = { save: 'main', lsave: 'layer', msave: 'mask' }
 const MAX_BYTES = 50_000_000
 const MAX_PICTURE_SIDE = 4096
 const BRIA_USD_PER_SECOND = 0.05
 const BG = {
-  transparent: { label: 'See-through', css: null },
-  white: { label: 'White', css: '#ffffff', int: 0xffffff, bria: 'White' },
-  black: { label: 'Black', css: '#000000', int: 0x000000, bria: 'Black' },
-  green: { label: 'Green', css: '#00b140', int: 0x00b140 }
+  transparent: { label: () => copy('removeBackgroundTransparent'), css: null },
+  white: { label: () => copy('removeBackgroundWhite'), css: '#ffffff', bria: 'White' },
+  black: { label: () => copy('removeBackgroundBlack'), css: '#000000', bria: 'Black' },
+  green: { label: () => copy('removeBackgroundGreen'), css: '#00b140', int: 0x00b140 }
 }
-const MODEL_NAME = { cloud: { image: 'BiRefNet HR Matting', video: 'Bria video' }, local: { image: 'BiRefNet', video: 'BiRefNet' } }
+const PARTNER_NAME = { video: 'Bria video', image: 'Bria RMBG 3.0' }
+const modelNameOf = (kind, method, picModel) => (kind === 'video' ? (method === 'bria' ? PARTNER_NAME.video : 'BiRefNet') : picModel === 'bria' ? PARTNER_NAME.image : 'BiRefNet')
 const PREFIX = 'apps/remove-background/cutout'
+const MASK_SIDE = 1024
 
-function pictureGraph(where, file) {
+function pictureGraph(file, model, seed) {
   const load = { class_type: 'LoadImage', inputs: { image: file } }
-  if (where === 'cloud') {
+  if (model === 'bria') {
     return {
       load,
-      cut: { class_type: 'BiRefNetRMBG', inputs: { image: ['load', 0], model: 'BiRefNet-HR-matting', mask_blur: 0, mask_offset: 0, invert_output: false, refine_foreground: false, background: 'Alpha', background_color: '#222222' } },
+      cut: { class_type: 'BriaRemoveImageBackground', inputs: { image: ['load', 0], moderation: 'false', seed, model: BRIA_PICTURE_MODEL } },
       save: { class_type: 'SaveImage', inputs: { images: ['cut', 0], filename_prefix: PREFIX } }
     }
   }
@@ -187,74 +292,96 @@ function pictureGraph(where, file) {
     save: { class_type: 'SaveImage', inputs: { images: ['rgba', 0], filename_prefix: PREFIX } }
   }
 }
-function localSize(w, hgt) {
+function fitSize(w, hgt, side) {
   if (!w || !hgt) return null
-  const k = Math.min(1, LOCAL_SIDE / Math.max(w, hgt))
+  const k = Math.min(1, side / Math.max(w, hgt))
   const even = (n) => Math.max(2, 2 * Math.round((n * k) / 2))
   const size = [even(w), even(hgt)]
   return size[0] === w && size[1] === hgt ? null : size
 }
-function videoGraph(where, file, bg, seed, w, hgt) {
+const saveWebm = (images) => ({ class_type: 'SaveWEBM', inputs: { images, filename_prefix: PREFIX, codec: 'vp9', fps: ['parts', 2], crf: 30 } })
+const saveMp4 = (video, prefix = PREFIX) => ({ class_type: 'SaveVideo', inputs: { video, filename_prefix: prefix, format: 'mp4', codec: 'h264' } })
+function addMask(g, image) {
+  g.mvid = { class_type: 'CreateVideo', inputs: { images: image, fps: ['parts', 2] } }
+  g.msave = saveMp4(['mvid', 0], `${PREFIX}-mask`)
+}
+function briaGraph(file, bg, seed, start, secs) {
   const g = {
     vid: { class_type: 'LoadVideo', inputs: { file } },
-    clip: { class_type: 'Video Slice', inputs: { video: ['vid', 0], start_time: 0, duration: MAX_SECONDS[where], strict_duration: false } }
+    clip: { class_type: 'Video Slice', inputs: { video: ['vid', 0], start_time: start, duration: secs, strict_duration: false } }
   }
-  const webm = (images) => ({ class_type: 'SaveWEBM', inputs: { images, filename_prefix: PREFIX, codec: 'vp9', fps: ['parts', 2], crf: 30 } })
-  const mp4 = (video) => ({ class_type: 'SaveVideo', inputs: { video, filename_prefix: PREFIX, format: 'mp4', codec: 'h264' } })
-  if (where === 'cloud') {
-    if (bg === 'transparent') {
-      g.parts = { class_type: 'GetVideoComponents', inputs: { video: ['clip', 0] } }
-      g.cut = { class_type: 'BriaTransparentVideoBackground', inputs: { video: ['clip', 0], seed } }
-      g.rgba = { class_type: 'JoinImageWithAlpha', inputs: { image: ['cut', 0], alpha: ['cut', 1] } }
-      g.save = webm(['rgba', 0])
-    } else if (bg === 'green') {
-      g.cut = { class_type: 'BriaVideoGreenScreen', inputs: { video: ['clip', 0], green_shade: 'broadcast_green', seed } }
-      g.save = mp4(['cut', 0])
-    } else {
-      g.cut = { class_type: 'BriaRemoveVideoBackground', inputs: { video: ['clip', 0], background_color: BG[bg].bria, seed } }
-      g.save = mp4(['cut', 0])
-    }
-    return g
+  if (bg === 'transparent') {
+    g.parts = { class_type: 'GetVideoComponents', inputs: { video: ['clip', 0] } }
+    g.cut = { class_type: 'BriaTransparentVideoBackground', inputs: { video: ['clip', 0], seed } }
+    g.rgba = { class_type: 'JoinImageWithAlpha', inputs: { image: ['cut', 0], alpha: ['cut', 1] } }
+    g.save = saveWebm(['rgba', 0])
+    g.minv = { class_type: 'InvertMask', inputs: { mask: ['cut', 1] } }
+    g.mimg = { class_type: 'MaskToImage', inputs: { mask: ['minv', 0] } }
+    addMask(g, ['mimg', 0])
+  } else if (bg === 'green') {
+    g.cut = { class_type: 'BriaVideoGreenScreen', inputs: { video: ['clip', 0], green_shade: 'broadcast_green', seed } }
+    g.save = saveMp4(['cut', 0])
+  } else {
+    g.cut = { class_type: 'BriaRemoveVideoBackground', inputs: { video: ['clip', 0], background_color: BG[bg].bria, seed } }
+    g.save = saveMp4(['cut', 0])
   }
-  g.parts = { class_type: 'GetVideoComponents', inputs: { video: ['clip', 0] } }
+  return g
+}
+function birefnetVideoGraph(file, where, w, hgt, start, secs) {
+  const g = {
+    vid: { class_type: 'LoadVideo', inputs: { file } },
+    clip: { class_type: 'Video Slice', inputs: { video: ['vid', 0], start_time: start, duration: secs, strict_duration: false } },
+    parts: { class_type: 'GetVideoComponents', inputs: { video: ['clip', 0] } }
+  }
   let frames = ['parts', 0]
-  const fit = localSize(w, hgt)
+  const fit = fitSize(w, hgt, limitsOf('birefnet', where).side)
   if (fit) {
     g.small = { class_type: 'ImageScale', inputs: { image: frames, upscale_method: 'area', width: fit[0], height: fit[1], crop: 'disabled' } }
     frames = ['small', 0]
   }
-  g.model = { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: LOCAL[0].name } }
-  g.cut = { class_type: 'RemoveBackground', inputs: { bg_removal_model: ['model', 0], image: frames } }
-  if (bg === 'transparent') {
-    g.inv = { class_type: 'InvertMask', inputs: { mask: ['cut', 0] } }
-    g.rgba = { class_type: 'JoinImageWithAlpha', inputs: { image: frames, alpha: ['inv', 0] } }
-    g.save = webm(['rgba', 0])
-    return g
-  }
-  g.size = { class_type: 'GetImageSize', inputs: { image: frames } }
-  g.fill = { class_type: 'EmptyImage', inputs: { width: ['size', 0], height: ['size', 1], batch_size: ['size', 2], color: BG[bg].int } }
-  g.comp = { class_type: 'ImageCompositeMasked', inputs: { destination: ['fill', 0], source: frames, x: 0, y: 0, resize_source: false, mask: ['cut', 0] } }
+  Object.assign(g, {
+    work: { class_type: 'ImageScaleToMaxDimension', inputs: { image: frames, upscale_method: 'area', largest_size: MASK_SIDE } },
+    model: { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: LOCAL[0].name } },
+    cut: { class_type: 'RemoveBackground', inputs: { bg_removal_model: ['model', 0], image: ['work', 0] } },
+    matte: { class_type: 'MaskToImage', inputs: { mask: ['cut', 0] } },
+    whole: { class_type: 'GetImageSize', inputs: { image: frames } },
+    full: { class_type: 'ImageScale', inputs: { image: ['matte', 0], upscale_method: 'lanczos', width: ['whole', 0], height: ['whole', 1], crop: 'disabled' } },
+    mask: { class_type: 'ImageToMask', inputs: { image: ['full', 0], channel: 'red' } }
+  })
+  g.inv = { class_type: 'InvertMask', inputs: { mask: ['mask', 0] } }
+  g.rgba = { class_type: 'JoinImageWithAlpha', inputs: { image: frames, alpha: ['inv', 0] } }
+  addMask(g, ['full', 0])
+  g.lsave = saveWebm(['rgba', 0])
+  g.fill = { class_type: 'EmptyImage', inputs: { width: ['whole', 0], height: ['whole', 1], batch_size: ['whole', 2], color: BG.green.int } }
+  g.comp = { class_type: 'ImageCompositeMasked', inputs: { destination: ['fill', 0], source: frames, x: 0, y: 0, resize_source: false, mask: ['mask', 0] } }
   g.mk = { class_type: 'CreateVideo', inputs: { images: ['comp', 0], fps: ['parts', 2], audio: ['parts', 1] } }
-  g.save = mp4(['mk', 0])
+  g.save = saveMp4(['mk', 0])
   return g
 }
-function graph({ where, kind, file, bg, seed, w, hgt }) {
-  return kind === 'video' ? videoGraph(where, file, bg, seed, w, hgt) : pictureGraph(where, file)
+function graph({ where, kind, file, bg, seed, w, hgt, method, picModel = 'birefnet', start = 0, secs = 0 }) {
+  if (kind !== 'video') return pictureGraph(file, picModel, seed)
+  return method === 'bria' ? briaGraph(file, bg, seed, start, secs) : birefnetVideoGraph(file, where, w, hgt, start, secs)
 }
 
 const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t ?? '').trim()
-const filesOf = (outputs) => Object.values(outputs?.save ?? {}).filter(Array.isArray).flat().filter((f) => f?.filename && f.type !== 'temp')
+const filesOf = (outputs) => Object.entries(outputs ?? {}).filter(([id]) => OUT_NODES[id]).flatMap(([id, out]) => Object.values(out ?? {}).filter(Array.isArray).flat().filter((f) => f?.filename && f.type !== 'temp').map((f) => ({ ...f, node: id })))
 async function web(path, init = {}) {
   const auth = await runs.auth()
-  if (auth.kind === 'none') throw failStep(new Error('Sign in first.'), 'sign_in')
+  if (auth.kind === 'none') throw failStep(new Error(copy('removeBackgroundSignInFirst')), 'sign_in')
   const opts = typeof init === 'function' ? init(auth) : init
   const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
-  if (res.status === 401 || res.status === 403) throw failStep(new Error('Comfy Cloud did not take your sign-in. Sign in again.'), 'sign_in')
-  if (res.status === 402) throw failStep(new Error('Your Comfy account is out of credits.'), 402)
-  if (!res.ok && res.status !== 404) throw failStep(new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
+  if (res.status === 401 || res.status === 403) throw failStep(new Error(copy('removeBackgroundSignInAgain')), 'sign_in')
+  if (res.status === 402) throw failStep(new Error(copy('removeBackgroundOutOfCredits')), 402)
+  if (!res.ok && res.status !== 404) throw failStep(new Error(copy('removeBackgroundCloudAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
   return res
 }
 
+const DESKTOP_SIGN_IN = /^Sign in to Comfy/
+const desktopText = (err) => String(err?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+const deskRunOf = (id) => bridge.getRun(id).catch((err) => {
+  const text = desktopText(err)
+  throw DESKTOP_SIGN_IN.test(text) ? failStep(new Error(text, { cause: err }), 'sign_in') : err
+})
 const cloud = bridge
   ? {
       live: false,
@@ -263,13 +390,13 @@ const cloud = bridge
       upload: async (blob, name) => (await bridge.uploadFile(new Uint8Array(await blob.arrayBuffer()), name)).name,
       run: async (g) => (await deskRun(bridge, g)).runId,
       async status(id) {
-        const r = await bridge.getRun(id)
+        const r = await deskRunOf(id)
         if (r.state !== 'waiting' || r.createdAt == null) return null
         return { status: r.running ? 'in_progress' : 'pending', createdAt: r.createdAt, startedAt: r.startedAt ?? null }
       },
       poll: async (id) => {
-        const r = await bridge.getRun(id)
-        return { state: r.state, error: r.error, files: (r.outputs ?? []).filter((f) => f.node === 'save') }
+        const r = await deskRunOf(id)
+        return { state: r.state, error: r.error, files: (r.outputs ?? []).filter((f) => OUT_NODES[f.node]) }
       },
       fetch: async (f) => {
         const got = await bridge.getOutput({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
@@ -289,15 +416,15 @@ const cloud = bridge
         form.append('overwrite', 'true')
         const res = await web('/upload/image', { method: 'POST', body: form })
         const got = await res.json()
-        if (!got.name) throw new Error('Comfy Cloud gave no name for your file.')
+        if (!got.name) throw new Error(copy('removeBackgroundCloudNoName'))
         return got.name
       },
       async run(g, clientId) {
         const res = await web('/prompt', cloudPrompt(g, clientId))
         const body = await res.json()
         const bad = Object.values(body.node_errors ?? {})[0]
-        if (bad) throw failStep(new Error(`Comfy Cloud would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`), 'rejected')
-        if (!body.prompt_id) throw new Error('Comfy Cloud did not start the run.')
+        if (bad) throw failStep(new Error(copy('removeBackgroundCloudRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
+        if (!body.prompt_id) throw new Error(copy('removeBackgroundCloudNoStart'))
         return body.prompt_id
       },
       async status(id) {
@@ -329,10 +456,10 @@ async function local(path, init = {}) {
     try {
       got = await desk.localFetch({ method: init.method ?? 'GET', path, body: init.body, fileName: init.fileName })
     } catch {
-      throw Object.assign(new Error('Comfy Desktop could not reach your ComfyUI.'), { off: true })
+      throw Object.assign(new Error(copy('productSwapDesktopUnreachable')), { off: true })
     }
     const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
-    if (!res.ok) throw failStep(new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
+    if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
     return res
   }
   let res
@@ -341,11 +468,11 @@ async function local(path, init = {}) {
   } catch {
     const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
     throw up
-      ? Object.assign(new Error(`ComfyUI is running at ${localUrl()}, but it blocks this website.`), { blocked: true })
-      : Object.assign(new Error(`Nothing answered at ${localUrl()}.`), { off: true })
+      ? Object.assign(new Error(copy('productSwapLocalBlocks', { url: localUrl() })), { blocked: true })
+      : Object.assign(new Error(copy('productSwapNothingAt', { urls: localUrl() })), { off: true })
   }
-  if (res.status === 403) throw failStep(Object.assign(new Error('Your ComfyUI turned this website away.'), { blocked: true }), 403)
-  if (!res.ok) throw failStep(new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
+  if (res.status === 403) throw failStep(Object.assign(new Error(copy('productSwapTurnedAway')), { blocked: true }), 403)
+  if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
   return res
 }
 const here = {
@@ -366,7 +493,7 @@ const here = {
     const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
     const body = await res.json()
     const bad = Object.values(body.node_errors ?? {})[0]
-    if (bad) throw failStep(new Error(`Your ComfyUI would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`), 'rejected')
+    if (bad) throw failStep(new Error(copy('productSwapLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
     return body.prompt_id
   },
   status: async () => null,
@@ -388,17 +515,17 @@ function showHelp(err) {
   $('help').replaceChildren(
     h('b', {}, err.message), h('br'),
     ...(err.off
-      ? ['Start ComfyUI or Comfy Desktop on this computer, then press Connect. ComfyUI usually listens at ', h('b', {}, 'http://127.0.0.1:8188'), ' and Comfy Desktop at ', h('b', {}, 'http://127.0.0.1:8000'), '. If Chrome asks to let this site reach devices on your network, allow it.']
+      ? [copy('productSwapStartHelp', { comfyui: 'http://127.0.0.1:8188', desktop: 'http://127.0.0.1:8000' })]
       : []),
     ...(err.blocked
-      ? ['Allow this website, then restart ComfyUI. Start it with:', h('code', {}, `--enable-cors-header ${site}`),
-         h('p', { style: 'margin:8px 0 0' }, 'In Comfy Desktop: Settings, Server-Config, Network, Enable CORS header, put ', h('b', {}, site), ', then restart.')]
+      ? [copy('productSwapAllowHelp'), h('code', {}, `--enable-cors-header ${site}`),
+         h('p', { style: 'margin:8px 0 0' }, copy('productSwapDesktopCors', { site }))]
       : [])
   )
 }
 function showModelHelp(missing, lead) {
   $('help').hidden = false
-  $('help').replaceChildren(h('b', {}, lead), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, h('a', { href: m.url, style: 'text-decoration:underline' }, m.name), ` into models/${m.folder}`)))
+  $('help').replaceChildren(h('b', {}, lead), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, h('a', { href: m.url, style: 'text-decoration:underline' }, copy('productSwapIntoFolder', { name: m.name, folder: m.folder })))))
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
 function missingModels() {
@@ -423,13 +550,13 @@ function onDownload(d) {
   const all = t.needs.map((m) => t.got[m.name] ?? { done: 0, total: m.size })
   t.bytes = { done: all.reduce((n, x) => n + x.done, 0), total: all.reduce((n, x) => n + x.total, 0) }
   const now = t.needs.find((m) => (t.got[m.name]?.done ?? 0) < (t.got[m.name]?.total ?? m.size))
-  t.note = now ? `downloading ${now.label}` : ''
+  t.note = now ? copy('removeBackgroundDownloading', { name: now.label }) : ''
   drawLive(t)
 }
 async function getModels(t) {
   for (const m of t.needs) {
     const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
-    if (r?.state !== 'done') throw new Error(`${r?.error || `Couldn't download ${m.label}.`} Download ${m.name} into models/${m.folder} of your ComfyUI, then try again.`)
+    if (r?.state !== 'done') throw new Error(copy('productSwapDownloadYourself', { why: r?.error || copy('productSwapCouldNotDownload', { name: m.label }), file: m.name, folder: m.folder }))
   }
   await readLocalFiles()
 }
@@ -439,7 +566,7 @@ function deskLive(clientId) {
 }
 async function openDesk(started) {
   await readLocalFiles()
-  if (localOld) throw new Error('ComfyUI for apps has no background remover. Update it in Comfy Desktop to v0.21 or newer.')
+  if (localOld) throw new Error(copy('removeBackgroundDesktopTooOld'))
   localReady = true
   localLive?.close()
   localLive = deskLive(started.clientId)
@@ -448,7 +575,7 @@ async function openDesk(started) {
 async function connect(tried = []) {
   localStorage.setItem(ADDR_KEY, localUrl())
   $('conn').className = 'conn'
-  $('conn').textContent = 'Connecting…'
+  $('conn').textContent = copy('productSwapConnecting')
   $('help').hidden = true
   localFiles = {}
   localReady = false
@@ -457,28 +584,28 @@ async function connect(tried = []) {
     await readLocalFiles()
     const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
     $('conn').className = 'conn ok'
-    $('conn').textContent = `Connected: ComfyUI ${stats.system?.comfyui_version ?? ''}${gpu ? ` on ${gpu}` : ''}`
+    $('conn').textContent = gpu ? copy('productSwapConnectedOn', { version: stats.system?.comfyui_version ?? '', gpu }) : copy('productSwapConnected', { version: stats.system?.comfyui_version ?? '' })
     localLive?.close()
     localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
     if (localOld) {
       $('conn').className = 'conn bad'
-      $('conn').textContent = `Connected, but ComfyUI ${stats.system?.comfyui_version ?? ''} has no background remover. Update it to v0.21 or newer, then press Connect.`
+      $('conn').textContent = copy('removeBackgroundConnectedTooOld', { version: stats.system?.comfyui_version ?? '' })
       return
     }
     localReady = true
     const missing = missingModels()
     if (missing.length) {
       $('conn').className = 'conn bad'
-      $('conn').textContent = `Connected, but your ComfyUI is missing ${missing.map((m) => m.name).join(' and ')}.`
-      showModelHelp(missing, 'Download, then press Connect:')
+      $('conn').textContent = copy('removeBackgroundConnectedMissing', { names: missing.map((m) => m.name).join(', ') })
+      showModelHelp(missing, copy('productSwapDownloadThen'))
     }
     drawHistory()
   } catch (err) {
     const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
     if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
-    if (err.off && tried.length) { $('addr').value = tried[0]; err.message = `Nothing answered at ${[...tried, KNOWN.find((u) => !tried.includes(u))].join(' or ')}.` }
+    if (err.off && tried.length) { $('addr').value = tried[0]; err.message = copy('productSwapNothingAt', { urls: [...tried, KNOWN.find((u) => !tried.includes(u))].join(', ') }) }
     $('conn').className = 'conn bad'
-    $('conn').textContent = 'Not connected.'
+    $('conn').textContent = copy('productSwapNotConnected')
     showHelp(err)
   } finally {
     drawPicked()
@@ -486,7 +613,7 @@ async function connect(tried = []) {
   }
 }
 
-const state = { where: 'cloud', bg: 'transparent' }
+const state = { where: 'cloud', bg: 'green', method: 'birefnet', picModel: 'birefnet', start: 0, end: 0 }
 let picked = null
 function pick(seg, key, value) {
   for (const b of $(seg).children) b.classList.toggle('on', b.dataset[key] === String(value))
@@ -499,11 +626,27 @@ $('where').addEventListener('click', (e) => {
   if (byUser(e)) localStorage.setItem(WHERE_KEY, state.where)
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
+  if (!canUse(state.method, state.where)) { state.method = 'birefnet'; pick('method', 'method', 'birefnet') }
+  if (!canUsePicture(state.picModel, state.where)) { state.picModel = 'birefnet'; pick('picModel', 'pic', 'birefnet') }
   drawPicked()
   drawPrice()
   if (state.where === 'local' && !localReady && !desk) connect()
 })
 $('bg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; state.bg = b.dataset.bg; pick('bg', 'bg', state.bg); drawPicked(); drawPrice() })
+function setPicModel(model) {
+  state.picModel = canUsePicture(model, state.where) ? model : 'birefnet'
+  pick('picModel', 'pic', state.picModel)
+  drawPicked()
+  drawPrice()
+}
+$('picModel').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setPicModel(b.dataset.pic) })
+function setMethod(method) {
+  state.method = canUse(method, state.where) ? method : 'birefnet'
+  pick('method', 'method', state.method)
+  drawPicked()
+  drawPrice()
+}
+$('method').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMethod(b.dataset.method) })
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
@@ -522,12 +665,26 @@ function videoInfo(blob) {
     v.src = url
   })
 }
+async function frameRate(blob) {
+  try {
+    const mb = await import('/apps/vendor/mediabunny.min.mjs')
+    const input = new mb.Input({ source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS })
+    try {
+      const rate = (await (await input.getPrimaryVideoTrack())?.computePacketStats(120))?.averagePacketRate
+      return rate > 1 && rate <= 240 ? rate : BASE_FPS
+    } finally {
+      input.dispose()
+    }
+  } catch {
+    return BASE_FPS
+  }
+}
 async function readPicture(file) {
   let bmp
   try {
     bmp = await createImageBitmap(file)
   } catch {
-    throw new Error('This picture does not open here. Try a JPG, PNG or WEBP.')
+    throw new Error(copy('removeBackgroundPictureWontOpen'))
   }
   const big = Math.max(bmp.width, bmp.height)
   const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[file.type]
@@ -547,14 +704,18 @@ async function choose(file, bg) {
   const refused = await attachRef(file, ['image', 'video'])
   if (!chosen()) return
   if (refused) return say(refused, true)
-  if (file.size > MAX_BYTES) return say('Pick a file under 50 MB.', true)
+  if (file.size > MAX_BYTES) return say(copy('removeBackgroundUnder50'), true)
   say('')
   try {
     if (isVideo(file)) {
-      const info = await videoInfo(file)
+      const [info, fps] = await Promise.all([videoInfo(file), frameRate(file)])
       if (!chosen()) return
-      picked = { kind: 'video', blob: file, ext: videoExt(file), name: file.name ?? 'video', ...info }
+      if (!info.secs) throw new Error(copy('removeBackgroundVideoWontPlay'))
+      picked = { kind: 'video', blob: file, ext: videoExt(file), name: file.name ?? 'video', pieces: {}, fps, ...info }
       if (bg && BG[bg]) { state.bg = bg; pick('bg', 'bg', bg) }
+      state.start = 0
+      state.end = 0
+      fitSpan(limitsNow().max)
     } else {
       const p = await readPicture(file)
       if (!chosen()) return
@@ -565,7 +726,177 @@ async function choose(file, bg) {
   }
   stage.remember($('file'), [file])
   drawPicked()
+  drawFilm()
   drawPrice()
+}
+const modelNow = () => state.method
+const limitsNow = () => limitsOf(modelNow(), state.where, picked?.fps)
+const tenth = (s) => Math.round(s * 10) / 10
+const hasClip = () => picked?.kind === 'video'
+const clipEnd = () => Math.floor(picked.secs * 10) / 10
+const clipShort = () => hasClip() && clipEnd() < limitsNow().min
+const shortText = () => copy('removeBackgroundClipTooShort', { secs: clipEnd().toFixed(1), model: VIDEO_MODELS[modelNow()].name, min: limitsNow().min, max: limitsNow().max })
+const keptSeconds = () => (hasClip() ? tenth(state.end - state.start) : limitsNow().max)
+function fitSpan(length = state.end - state.start) {
+  const { min, max } = limitsNow()
+  const top = clipEnd()
+  if (top < min) { state.start = 0; state.end = top; return }
+  const len = tenth(Math.min(max, top, Math.max(min, length)))
+  state.start = tenth(Math.max(0, Math.min(state.start, top - len)))
+  state.end = tenth(state.start + len)
+}
+function moveEdge(edge, t) {
+  const { min, max } = limitsNow()
+  if (edge === 'start') state.start = tenth(Math.min(state.end - min, Math.max(state.end - max, 0, t)))
+  else state.end = tenth(Math.max(state.start + min, Math.min(state.start + max, clipEnd(), t)))
+}
+function moveSpan(start) {
+  const len = tenth(state.end - state.start)
+  state.start = tenth(Math.max(0, Math.min(clipEnd() - len, start)))
+  state.end = tenth(state.start + len)
+}
+const clock = (s) => `${Math.floor(tenth(s) / 60)}:${(tenth(s) % 60).toFixed(1).padStart(4, '0')}`
+function drawTrim() {
+  if (!hasClip()) return
+  const { min, max } = limitsNow()
+  const at = (s) => `${(s / picked.secs) * 100}%`
+  const short = clipShort()
+  $('trim').classList.toggle('short', short)
+  $('trim').title = short ? '' : copy('removeBackgroundUsesSeconds', { model: VIDEO_MODELS[modelNow()].name, min, max })
+  $('trimKeep').style.left = $('trimFrom').style.left = $('trimBefore').style.width = at(state.start)
+  $('trimKeep').style.width = at(state.end - state.start)
+  $('trimTo').style.left = $('trimAfter').style.left = at(state.end)
+  $('clipNote').classList.toggle('err', short)
+  if (short) {
+    $('trimLength').textContent = shortText()
+    $('trimSpan').textContent = ''
+    return
+  }
+  $('trimLength').textContent = copy('removeBackgroundSelected', { secs: keptSeconds().toFixed(1) })
+  $('trimSpan').textContent = `${clock(state.start)} – ${clock(state.end)}`
+  const edges = { trimFrom: [Math.max(0, state.end - max), state.end - min, state.start, 'removeBackgroundTrimStartsAt'], trimTo: [state.start + min, Math.min(clipEnd(), state.start + max), state.end, 'removeBackgroundTrimEndsAt'] }
+  for (const [id, [lo, hi, now, line]] of Object.entries(edges)) {
+    $(id).setAttribute('aria-valuemin', tenth(lo).toFixed(1))
+    $(id).setAttribute('aria-valuemax', tenth(hi).toFixed(1))
+    $(id).setAttribute('aria-valuenow', now.toFixed(1))
+    $(id).setAttribute('aria-valuetext', copy(line, { at: clock(now), secs: keptSeconds().toFixed(1) }))
+  }
+}
+const clipVideo = () => $('clipVideo')
+function spanChanged(edge) {
+  drawTrim()
+  const v = clipVideo()
+  if (v) v.currentTime = edge === 'end' ? Math.max(state.start, state.end - 1) : state.start
+}
+function drawHowClip() {
+  const { min, max } = limitsNow()
+  for (const root of [$('how-short').content, document]) {
+    for (const node of root.querySelectorAll('[data-line="howClipSeconds"]')) {
+      Object.assign(node.dataset, { min: String(min), max: String(max) })
+      node.textContent = copy('howClipSeconds', { min, max }, `Pick ${min} to ${max} seconds of it.`)
+    }
+  }
+}
+
+let filmTurn = 0
+async function drawFilm() {
+  const turn = ++filmTurn
+  const canvas = $('trimFilm')
+  if (!hasClip() || !pickedUrl.url || !canvas.clientWidth || !canvas.clientHeight) return
+  const clip = picked
+  const scale = devicePixelRatio || 1
+  canvas.width = Math.round(canvas.clientWidth * scale)
+  canvas.height = Math.round(canvas.clientHeight * scale)
+  const g = canvas.getContext('2d')
+  const tile = Math.max(8, canvas.height * ((clip.w || 16) / (clip.hgt || 9)))
+  const v = h('video', { muted: '', playsinline: '', preload: 'auto' })
+  v.muted = true
+  v.src = pickedUrl.url
+  const settled = (event) => new Promise((ok) => { v.addEventListener(event, ok, { once: true }); v.addEventListener('error', ok, { once: true }); setTimeout(ok, 3000) })
+  try {
+    await settled('loadeddata')
+    for (let x = 0; x < canvas.width && turn === filmTurn; x += tile) {
+      v.currentTime = Math.min(clip.secs - 0.05, ((x + tile / 2) / canvas.width) * clip.secs)
+      await settled('seeked')
+      if (turn === filmTurn && v.readyState >= 2) g.drawImage(v, x, 0, tile, canvas.height)
+    }
+  } finally {
+    v.removeAttribute('src')
+    v.load()
+  }
+}
+new ResizeObserver(() => drawFilm()).observe($('trimFilm'))
+
+let drag = null
+const timeAt = (e) => {
+  const box = $('trimRail').getBoundingClientRect()
+  return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * picked.secs
+}
+$('trim').addEventListener('pointerdown', (e) => {
+  if (!hasClip() || clipShort() || e.button !== 0) return
+  const t = timeAt(e)
+  const grip = e.target.closest('.trim-grip')?.dataset.edge
+  if (grip) drag = { edge: grip, from: t - (grip === 'start' ? state.start : state.end) }
+  else if (t >= state.start && t <= state.end) drag = { span: true, from: t - state.start }
+  else {
+    drag = { edge: Math.abs(t - state.start) <= Math.abs(t - state.end) ? 'start' : 'end', from: 0 }
+    moveEdge(drag.edge, t)
+  }
+  e.currentTarget.setPointerCapture(e.pointerId)
+  clipVideo()?.pause()
+  spanChanged(drag.edge)
+})
+$('trim').addEventListener('pointermove', (e) => {
+  if (!drag) return
+  const t = timeAt(e) - drag.from
+  if (drag.span) moveSpan(t)
+  else moveEdge(drag.edge, t)
+  spanChanged(drag.edge)
+})
+const endDrag = () => {
+  if (!drag) return
+  drag = null
+  const v = clipVideo()
+  if (v) { v.currentTime = state.start; v.play().catch(() => {}) }
+  drawPrice()
+}
+$('trim').addEventListener('pointerup', endDrag)
+$('trim').addEventListener('pointercancel', endDrag)
+$('trim').addEventListener('keydown', (e) => {
+  const edge = e.target.dataset?.edge
+  if (!edge || !hasClip() || clipShort()) return
+  const now = edge === 'start' ? state.start : state.end
+  const step = e.shiftKey ? 1 : 0.1
+  const to = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step, PageDown: now - 1, PageUp: now + 1, Home: 0, End: picked.secs }[e.key]
+  if (to == null) return
+  e.preventDefault()
+  moveEdge(edge, to)
+  spanChanged(edge)
+  drawPrice()
+})
+let following = false
+function followPlayback() {
+  const v = clipVideo()
+  if (!v) { following = false; return }
+  if (hasClip() && !drag) {
+    if (!clipShort() && (v.currentTime >= state.end || v.currentTime < state.start - 0.3)) v.currentTime = state.start
+    $('trimPlay').style.left = `${(v.currentTime / picked.secs) * 100}%`
+  }
+  following = !v.paused
+  if (following) requestAnimationFrame(followPlayback)
+}
+function watchClip(v) {
+  v.addEventListener('playing', () => { if (!following) { following = true; requestAnimationFrame(followPlayback) } })
+  v.addEventListener('seeked', () => { if (hasClip()) $('trimPlay').style.left = `${(v.currentTime / picked.secs) * 100}%` })
+}
+async function pieceOf(clip, from, to) {
+  const key = `${from}-${to}`
+  if (clip.pieces[key]) return clip.pieces[key]
+  const cut = clip.secs - (to - from) > 1 ? await cutPart(clip.blob, from, to).catch(() => null) : null
+  clip.pieces[key] = cut && cut.blob.size < clip.blob.size * 0.9
+    ? { blob: cut.blob, ext: cut.ext, offset: Math.round(cut.offset * 1000) / 1000 }
+    : { blob: clip.blob, ext: clip.ext, offset: from }
+  return clip.pieces[key]
 }
 const pickedUrl = { blob: null, url: null }
 const dropHint = $('dropHint')
@@ -574,7 +905,21 @@ function drawPicked() {
   $('drop').classList.toggle('has', has)
   $('fileActions').hidden = !has
   $('fileInfo').hidden = !has
-  $('bgBox').hidden = picked?.kind !== 'video'
+  $('bgBox').hidden = picked?.kind !== 'video' || !VIDEO_MODELS[state.method].pickBackground
+  $('methodBox').hidden = picked?.kind !== 'video'
+  $('picModelBox').hidden = picked?.kind !== 'image'
+  for (const b of $('picModel').children) {
+    const id = b.dataset.pic
+    b.disabled = !canUsePicture(id, state.where)
+    b.title = b.disabled ? copy('removeBackgroundCloudOnlyModel', { model: PICTURE_MODELS[id].name }) : PICTURE_MODELS[id].title()
+  }
+  $('trimBox').hidden = !hasClip()
+  for (const b of $('method').children) {
+    const id = b.dataset.method
+    b.disabled = !canUse(id, state.where)
+    b.title = b.disabled ? copy('removeBackgroundCloudOnlyModel', { model: VIDEO_MODELS[id].name }) : `${VIDEO_MODELS[id].title()} ${copy('removeBackgroundUsesRange', limitsOf(id, state.where, picked?.fps))}`
+  }
+  drawHowClip()
   if (!has) {
     if (pickedUrl.url) URL.revokeObjectURL(pickedUrl.url)
     pickedUrl.blob = null
@@ -588,22 +933,21 @@ function drawPicked() {
     pickedUrl.blob = picked.blob
     pickedUrl.url = URL.createObjectURL(picked.blob)
     $('drop').replaceChildren(picked.kind === 'video'
-      ? h('video', { src: pickedUrl.url, muted: '', autoplay: '', loop: '', playsinline: '' })
-      : h('img', { src: pickedUrl.url, alt: 'Your picture' }))
-    const v = $('drop').querySelector('video')
-    if (v) v.muted = true
+      ? h('video', { id: 'clipVideo', src: pickedUrl.url, muted: '', autoplay: '', loop: '', playsinline: '' })
+      : h('img', { src: pickedUrl.url, alt: copy('stageYourPicture') }))
+    const v = clipVideo()
+    if (v) { v.muted = true; watchClip(v) }
   }
   $('fileInfo').textContent = picked.w ? `${picked.w} × ${picked.hgt}` : ''
   if (picked.kind === 'image') return
-  const cap = MAX_SECONDS[state.where]
+  const seeThrough = !VIDEO_MODELS[state.method]?.pickBackground || state.bg === 'transparent'
+  fitSpan()
+  drawTrim()
   const notes = []
-  if (picked.secs == null || picked.secs > cap) notes.push(`${state.where === 'cloud' ? 'Comfy Cloud' : 'This computer'} uses the first ${cap} seconds.`)
-  if (state.where === 'local' && Math.max(picked.w, picked.hgt) > LOCAL_SIDE) notes.push(`It shrinks to ${LOCAL_SIDE} pixels on the long side.`)
-  if (state.bg === 'transparent') notes.push('See-through videos have no sound.')
-  if (state.where === 'local' && state.bg === 'transparent' && localReady && !localAlpha) notes.push('Your ComfyUI is too old to save see-through video. Update it, or pick a color.')
-  $('bgNote').textContent = notes.join(' ')
+  if (state.where === 'local' && seeThrough && localReady && !localAlpha) notes.push(copy('removeBackgroundTooOldTransparent'))
+  $('videoNote').textContent = notes.join(' ')
+  $('videoNote').hidden = !notes.length
 }
-const secondsUsed = (where, p) => Math.min(p?.secs ?? MAX_SECONDS[where], MAX_SECONDS[where])
 $('drop').addEventListener('click', () => { if (!picked) $('file').click() })
 $('drop').addEventListener('keydown', (e) => { if (e.target !== e.currentTarget) return; if (!picked && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('file').click() } })
 $('drop').addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over') })
@@ -611,29 +955,41 @@ $('drop').addEventListener('dragleave', () => $('drop').classList.remove('over')
 $('drop').addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over'); choose(e.dataTransfer?.files?.[0]) })
 $('file').addEventListener('change', async () => { await choose($('file').files?.[0]); $('file').value = '' })
 $('replaceFile').addEventListener('click', () => $('file').click())
-$('clearFile').addEventListener('click', () => { fileChoice.clear(); picked = null; drawPicked(); drawPrice() })
+$('clearFile').addEventListener('click', () => { fileChoice.clear(); picked = null; filmTurn++; say(''); drawPicked(); drawPrice() })
 
 let priceTurn = 0
-async function priceOf(kind, bg, secs) {
-  const g = graph({ where: 'cloud', kind, file: '', bg, seed: 0 })
-  const est = await priceRun([{ workflow: g, hints: { cut: { units: secs } }, gpu: 6 }])
-  if (kind === 'video' && !est.parts.some((p) => !p.gpu)) {
+const framesIn = (secs, fps = BASE_FPS) => Math.max(1, Math.round(secs * fps))
+function birefnetGpuSeconds(secs, w, hgt, fps) {
+  const [fw, fh] = fitSize(w, hgt, LIMITS.birefnet.cloud.side) ?? [w || 1920, hgt || 1080]
+  return 8 + framesIn(secs, fps) * (0.13 + (0.06 * fw * fh) / 1e6)
+}
+async function priceOf(kind, bg, secs, method, w, hgt, picModel, fps) {
+  const own = kind === 'video' && method !== 'bria'
+  const g = graph({ where: 'cloud', kind, file: '', bg, seed: 0, method, picModel, w, hgt, secs })
+  const items = [{ workflow: g, hints: { cut: { units: secs } }, gpu: own ? birefnetGpuSeconds(secs, w, hgt, fps) : 6 }]
+  if (kind === 'image' && picModel === 'bria') return priceWhole(items, ['BriaRemoveImageBackground'])
+  const est = await priceRun(items)
+  if (kind === 'video' && !own && !est.parts.some((p) => !p.gpu)) {
     const usd = BRIA_USD_PER_SECOND * secs
     est.lo += usd
     est.hi += usd
-    est.parts.unshift({ label: `Bria video, ${Math.round(secs)} s`, lo: usd, hi: usd })
+    est.parts.unshift({ label: copy('removeBackgroundBriaVideoPart', { secs: Math.round(secs) }), lo: usd, hi: usd })
   }
   return est
 }
+function partnerModelNow() {
+  if (picked?.kind === 'video') return state.method === 'bria' ? PARTNER_NAME.video : ''
+  return state.picModel === 'bria' ? PARTNER_NAME.image : ''
+}
 async function drawPrice() {
   const turn = ++priceTurn
-  $('where').dataset.partnerModel = state.where === 'cloud' && picked?.kind === 'video' ? MODEL_NAME.cloud.video : ''
+  $('where').dataset.partnerModel = state.where === 'cloud' ? partnerModelNow() : ''
   if (state.where === 'local') { $('goPrice').textContent = '· free'; $('goPrice').title = ''; return }
   const kind = picked?.kind ?? 'image'
-  const est = await priceOf(kind, state.bg, secondsUsed('cloud', picked)).catch(() => null)
+  const est = await priceOf(kind, state.bg, keptSeconds(), state.method, picked?.w, picked?.hgt, state.picModel, picked?.fps).catch(() => null)
   if (turn !== priceTurn) return
   $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
-  $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}${kind === 'video' ? ` for ${Math.round(secondsUsed('cloud', picked))} s of video` : ''}` : ''
+  $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}${kind === 'video' ? ` ${copy('removeBackgroundPriceFor', { secs: keptSeconds().toFixed(1) })}` : ''}` : ''
 }
 
 const takeDb = takeStore(APP)
@@ -642,13 +998,13 @@ const allTakes = () => takeDb.all()
 const dropTake = (t) => takeDb.drop(t)
 
 const STAGES = [
-  { id: 'models', label: 'Getting the model (one time)' },
-  { id: 'send', label: (t) => `Sending your ${t.kind === 'video' ? 'video' : 'picture'}` },
-  { id: 'queue', label: (t) => (t.where === 'cloud' ? copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud') : 'Waiting for your computer') },
-  { id: 'load', label: (t) => (t.where === 'cloud' && t.kind === 'video' ? 'Reading your video' : 'Loading the model') },
-  { id: 'cut', label: (t) => (t.kind === 'video' ? (t.where === 'cloud' ? 'Bria is cutting out every frame' : 'Cutting out every frame') : 'Cutting it out') },
-  { id: 'save', label: (t) => (t.kind === 'video' ? 'Making the video file' : 'Saving it') },
-  { id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }
+  { id: 'models', label: () => copy('removeBackgroundGettingModel') },
+  { id: 'send', label: (t) => copy(t.kind === 'video' ? 'removeBackgroundSendingVideo' : 'removeBackgroundSendingPicture') },
+  { id: 'queue', label: (t) => copy(t.where === 'cloud' ? 'stageWaitingCloud' : 'productSwapWaitingLocal') },
+  { id: 'load', label: (t) => copy(t.method === 'bria' ? 'removeBackgroundReadingVideo' : 'removeBackgroundLoadingModel') },
+  { id: 'cut', label: (t) => copy(t.method === 'bria' ? 'removeBackgroundBriaCutting' : t.kind === 'video' ? 'removeBackgroundCuttingFrames' : 'removeBackgroundCuttingOut') },
+  { id: 'save', label: (t) => copy(t.kind === 'video' ? 'removeBackgroundMakingVideo' : 'removeBackgroundSavingIt') },
+  { id: 'fetch', label: () => copy('stageGettingResult') }
 ]
 const labelOf = (x, t) => (typeof x.label === 'function' ? x.label(t) : x.label)
 const stagesOf = (t) => [...startStages(t), ...STAGES.filter((x) => x.id !== 'models' || t.needs?.length)]
@@ -689,20 +1045,21 @@ const cloudLive = cloud.live
       return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
     }, (runId, e) => onLive(runId, e, mine())))
   : null
-const AFTER = ['inv', 'rgba', 'size', 'fill', 'comp', 'mk', 'save']
+const AFTER = ['inv', 'rgba', 'size', 'fill', 'comp', 'mk', 'save', 'matte', 'whole', 'full', 'mask', 'minv', 'mimg', 'mvid', 'msave', 'lsave']
+const stageOfNode = (t, node) => (node === 'cut' ? 'cut' : AFTER.includes(node) ? 'save' : 'load')
 function onLive(runId, e, running = [...active.values()]) {
   const t = running.find((x) => x.runId === runId)
   if (!t || t.state !== 'waiting') return
   if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
   if (e.kind === 'start') move(t, 'load')
-  if (e.kind === 'node' && e.node) move(t, e.node === 'cut' ? 'cut' : AFTER.includes(e.node) ? 'save' : 'load')
+  if (e.kind === 'node' && e.node) move(t, stageOfNode(t, e.node))
   if (e.kind === 'progress' && e.node === 'cut' && e.max > 1) {
     move(t, 'cut')
     t.real = e.value / e.max
-    t.note = t.kind === 'video' ? `frame ${e.value} of ${e.max}` : ''
+    t.note = t.kind === 'video' ? copy('removeBackgroundFrameOf', { n: e.value, total: e.max }) : ''
   }
   if (e.kind === 'success') wakes.get(t.id)?.()
-  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.')
+  if (e.kind === 'error') fail(t, readable(e.text) || copy('removeBackgroundRunFailed'))
   drawLive(t)
 }
 
@@ -723,7 +1080,7 @@ async function stopTake(t) {
   t.stopping = true
   cancelStart(desk, t)
   await stopRun(t)
-  if (t.state === 'waiting') fail(t, 'You stopped it.')
+  if (t.state === 'waiting') fail(t, copy('removeBackgroundStopped'))
 }
 
 function drawBusy() {
@@ -732,12 +1089,13 @@ function drawBusy() {
   panel.classList.toggle('busy', busy)
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
-  $('go').firstChild.textContent = busy ? 'Removing background ' : 'Remove background '
+  $('go').firstChild.textContent = `${copy(busy ? 'removeBackgroundGoing' : 'removeBackgroundGo')} `
 }
 
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
-  if (!picked) return say('Pick a picture or video first.', true)
+  if (!picked) return say(copy('removeBackgroundPickFirst'), true)
+  if (clipShort()) return say(shortText(), true)
   const where = state.where
   let plan = null
   if (where === 'local' && desk) {
@@ -748,20 +1106,23 @@ $('go').addEventListener('click', async () => {
       return say(err.message, true)
     }
   }
-  if (where === 'local' && !desk && !localReady) { connect(); return say(localOld ? 'Update your ComfyUI to v0.21 or newer first.' : 'Connecting to your ComfyUI. Press Remove background once it says Connected.', true) }
-  const seeThrough = picked.kind === 'video' && state.bg === 'transparent'
-  const tooOld = 'Your ComfyUI is too old to save see-through video. Update it, or pick a color.'
+  if (where === 'local' && !desk && !localReady) { connect(); return say(copy(localOld ? 'removeBackgroundUpdateFirst' : 'removeBackgroundConnectFirst'), true) }
+  const method = picked.kind === 'video' ? state.method : null
+  const seeThrough = picked.kind === 'video' && (!VIDEO_MODELS[method].pickBackground || state.bg === 'transparent')
+  const tooOld = copy('removeBackgroundTooOldTransparent')
   if (where === 'local' && !plan?.boot && seeThrough && !localAlpha) return say(tooOld, true)
   const needs = where !== 'local' || plan?.boot ? [] : missingModels()
-  if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(' and ')}.`, true)
+  if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: needs.map((m) => m.name).join(', ') }), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const p = picked
+  const from = p.kind === 'video' ? state.start : 0
+  const to = p.kind === 'video' ? state.end : 0
   const runner = where === 'cloud' ? cloud : here
-  const bg = p.kind === 'video' ? state.bg : 'transparent'
+  const bg = p.kind !== 'video' ? 'transparent' : VIDEO_MODELS[method].pickBackground ? state.bg : VIDEO_MODELS[method].background
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: p.kind, bg, name: p.name, source: p.blob, sourceExt: p.ext,
-    secs: p.kind === 'video' ? secondsUsed(where, p) : 0, w: p.w, hgt: p.hgt, bytesIn: p.blob.size, model: MODEL_NAME[where][p.kind],
+    method, picModel: p.kind === 'image' ? state.picModel : null, from, to, secs: p.kind === 'video' ? tenth(to - from) : 0, w: p.w, hgt: p.hgt, fps: p.fps ?? BASE_FPS, bytesIn: p.blob.size, model: modelNameOf(p.kind, method, state.picModel),
     needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
@@ -787,17 +1148,19 @@ $('go').addEventListener('click', async () => {
       move(take, take.needs.length ? 'models' : 'send')
     }
     if (take.needs.length) {
-      if (typeof desk.localDownload !== 'function') throw new Error('Update Comfy Desktop so it can download the model for you.')
+      if (typeof desk.localDownload !== 'function') throw new Error(copy('removeBackgroundUpdateDesktopModel'))
       await getModels(take)
       if (take.stopping || !job.live) return
       move(take, 'send')
     }
     if (!job.live) return
-    const name = await job.hold(inputValue(p.blob, where, () => runner.upload(p.blob, `${APP}-${take.id}.${p.ext}`)))
+    const piece = p.kind === 'video' ? await job.hold(pieceOf(p, from, to)) : { blob: p.blob, ext: p.ext, offset: 0 }
+    if (take.stopping || !job.live) return
+    const name = await job.hold(inputValue(piece.blob, where, () => runner.upload(piece.blob, `${APP}-${take.id}.${piece.ext}`)))
     if (take.stopping) return
     move(take, 'queue')
     const live = where === 'cloud' ? cloudLive?.() : localLive
-    take.graph = graph({ where, kind: p.kind, file: name, bg, seed: Math.floor(Math.random() * 2 ** 31), w: p.w, hgt: p.hgt })
+    take.graph = graph({ where, kind: p.kind, file: name, bg, seed: Math.floor(Math.random() * 2 ** 31), w: p.w, hgt: p.hgt, method, picModel: take.picModel ?? 'birefnet', start: piece.offset, secs: take.secs })
     track('run_started', { where: take.where, seconds: take.secs })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag('Remove Background', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
     if (take.stopping) return stopRun(take)
@@ -845,8 +1208,9 @@ async function watch(take, job) {
       if (r.state === 'waiting') misses = 0
       if (r.state === 'failed') { fail(take, r.error); break }
       if (r.state === 'done') {
-        const f = r.files[0]
-        if (!f) { fail(take, 'The run finished with no file.'); break }
+        const f = r.files.find((x) => OUT_NODES[x.node] === 'main') ?? r.files[0]
+        if (!f) { fail(take, copy('removeBackgroundNoFile')); break }
+        const more = r.files.filter((x) => x !== f && OUT_NODES[x.node] && OUT_NODES[x.node] !== 'main')
         if (take.stage !== 'fetch') misses = 0
         move(take, 'fetch')
         fetching = true
@@ -854,12 +1218,14 @@ async function watch(take, job) {
           take.bytes = { done, total: total || done }
           drawLive(take)
         }))
-        Object.assign(take, { state: 'done', result, resultName: f.filename, file: take.where === 'local' ? f : null, finished: Date.now() })
+        const extras = []
+        for (const x of more) extras.push({ kind: OUT_NODES[x.node], name: x.filename, file: take.where === 'local' ? x : null, blob: await job.hold(runner.fetch(x)) })
+        Object.assign(take, { state: 'done', result, resultName: f.filename, extras, file: take.where === 'local' ? f : null, finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
       if (!job.live) return
-      if (/Sign in/.test(err.message) || err.blocked || err.off) { fail(take, err.message); break }
+      if (err.step === 'sign_in' || err.blocked || err.off) { fail(take, err.message); break }
       if ((fetching || take.where === 'local') && ++misses >= FETCH_TRIES) { fail(take, fetching ? fetchFailed(take.where) : localRunLost()); break }
     }
   }
@@ -879,10 +1245,10 @@ const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s
 const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`
 function expectOf(t) {
   const mb = (t.bytesIn ?? 0) / 1e6
-  const frames = (t.secs || 0) * 30
+  const frames = framesIn(t.secs || 0, t.fps)
   if (t.where === 'cloud') {
     return t.kind === 'video'
-      ? { send: 1 + mb / 4, queue: 6, load: 3, cut: 25 + 6 * t.secs, save: 2 + 0.3 * t.secs, fetch: 3 }
+      ? { send: 1 + mb / 4, queue: 6, load: 3, cut: t.method === 'bria' ? 25 + 6 * t.secs : birefnetGpuSeconds(t.secs || 0, t.w, t.hgt, t.fps) - 8, save: 2 + 0.3 * t.secs, fetch: 3 }
       : { send: 1 + mb / 4, queue: 4, load: 2, cut: 3, save: 1, fetch: 2 }
   }
   return t.kind === 'video'
@@ -901,13 +1267,13 @@ function progressOf(t, now = Date.now()) {
       return { ...x, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
     }
     if (i > cur) return { ...x, state: 'todo', frac: 0 }
-    if ((x.id === 'fetch' || x.id === 'models') && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, detail: [t.note, `${kb(t.bytes.done)} of ${kb(t.bytes.total)}`].filter(Boolean).join(' · ') }
+    if ((x.id === 'fetch' || x.id === 'models') && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, detail: [t.note, copy('removeBackgroundBytesOf', { done: kb(t.bytes.done), total: kb(t.bytes.total) })].filter(Boolean).join(' · ') }
     if ((x.id === 'cut' || x.id === 'setup') && t.real != null) return { ...x, state: 'on', frac: t.real, detail: t.note }
     const q = x.id === 'queue' && queueRow(t, expect.queue, now)
     if (q) return { ...x, ...q }
     const e = expect[x.id]
     const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 30))
-    const detail = [t.note, since < e ? `usually ${mmss(e)}` : `${mmss(since)} so far`].filter(Boolean).join(' · ')
+    const detail = [t.note, since < e ? copy('removeBackgroundUsually', { time: mmss(e) }) : copy('removeBackgroundSoFar', { time: mmss(since) })].filter(Boolean).join(' · ')
     return { ...x, state: 'on', frac, estimate: true, detail }
   })
   const weights = stages.map((x) => expect[x.id])
@@ -919,7 +1285,7 @@ function progressOf(t, now = Date.now()) {
     elapsed: (now - t.created) / 1000
   }
 }
-const whatOf = (t) => t.kind === 'video' ? `${t.name} · ${Math.round(t.secs)} s · ${BG[t.bg].label}` : t.name
+const whatOf = (t) => t.kind === 'video' ? `${t.name} · ${Math.round(t.secs)} s · ${BG[t.bg].label()}` : t.name
 const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
 const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
   h('span', { class: 'dot' }), h('span', {}, labelOf(x, t)), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
@@ -928,10 +1294,10 @@ function liveCard(t) {
   let card = liveCards.get(t.id)
   if (card) return card
   card = h('figure', { class: 'card live' },
-    h('div', { class: 'live-head' }, h('b', {}, t.where === 'cloud' ? 'Cutting it out on Comfy Cloud' : 'Cutting it out on your computer'), h('span', { class: 'live-left' }), h('button', { class: 'live-stop', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
+    h('div', { class: 'live-head' }, h('b', {}, copy(t.where === 'cloud' ? 'removeBackgroundLiveCloud' : 'removeBackgroundLiveLocal')), h('span', { class: 'live-left' }), h('button', { class: 'live-stop', onclick: (e) => { e.target.disabled = true; e.target.textContent = copy('stageStopping'); stopTake(t) } }, copy('stageCancel'))),
     h('p', { class: 'live-prompt' }, whatOf(t)),
     h('div', { class: 'live-total' }, h('i')),
-    h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, t.kind === 'video' ? 'video' : 'picture'), h('span', { class: 'live-elapsed' })),
+    h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, copy(t.kind === 'video' ? 'removeBackgroundKindVideo' : 'removeBackgroundKindPicture')), h('span', { class: 'live-elapsed' })),
     stageList(t))
   liveCards.set(t.id, card)
   drawLive(t)
@@ -946,8 +1312,8 @@ function drawLive(t) {
   drawQueueLine(card, t)
   card.querySelector('.live-total i').style.width = `${(p.frac * 100).toFixed(1)}%`
   card.querySelector('.live-pct').textContent = `${Math.floor(p.frac * 100)}%`
-  card.querySelector('.live-left').textContent = p.left > 3 ? `about ${mmss(p.left)} left` : 'almost done'
-  card.querySelector('.live-elapsed').textContent = `${mmss(p.elapsed)} so far`
+  card.querySelector('.live-left').textContent = p.left > 3 ? copy('removeBackgroundAboutLeft', { time: mmss(p.left) }) : copy('removeBackgroundAlmostDone')
+  card.querySelector('.live-elapsed').textContent = copy('removeBackgroundSoFar', { time: mmss(p.elapsed) })
   for (const r of p.rows) {
     const li = card.querySelector(`[data-stage="${r.id}"]`)
     li.className = [r.state, r.estimate ? 'est' : ''].join(' ')
@@ -961,7 +1327,7 @@ const urls = new Map()
 const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
 const ago = (t) => {
   const s = Math.round((Date.now() - t) / 1000)
-  return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString()
+  return s < 60 ? copy('removeBackgroundJustNow') : s < 3600 ? copy('removeBackgroundMinutesAgo', { n: Math.floor(s / 60) }) : s < 86400 ? copy('removeBackgroundHoursAgo', { n: Math.floor(s / 3600) }) : new Date(t).toLocaleDateString()
 }
 const extOf = (name, fallback) => name?.split('.').pop()?.toLowerCase() || fallback
 async function flatten(blob, color) {
@@ -983,7 +1349,7 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
 }
 function swatches(shot, onPick, start = 'transparent') {
-  const row = h('div', { class: 'swatches' }, ...Object.keys(BG).map((k) => h('button', { 'data-bg': k, title: BG[k].label, class: k === start ? 'on' : '' })))
+  const row = h('div', { class: 'swatches' }, ...Object.keys(BG).map((k) => h('button', { 'data-bg': k, title: BG[k].label(), class: k === start ? 'on' : '' })))
   row.addEventListener('click', (e) => {
     const b = e.target.closest('button')
     if (!b) return
@@ -1002,29 +1368,186 @@ function media(kind, src, alt, ext, file) {
   }
   return h('img', { src, alt, loading: 'lazy', ...comfyFileAttr(file) })
 }
-const openButton = (t) => t.graph ? h('button', { class: 'act', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
-function resultCard(t) {
-  const src = urlOf(`${t.id}-out`, t.result)
-  const ext = extOf(t.resultName, t.kind === 'video' ? (t.bg === 'transparent' ? 'webm' : 'mp4') : 'png')
-  const seeThrough = t.kind === 'image' || t.bg === 'transparent'
-  const shot = h('div', { class: `shot bg-${seeThrough ? 'transparent' : t.bg}` },
-    media(t.kind, src, `${t.name}, cut out`, ext, t.file),
-    whereLabel(t, 'tag'),
-    t.kind === 'image' && t.source ? h('img', { class: 'inset', src: urlOf(`${t.id}-src`, t.source), alt: 'Before' }) : null)
-  let view = 'transparent'
-  const dl = h('a', { class: 'main-dl', href: '#', 'data-track': 'download' }, t.kind === 'image' ? 'Download PNG' : `Download ${ext.toUpperCase()}`)
-  dl.addEventListener('click', async (e) => {
+const openButton = (t) => t.graph ? h('button', { type: 'button', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('removeBackgroundOpenInComfy')) : null
+const versionLabel = (t, v) => (v.kind === 'color' ? BG[t.bg].label() : v.kind === 'mask' ? copy('removeBackgroundMask') : BG.transparent.label())
+function versionsOf(t) {
+  const main = { kind: t.bg === 'transparent' ? 'layer' : 'color', blob: t.result, name: t.resultName, main: true }
+  return [main, ...(t.extras ?? []).filter((x) => x.blob && (x.kind === 'layer' || x.kind === 'mask'))]
+}
+const looks = new Map()
+function dockOf(views, now, onView, actions, extra = null) {
+  const buttons = views.map(([key, label]) => h('button', { type: 'button', 'data-view': key, onclick: () => pickView(key) }, label))
+  function pickView(key) {
+    for (const b of buttons) {
+      b.classList.toggle('on', b.dataset.view === key)
+      b.setAttribute('aria-pressed', String(b.dataset.view === key))
+    }
+    onView(key)
+  }
+  const dock = h('div', { class: 'ed-dock', role: 'group', 'aria-label': copy('extendViewResult') },
+    views.length > 1 || extra ? h('div', { class: 'ed-views' }, views.length > 1 ? h('div', { class: 'seg', role: 'group', 'aria-label': copy('removeBackgroundView') }, ...buttons) : null, extra) : null,
+    h('div', { class: 'ed-actions' }, ...actions))
+  pickView(now)
+  return dock
+}
+const tryAgain = (t) => h('button', { type: 'button', onclick: () => again(t) }, copy('extendTryAgain'))
+const metaOf = (t) => h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)),
+  h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('span', {}, t.model ?? ''), whereLabel(t), h('span', { class: 'push' }), deleteButton(t)))
+function slider(after, before) {
+  after.classList.add('slide-after')
+  after.draggable = false
+  before.classList.add('slide-before')
+  before.draggable = false
+  const box = h('div', { class: 'slide', 'data-view': 'new' }, after, before, h('div', { class: 'slide-line' }, h('i')))
+  box.addEventListener('click', (e) => { if (box.dataset.view === 'compare') e.stopPropagation() })
+  const set = (v) => box.style.setProperty('--at', `${(Math.min(1, Math.max(0, v)) * 100).toFixed(2)}%`)
+  const follow = (e) => { const r = box.getBoundingClientRect(); set((e.clientX - r.left) / r.width) }
+  box.addEventListener('pointermove', (e) => { if (box.dataset.view === 'compare') follow(e) })
+  box.addEventListener('pointerdown', (e) => { if (box.dataset.view !== 'compare') return; box.setPointerCapture(e.pointerId); follow(e) })
+  return box
+}
+const comparisons = new Set()
+new MutationObserver(() => { for (const c of comparisons) c.sync() }).observe($('history'), { childList: true, subtree: true })
+function inStep(after, before, from) {
+  let wanted = false
+  let frame = 0
+  const tick = () => {
+    frame = 0
+    if (!after.isConnected) return suspend()
+    const want = from + after.currentTime
+    if (Math.abs(before.currentTime - want) > 0.12) before.currentTime = want
+    frame = requestAnimationFrame(tick)
+  }
+  function suspend() {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+    after.pause()
+    before.pause()
+  }
+  function resume() {
+    if (!wanted || frame || !after.isConnected) return
+    after.play().catch(() => {})
+    before.play().catch(() => {})
+    frame = requestAnimationFrame(tick)
+  }
+  function stop() {
+    wanted = false
+    suspend()
+  }
+  const step = {
+    start() {
+      if (wanted) return
+      wanted = true
+      after.currentTime = 0
+      before.currentTime = from
+      resume()
+    },
+    stop,
+    sync: () => (after.isConnected ? resume() : suspend()),
+    dispose() {
+      stop()
+      comparisons.delete(step)
+    }
+  }
+  comparisons.add(step)
+  return step
+}
+const quietVideo = (src, loop) => {
+  const v = h('video', { src, muted: '', playsinline: '', preload: 'auto', ...(loop ? { loop: '' } : {}) })
+  v.muted = true
+  v.defaultMuted = true
+  return v
+}
+function videoResult(t) {
+  const versions = versionsOf(t)
+  const main = versions[0]
+  const look = looks.get(t.id) ?? { view: versions.length > 1 ? 'all' : main.kind }
+  looks.set(t.id, look)
+  const extOfVersion = (v) => extOf(v.name, v.kind === 'layer' ? 'webm' : 'mp4')
+  const tiles = versions.map((v) => h('div', { class: `tile${v.kind === 'layer' ? ' bg-transparent' : ''}`, 'data-kind': v.kind },
+    media('video', urlOf(`${t.id}-${v.kind}`, v.blob), `${t.name}, ${versionLabel(t, v).toLowerCase()}`, extOfVersion(v), v.main ? t.file : v.file),
+    h('span', { class: 'tile-tag' }, versionLabel(t, v))))
+  const trio = h('div', { class: 'trio', style: `--n:${versions.length}` }, ...tiles)
+  const after = t.source ? quietVideo(urlOf(`${t.id}-${main.kind}`, main.blob), true) : null
+  const before = t.source ? quietVideo(urlOf(`${t.id}-src`, t.source), false) : null
+  const cmp = t.source ? slider(after, before) : null
+  if (cmp && main.kind === 'layer') cmp.classList.add('bg-transparent')
+  const step = cmp ? inStep(after, before, t.from ?? 0) : null
+  const keep = h('a', { class: 'keep', href: '#', 'data-track': 'download' })
+  const shown = () => versions.filter((v) => look.view === 'all' || v.kind === look.view || ((look.view === 'compare' || look.view === 'original') && v.main))
+  keep.addEventListener('click', (e) => {
+    e.preventDefault()
+    for (const v of shown()) save(v.blob, `cutout-${t.id}-${v.kind === 'color' ? t.bg : v.kind}.${extOfVersion(v)}`)
+  })
+  const views = [...(versions.length > 1 ? [['all', copy('removeBackgroundAll')]] : []), ...versions.map((v) => [v.kind, versionLabel(t, v)]), ...(cmp ? [['compare', copy('extendViewCompare')], ['original', copy('extendViewOriginal')]] : [])]
+  const dock = dockOf(views, look.view, (key) => {
+    look.view = key
+    const comparing = key === 'compare' || key === 'original'
+    trio.hidden = comparing
+    for (const tile of tiles) tile.hidden = key !== 'all' && tile.dataset.kind !== key
+    const picked = tiles.find((tile) => tile.dataset.kind === key)
+    const order = picked ? [picked, ...tiles.filter((tile) => tile !== picked)] : tiles
+    if (order.some((tile, i) => trio.children[i] !== tile)) {
+      trio.replaceChildren(...order)
+      for (const tile of order) if (!tile.hidden) tile.querySelector('video')?.play().catch(() => {})
+    }
+    trio.classList.toggle('one', key !== 'all')
+    if (cmp) {
+      cmp.hidden = !comparing
+      cmp.dataset.view = comparing ? key : 'new'
+      if (comparing) step.start()
+      else step.stop()
+    }
+    keep.textContent = copy(key === 'all' ? 'removeBackgroundDownloadAll' : 'extendDownload')
+  }, [tryAgain(t), openButton(t), keep])
+  return h('figure', { class: 'card' }, h('div', { class: 'shot' }, trio, cmp), dock, metaOf(t))
+}
+const PICTURE_BACKGROUNDS = ['transparent', 'green', 'white', 'black']
+function backgroundSquares(now, onPick) {
+  const row = h('div', { class: 'swatches', role: 'group', 'aria-label': copy('removeBackgroundBackground') }, ...PICTURE_BACKGROUNDS.map((k) => h('button', { type: 'button', 'data-bg': k, title: BG[k].label(), 'aria-label': BG[k].label(), class: k === now ? 'on' : '' })))
+  row.addEventListener('click', (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    for (const x of row.children) x.classList.toggle('on', x === b)
+    onPick(b.dataset.bg)
+  })
+  return row
+}
+function pictureResult(t) {
+  const look = looks.get(t.id) ?? { view: 'new', bg: 'transparent' }
+  looks.set(t.id, look)
+  const cutUrl = urlOf(`${t.id}-out`, t.result)
+  const cut = media('image', cutUrl, copy('removeBackgroundCutOutAlt', { name: t.name }), 'png', t.file)
+  const cmp = t.source ? slider(h('img', { src: cutUrl, alt: copy('removeBackgroundCutOutAlt', { name: t.name }) }), h('img', { src: urlOf(`${t.id}-src`, t.source), alt: copy('extendViewOriginal') })) : null
+  const shot = h('div', { class: `shot bg-${look.bg}` }, cut, cmp)
+  const keep = h('a', { class: 'keep', href: '#', 'data-track': 'download' }, copy('extendDownload'))
+  keep.addEventListener('click', async (e) => {
     e.preventDefault()
     const base = `cutout-${t.id}`
-    if (t.kind === 'image' && view !== 'transparent') return save(await flatten(t.result, BG[view].css), `${base}-${view}.png`)
-    save(t.result, `${base}${t.kind === 'video' && t.bg !== 'transparent' ? `-${t.bg}` : ''}.${ext}`)
+    if (look.bg !== 'transparent') return save(await flatten(t.result, BG[look.bg].css), `${base}-${look.bg}.png`)
+    save(t.result, `${base}.png`)
   })
-  const tools = h('div', { class: 'row' },
-    seeThrough ? swatches(shot, (k) => { view = k; if (t.kind === 'image') dl.title = k === 'transparent' ? 'See-through PNG' : `PNG on ${BG[k].label.toLowerCase()}` }) : h('span', {}, `${BG[t.bg].label} background`),
-    h('span', { class: 'push' }), dl)
-  return h('figure', { class: 'card' }, shot,
-    h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), tools,
-      h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('span', {}, t.model ?? ''), h('span', { class: 'push' }), openButton(t), deleteButton(t))))
+  const squares = backgroundSquares(look.bg, (bg) => {
+    look.bg = bg
+    shot.className = `shot bg-${bg}`
+  })
+  const views = cmp ? [['new', copy('extendViewResult')], ['compare', copy('extendViewCompare')], ['original', copy('extendViewOriginal')]] : []
+  const sourceUrl = t.source ? urlOf(`${t.id}-src`, t.source) : null
+  const dock = dockOf(views, look.view, (key) => {
+    look.view = key
+    const original = key === 'original' && sourceUrl
+    cut.src = original ? sourceUrl : cutUrl
+    cut.alt = original ? copy('extendViewOriginal') : copy('removeBackgroundCutOutAlt', { name: t.name })
+    cut.hidden = key === 'compare'
+    if (cmp) {
+      cmp.hidden = key !== 'compare'
+      cmp.dataset.view = key === 'compare' ? 'compare' : 'new'
+    }
+  }, [tryAgain(t), openButton(t), keep], squares)
+  return h('figure', { class: 'card' }, shot, dock, metaOf(t))
+}
+function resultCard(t) {
+  return t.kind === 'video' ? videoResult(t) : pictureResult(t)
 }
 const copyOr = (key, english) => { const text = copy(key); return text === key ? english : text }
 function deleteButton(t) {
@@ -1051,6 +1574,7 @@ function bringLocalBack() {
 }
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
+  const replaced = [...comparisons]
   stage.unfinished(takes)
   const shown = []
   for (const stored of takes) {
@@ -1059,20 +1583,21 @@ async function drawHistory() {
       const next = reopenAs(t, localReady)
       if (next === 'watch') watch(t)
       else if (next === 'connect') bringLocalBack()
-      else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
+      else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: copy('removeBackgroundPageClosed'), failedAt: t.stage }); saveTake(t) }
     }
     if (!stage.shows(t)) continue
     const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'failed' ? 'failed' : 'done', title: whatOf(t) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     if (run.state === 'failed') {
       const where = stagesOf(t).find((x) => x.id === t.failedAt)
-      shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${labelOf(where, t)}`) : null, t.error || 'It failed.')), whereLabel(t, 'tag')),
-        h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('button', { class: 'act push', onclick: () => again(t) }, 'Again'), h('button', { class: 'act', onclick: () => forget(t) }, 'Delete'))))) })
+      shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'))), whereLabel(t, 'tag')),
+        h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('button', { class: 'act push', onclick: () => again(t) }, copy('removeBackgroundAgain')), h('button', { class: 'act', onclick: () => forget(t) }, copy('deleteResult')))))) })
       continue
     }
     shown.push({ ...run, view: h('div', {}, resultCard(t)) })
   }
   stage.draw(shown)
+  for (const c of replaced) c.dispose()
 }
 
 let examples = []
@@ -1083,33 +1608,43 @@ async function readExamples() {
   } catch {}
 }
 function drawExamples() {
-  if (!examples.length) { $('examples').replaceChildren(h('p', { style: 'color:#71717a' }, 'No examples yet.')); return }
+  if (!examples.length) { $('examples').replaceChildren(h('p', { style: 'color:#71717a' }, copy('removeBackgroundNoExamples'))); return }
   $('examples').replaceChildren(h('div', { class: 'grid' }, ...examples.map((ex) => {
     const kind = ex.kind === 'video' ? 'video' : 'image'
     const shot = h('div', { class: 'shot bg-transparent' }, media(kind, ex.src, ex.title, extOf(ex.src, '')), h('span', { class: 'tag' }, ex.made ?? ''),
-      ex.remix?.file && kind === 'image' ? h('img', { class: 'inset', src: ex.remix.file, alt: 'Before', loading: 'lazy' }) : null)
+      ex.remix?.file && kind === 'image' ? h('img', { class: 'inset', src: ex.remix.file, alt: copy('before'), loading: 'lazy' }) : null)
     return h('figure', { class: 'card' }, shot,
-      h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'row' }, swatches(shot), h('button', { class: 'act push', onclick: () => recreate(ex) }, 'Recreate'))))
+      h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'row' }, swatches(shot), h('button', { class: 'act push', onclick: () => recreate(ex) }, copy('removeBackgroundRecreate')))))
   })))
 }
 async function recreate(ex) {
   const r = ex.remix ?? {}
   if (!r.file) return
-  say(`Loading "${ex.title}"…`)
+  say(copy('removeBackgroundLoadingExample', { title: ex.title }))
   try {
+    if (ex.kind === 'video' && VIDEO_MODELS[r.model]) setMethod(r.model)
+    if (ex.kind !== 'video' && PICTURE_MODELS[r.model]) setPicModel(r.model)
     const blob = await (await fetch(r.file)).blob()
     await choose(new File([blob], r.file.split('/').pop(), { type: blob.type }), r.background)
   } catch {
-    return say("Couldn't load that example.", true)
+    return say(copy('removeBackgroundExampleFailed'), true)
   }
-  say(`"${ex.title}" is ready. Press Remove background, or drop in your own.`)
+  say(copy('removeBackgroundExampleReady', { title: ex.title }))
   showTab('history')
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 async function again(t) {
-  if (!t.source) return say('That file is no longer here. Drop it in again.', true)
+  if (!t.source) return say(copy('removeBackgroundFileGone'), true)
+  if (t.kind === 'video') setMethod(t.method === 'bria' ? 'bria' : 'birefnet')
+  else setPicModel(t.picModel === 'bria' ? 'bria' : 'birefnet')
   await choose(keepRef(t.source, new File([t.source], `${t.name.replace(/\.[^.]+$/, '')}.${t.sourceExt}`, { type: t.source.type })), t.bg)
-  say('Your file is back. Change anything, then press Remove background.')
+  if (hasClip() && t.to > t.from) {
+    state.start = t.from
+    state.end = t.to
+    drawPicked()
+    drawPrice()
+  }
+  say(copy('removeBackgroundFileBack'))
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -1121,7 +1656,9 @@ async function ownerChanged() {
   drawBusy()
   await drawHistory()
 }
-addEventListener('comfyappscopy', () => { drawHistory(); drawPrice() })
+const drawCopy = () => { fillCopy(); fillCopy($('how-short').content); drawBusy() }
+addEventListener('comfyappscopy', () => { drawCopy(); drawPicked(); drawHistory(); drawPrice() })
+drawCopy()
 drawWords('importWords', () => fillCopy($('drop').parentElement))
 
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
@@ -1133,7 +1670,7 @@ drawPrice()
 await drawHistory()
 await readExamples()
 addSamples($('drop'), examplesAsSamples(examples, (ex) => ex.remix?.file), async ({ src, kind }) => {
-  try { await choose(await sampleAsFile(src, kind === 'video' ? '.mp4' : '.jpg')) } catch { say("Couldn't load that example.", true) }
+  try { await choose(await sampleAsFile(src, kind === 'video' ? '.mp4' : '.jpg')) } catch { say(copy('removeBackgroundExampleFailed'), true) }
 })
 drawExamples()
 const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
