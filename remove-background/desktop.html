@@ -173,7 +173,7 @@
       <div class="how-good">
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
-          <li data-line="removeBackgroundHowVideo">A video gives the subject on green, a transparent WEBM and the mask.</li>
+          <li data-line="removeBackgroundHowVideo">With BiRefNet, a video gives the subject on green, a transparent WEBM and the mask.</li>
           <li data-line="howClipSeconds" data-min="1" data-max="15">Pick 1 to 15 seconds of it.</li>
         </ul>
       </div>
@@ -181,15 +181,15 @@
     <section id="history"></section>
     <section id="examples" hidden></section>
     <section id="how" class="how" hidden>
-      <h2>From a photo to a cutout</h2>
+      <h2 data-copy="removeBackgroundDetailsTitle">From a photo to a cutout</h2>
       <ol>
-        <li>You drop in a picture or a short video. The app finds the person, animal or thing in front and makes everything else transparent.</li>
-        <li><b>Pictures</b> can use BiRefNet or Bria, under Picture model. Bria (RMBG 3.0, Comfy Cloud only) costs about 2 cents a picture and also gives a transparent PNG.</li>
-        <li><b>BiRefNet pictures</b> use the BiRefNet model built into ComfyUI, the same steps on Comfy Cloud and on This computer, so both give the same cut-out. On Comfy Cloud it takes a few seconds and uses a few credits. You get a transparent PNG, and you can put it on white, black or green before you download.</li>
-        <li><b>Videos</b> use BiRefNet by default, the same model built into ComfyUI that pictures use. It cuts out every frame of the part you pick, on Comfy Cloud or on This computer. Every run shows three results side by side, each with its own download: the subject on green (an MP4 with sound), the transparent subject (a WEBM) and the black and white mask (an MP4, for video editors). Under your video you pick the part to use: 1 to 15 seconds at up to 1920 pixels on Comfy Cloud, 1 to 10 seconds at up to 1280 pixels on This computer. A clip with more than 30 frames a second gets a shorter part, so the number of frames stays the same. On Comfy Cloud it uses a few credits for the machine time; on This computer it is free and uses the same 0.4 GB model as pictures.</li>
-        <li><b>Other video models</b>: under Video model you can pick Bria, on Comfy Cloud only. It takes up to 60 seconds and costs 5 cents of credits per second. On Transparent it also gives you the mask; on a color it gives only the MP4. Only the part you pick is cut out and paid for. The app sends just that part when your browser can cut the file; otherwise it sends the whole file and ComfyUI cuts it.</li>
-        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer. Pictures use the BiRefNet model built into ComfyUI; in Comfy Desktop, the first run downloads it for you (0.4 GB). It is free and nothing leaves your computer.</li>
-        <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
+        <li data-copy="removeBackgroundDetailsIntro">You drop in a picture or a short video. The app finds the person, animal or thing in front and makes everything else transparent.</li>
+        <li><b data-copy="removeBackgroundDetailsPicturesName">Pictures</b> <span data-copy="removeBackgroundDetailsPictures">can use BiRefNet or Bria, under Picture model. Bria (RMBG 3.0, Comfy Cloud only) also gives a transparent PNG and uses credits from your Comfy account. The button shows its price when Comfy Cloud gives one.</span></li>
+        <li><b data-copy="removeBackgroundDetailsBirefnetPicturesName">BiRefNet pictures</b> <span data-copy="removeBackgroundDetailsBirefnetPictures">use the BiRefNet model built into ComfyUI, the same steps on Comfy Cloud and on This computer, so both give the same cut-out. On Comfy Cloud it takes a few seconds and uses a few credits. You get a transparent PNG, and you can put it on white, black or green before you download.</span></li>
+        <li><b data-copy="removeBackgroundDetailsVideosName">Videos</b> <span data-copy="removeBackgroundDetailsVideos">use BiRefNet by default, the same model built into ComfyUI that pictures use. It cuts out every frame of the part you pick, on Comfy Cloud or on This computer. Every BiRefNet run shows three results side by side, each with its own download: the subject on green (an MP4 with sound), the transparent subject (a WEBM) and the black and white mask (an MP4, for video editors). Under your video you pick the part to use: 1 to 15 seconds at up to 1920 pixels on Comfy Cloud, 1 to 10 seconds at up to 1280 pixels on This computer. A clip with more than 30 frames a second gets a shorter part, so the number of frames stays the same. On Comfy Cloud it uses a few credits for the machine time; on This computer it is free and uses the same 0.4 GB model as pictures.</span></li>
+        <li><b data-copy="removeBackgroundDetailsOtherVideoName">Other video models</b> <span data-copy="removeBackgroundDetailsOtherVideo">under Video model you can pick Bria, on Comfy Cloud only. It takes up to 60 seconds and costs 5 cents of credits per second. On Transparent it also gives you the mask; on a color it gives only the MP4. Only the part you pick is cut out and paid for. The app sends just that part when your browser can cut the file; otherwise it sends the whole file and ComfyUI cuts it.</span></li>
+        <li><b data-copy="removeBackgroundDetailsLocalName">This computer</b> <span data-copy="removeBackgroundDetailsLocal">sends the same steps to the ComfyUI running on your computer. Pictures use the BiRefNet model built into ComfyUI; in Comfy Desktop, the first run downloads it for you (0.4 GB). It is free and nothing leaves your computer.</span></li>
+        <li data-copy="removeBackgroundDetailsCors">Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
       </ol>
     </section>
   </main>
