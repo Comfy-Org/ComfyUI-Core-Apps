@@ -196,6 +196,7 @@ select option:disabled { color: var(--muted-foreground); }
 }
 .drop:hover, .drop.over { border-color: var(--ring); background: var(--secondary); }
 .drop input[type='file'] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop:has(input[type='file']:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
 .drop-hint { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted-foreground); }
 .drop-hint svg { flex: none; }
 .media-list { display: flex; flex-direction: column; gap: 16px; }
@@ -640,23 +641,52 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 .cs-wait b { font-size: var(--text-heading); font-weight: 500; }
 .cs-wait p { margin: 0; max-width: 480px; color: var(--muted-foreground); }
 
-.cs-foot { flex: none; display: flex; align-items: center; gap: 12px; min-height: 64px; }
-.cs-foot[hidden] { display: none; }
-.cs-strip { display: flex; gap: 8px; min-width: 0; overflow-x: auto; padding: 2px; }
+.cs-foot { flex: none; display: grid; align-items: center; min-height: 64px; }
+.cs-foot > * { grid-area: 1 / 1; }
+.cs-strip { display: flex; gap: 8px; min-width: 0; overflow-x: auto; padding: 4px; }
+.cs-foot.has-actions .cs-strip {
+  --cs-fade-end: calc(var(--cs-foot-actions) + 44px);
+  padding-inline-end: var(--cs-fade-end);
+  mask-image: linear-gradient(to left, transparent calc(var(--cs-foot-actions) + 12px), #000 var(--cs-fade-end));
+}
+.cs-foot-actions { position: relative; z-index: 1; justify-self: end; display: flex; gap: 8px; }
 .cs-thumb {
   position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; padding: 0;
   border-radius: var(--radius-control); background: var(--secondary); overflow: hidden; opacity: 0.6;
 }
 .cs-thumb:hover { opacity: 1; }
+.cs-input-tile { position: relative; flex: none; display: flex; margin-right: 8px; }
+.cs-input {
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 144px; height: 56px; padding: 0 14px 0 8px;
+  border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-ui); white-space: nowrap; opacity: 0.6;
+}
+.cs-input-tile:hover .cs-input { opacity: 1; }
+.cs-input[aria-selected="true"] { opacity: 1; outline: 2px solid var(--foreground); outline-offset: 1px; }
+.cs-input-thumbs { display: flex; }
+.cs-input-thumbs > * { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; }
+.cs-input-thumbs > :not(:first-child) { margin-left: -12px; }
+.cs-input-empty {
+  display: grid; place-items: center; box-sizing: border-box; border: 1.5px dashed var(--border-strong); color: var(--muted-foreground);
+}
+.cs-input-remove {
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+  border-radius: 999px; background: var(--media-overlay); color: var(--foreground); opacity: 0; transition: opacity 0.15s;
+}
+.cs-input-tile:hover .cs-input-remove { opacity: 1; }
+.cs-input-remove svg { display: block; }
+.panel .media-shown > img { cursor: pointer; }
 .cs-thumb[aria-selected="true"] { opacity: 1; outline: 2px solid var(--foreground); outline-offset: 1px; }
 .cs-thumb img, .cs-thumb video { width: 100%; height: 100%; object-fit: cover; }
 .cs-thumb-note { color: var(--muted-foreground); font-size: 11px; }
 .cs-thumb.failed .cs-thumb-note { color: var(--destructive); }
-.cs-all {
-  flex: none; margin-left: auto; height: 32px; padding: 0 14px; border-radius: 999px;
-  background: var(--secondary); color: var(--foreground); font-size: var(--text-ui);
+.cs-all, .cs-clear {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px;
+  background: var(--secondary); color: var(--foreground); font-size: var(--text-ui); line-height: 1;
 }
-.cs-all:hover { background: var(--accent); }
+.cs-clear { padding-inline-start: 10px; }
+.cs-clear svg { flex: none; display: block; }
+.cs-all:hover, .cs-clear:hover { background: var(--accent); }
+.cs-clear[hidden] { display: none; }
 
 .cs-spin {
   width: 18px; height: 18px; border: 2px solid var(--border-strong); border-top-color: var(--foreground);

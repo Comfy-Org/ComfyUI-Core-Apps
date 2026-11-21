@@ -1151,12 +1151,15 @@ for (const zone of [$('drop'), $('stage'), bigEditor.querySelector('.fe-area'), 
   })
 }
 function stageInput() {
-  if (picture) return bigEditor
+  if (picture) {
+    drawEditor()
+    return bigEditor
+  }
   stageEmpty.querySelector('b').textContent = copy('stageYourPicture')
   stageEmpty.querySelector('small').textContent = copy('stageDropPicture')
   return stageEmpty
 }
-const board = createStage({ root: $('history'), empty: stageInput, assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
+const board = createStage({ root: $('history'), empty: stageInput, inputPictures: () => (picture ? [picture.url] : []), assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
 function openStage() {
   board.showInput()
   drawEditor()
