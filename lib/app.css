@@ -558,10 +558,10 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
   .go.working::after, .wait, .stages li.on .dot { animation: none; }
 }
 
-#examples > .grid:has(.card.example), #examples > .montage:has(.card.example), #examples .group > .grid:has(.card.example) {
+#examples > .grid:has(.card.example), #examples > .montage:has(.card.example), #examples .group > .grid:has(.card.example), #examples > .ex-slots {
   display: block; columns: 280px; column-gap: 16px;
 }
-#examples > .grid:has(.card.example) > .card, #examples > .montage:has(.card.example) > .card, #examples .group > .grid:has(.card.example) > .card {
+#examples > .grid:has(.card.example) > .card, #examples > .montage:has(.card.example) > .card, #examples .group > .grid:has(.card.example) > .card, #examples > .ex-slots > .wait {
   break-inside: avoid; margin: 0 0 16px;
 }
 #examples .card.example { margin: 0; background: var(--window); }
@@ -588,6 +588,12 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
   font-size: var(--text-ui); font-weight: 600; opacity: 0; pointer-events: none;
 }
 .ex-use:focus-visible { position: static; opacity: 1; pointer-events: auto; }
+.ex-slots > .wait { position: static; aspect-ratio: 16 / 9; border-radius: var(--radius-card); }
+#examples .card[data-load] :is(.example-media, .shot > img, .shot > video) { aspect-ratio: auto 16 / 9; }
+#examples .card[data-load] > * { transition: opacity 0.2s ease-out; }
+#examples .card[data-load="wait"] > :not(.ex-shine), #examples .card[data-load="wait"]::after { opacity: 0; }
+#examples .card[data-load="failed"] .shot { background: var(--card); }
+#examples .card[data-load="failed"] .shot img { visibility: hidden; }
 
 .cs { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-height: 360px; }
 .cs-stage {
