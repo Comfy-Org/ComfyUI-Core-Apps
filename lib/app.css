@@ -87,7 +87,7 @@ body.in-desktop { --page-gap: 8px; --radius-panel: var(--radius-shell); }
 }
 body.in-desktop .wrap { padding: 0; }
 body.in-desktop .panel { top: 0; height: 100vh; }
-.panel.busy > :not(#go):not(#status) { opacity: 0.4; transition: opacity 0.2s; }
+.panel.busy > :not(#go):not(#status):not(.hero), .panel.busy > .hero > * { opacity: 0.4; transition: opacity 0.2s; }
 
 .hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; flex: none; }
 .hero > img, .hero > video { display: none; }
@@ -727,10 +727,43 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 @media (max-width: 960px) {
   :root { --panel-width: 300px; }
 }
+.inputs-open, .inputs-close, .stage-status { display: none; }
 @media (max-width: 640px) {
-  .wrap { grid-template-columns: 1fr; grid-template-rows: none; height: auto; min-height: 100vh; }
-  .main { overflow: visible; }
-  .cs { min-height: 75vh; }
+  .wrap { grid-template-columns: 1fr; height: 100dvh; }
+  .panel { position: fixed; inset: 0; z-index: 30; height: 100dvh; border-radius: 0; }
+  .inputs-close { display: grid; position: fixed; top: 16px; right: 20px; z-index: 31; }
+  .inputs-close::before { content: ''; position: absolute; inset: -6px; }
+  .panel, .inputs-close {
+    transform: translateX(-100vw); visibility: hidden;
+    transition: transform 0.2s var(--ease-out-expo), visibility 0s 0.2s;
+  }
+  body.inputs-shown :is(.panel, .inputs-close) { transform: none; visibility: visible; transition: transform 0.3s var(--ease-out-expo); }
+  .inputs-open { display: inline-flex; flex: none; }
+  .hero {
+    position: sticky; top: -16px; z-index: 2; align-items: flex-start;
+    margin: -16px -20px -12px; padding: 16px 64px 12px 20px; background: var(--surface-light) 0 0 / 100% 100dvh no-repeat, var(--surface);
+  }
+  .hero > .back { margin-top: 2px; }
+  .hero > div { flex: 1; padding-top: 4px; }
+  .tab-row { flex-wrap: wrap; }
+  .tab-actions:not(:has(> :not([hidden]))) { display: none; }
+  .tab-row .stage-status:not([hidden]) {
+    display: block; position: absolute; top: 100%; left: 0; right: 0; padding: 0 20px 12px;
+    background: var(--surface-light) fixed, var(--surface);
+  }
+  .panel .go-dock { background: var(--surface); }
+}
+@media (max-width: 360px) {
+  .main { padding: 0 16px 16px; }
+  .tab-row { gap: 6px; margin: 0 -16px 8px; padding: 16px 16px 12px; }
+  .tab-row .tabs button { padding: 0 6px; }
+  .tab-row .inputs-open { padding: 0 9px; }
+  .tab-row .stage-status:not([hidden]) { padding: 0 16px 12px; }
+  .hero b { white-space: normal; text-wrap: balance; }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .panel, .inputs-close { transform: none; opacity: 0; transition: opacity 0.15s ease, visibility 0s 0.15s; }
+  body.inputs-shown :is(.panel, .inputs-close) { opacity: 1; transition: opacity 0.15s ease; }
 }
 .shot.zoomable { position: relative; overflow: hidden; touch-action: none; cursor: zoom-in; user-select: none; }
 .shot.zoomable img { -webkit-user-drag: none; }

@@ -1620,7 +1620,7 @@ function drawExamples() {
     const shot = h('div', { class: 'shot bg-transparent' }, media(kind, ex.src, ex.title, extOf(ex.src, '')), h('span', { class: 'tag' }, ex.made ?? ''),
       ex.remix?.file && kind === 'image' ? h('img', { class: 'inset', src: ex.remix.file, alt: copy('before'), loading: 'lazy' }) : null)
     return h('figure', { class: 'card' }, shot,
-      h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'row' }, swatches(shot), h('button', { class: 'act push', onclick: () => recreate(ex) }, copy('removeBackgroundRecreate')))))
+      h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'row' }, swatches(shot), h('button', { class: 'act push', 'data-example-use': '', onclick: () => recreate(ex) }, copy('removeBackgroundRecreate')))))
   })))
 }
 async function recreate(ex) {
