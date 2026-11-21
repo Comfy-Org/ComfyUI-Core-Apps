@@ -589,7 +589,7 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 }
 .ex-use:focus-visible { position: static; opacity: 1; pointer-events: auto; }
 .ex-slots > .wait { position: static; aspect-ratio: 16 / 9; border-radius: var(--radius-card); }
-#examples .card[data-load] :is(.example-media, .shot > img, .shot > video) { aspect-ratio: auto 16 / 9; }
+#examples .card[data-load] :is(.example-media, .shot > img, .shot > video) { aspect-ratio: auto var(--ex-ratio, 16 / 9); }
 #examples .card[data-load] > * { transition: opacity 0.2s ease-out; }
 #examples .card[data-load="wait"] > :not(.ex-shine), #examples .card[data-load="wait"]::after { opacity: 0; }
 #examples .card[data-load="failed"] .shot { background: var(--card); }

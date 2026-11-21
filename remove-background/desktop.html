@@ -211,6 +211,7 @@ import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { exampleRatio } from '/apps/lib/card-media.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
@@ -1619,7 +1620,7 @@ function drawExamples() {
     const kind = ex.kind === 'video' ? 'video' : 'image'
     const shot = h('div', { class: 'shot bg-transparent' }, media(kind, ex.src, ex.title, extOf(ex.src, '')), h('span', { class: 'tag' }, ex.made ?? ''),
       ex.remix?.file && kind === 'image' ? h('img', { class: 'inset', src: ex.remix.file, alt: copy('before'), loading: 'lazy' }) : null)
-    return h('figure', { class: 'card' }, shot,
+    return h('figure', { class: 'card', style: exampleRatio(ex, { full: true }) }, shot,
       h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'row' }, swatches(shot), h('button', { class: 'act push', 'data-example-use': '', onclick: () => recreate(ex) }, copy('removeBackgroundRecreate')))))
   })))
 }
