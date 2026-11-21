@@ -337,7 +337,7 @@ button.where-pick:hover, .where-pick[aria-expanded="true"] { background: var(--a
 .where-cost span { color: var(--muted-foreground); }
 .where-cost a { width: fit-content; color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; }
 .where-pick.unchosen { border-color: var(--ring); }
-.where-pick.unchosen .where-icon { color: var(--muted-foreground); }
+.where-pick.unchosen .where-icon { display: none; }
 .where-chevron { margin-left: auto; color: var(--muted-foreground); }
 .where-menu {
   position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 3;
