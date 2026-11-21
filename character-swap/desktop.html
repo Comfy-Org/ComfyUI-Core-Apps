@@ -73,6 +73,20 @@
   .cs-view .shot > .slide { position: relative; inset: auto; }
   .cs-view .slide > .slide-after { width: auto; height: auto; max-width: 100cqw; max-height: 100cqh; object-fit: contain; }
   .cs-view .slide .slide-before { object-fit: contain; }
+  .cmp { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: ew-resize; --x: 25%; }
+  .cmp > .after { display: block; width: 100%; height: auto; }
+  .cmp > .before { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 calc(100% - var(--x)) 0 0); pointer-events: none; }
+  .cmp .line { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 6px var(--media-overlay); pointer-events: none; z-index: 2; }
+  .cmp .line::after { content: '⟷'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%;
+                      background: var(--foreground); color: var(--window); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+  .cmp .side { position: absolute; top: 8px; padding: 2px 8px; border-radius: 7px; background: var(--media-overlay); font-size: 11px; font-weight: 700; pointer-events: none; z-index: 2; }
+  .cmp .side.l { left: 8px; }
+  .cmp .side.r { right: 8px; color: var(--foreground); }
+  .cmp:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  #examples .card.example .cmp > .before, #examples .card.example .cmp > .line, #examples .card.example .cmp > .side { display: block; }
+  #examples .card.example .ex-foot { z-index: 4; pointer-events: none; }
+  .cmp > .before, .cmp > .line, .cmp > .side { transition: opacity 0.4s; }
+  .cmp:not(.ready) > .before, .cmp:not(.ready) > .line, .cmp:not(.ready) > .side { opacity: 0; }
   .wait b { display: block; color: var(--foreground); font-size: 22px; font-variant-numeric: tabular-nums; }
   .live-pic { position: relative; background: var(--window); min-height: 220px; }
   .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
@@ -222,6 +236,8 @@ import { addSamples, mediaActions, mediaField, mediaZone, takeDrops } from '/app
 import { addRecent, assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 import { showExamples } from '/apps/lib/example-grid.js'
+import { pairVideos } from '/apps/lib/video-pair.js'
+import { followPointer } from '/apps/lib/compare-divider.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -1621,7 +1637,27 @@ async function readExamples() {
   const all = await fetch('/apps/apps.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
   examples = (Array.isArray(all) ? all : []).find((a) => a.id === 'character-swap')?.examples ?? []
 }
-const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
+function exampleCompare(ex) {
+  const before = ex.before ?? ex.remix?.clip
+  if (!before || !ex.src) return null
+  const make = (src, cls, poster) => {
+    const v = h('video', { class: cls, ...(src ? { src } : {}), loop: '', playsinline: '', preload: 'none', ...(poster ? { poster } : {}) })
+    v.muted = true
+    return v
+  }
+  const a = make(ex.src, 'after', ex.poster)
+  const b = make(null, 'before')
+  const box = h('div', { class: 'cmp follow' },
+    a, b, h('div', { class: 'line' }), h('span', { class: 'side l' }, copy('before', {}, 'Before')), h('span', { class: 'side r' }, copy('after', {}, 'After')))
+  const load = () => { if (!b.getAttribute('src')) b.src = before }
+  b.addEventListener('loadeddata', () => box.classList.add('ready'), { once: true })
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) load()
+  else a.addEventListener('playing', load, { once: true })
+  followPointer(box, copy('slideBeforeAfter', {}, 'Slide between before and after'))
+  pairVideos(a, b)
+  return { box, video: a }
+}
+const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate, media: exampleCompare })
 async function recreate(ex) {
   const r = ex.remix ?? {}
   say(`Loading "${ex.title}"…`)

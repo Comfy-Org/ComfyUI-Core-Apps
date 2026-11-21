@@ -216,6 +216,7 @@ import { addSamples, mediaActions, mediaField, mediaZone, takeDrops } from '/app
 import { addRecent, assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 import { pairVideos } from '/apps/lib/video-pair.js'
+import { followPointer } from '/apps/lib/compare-divider.js'
 import { byUser } from '/apps/lib/panel.js'
 import { showExamples } from '/apps/lib/example-grid.js'
 await copyReady()
@@ -1469,22 +1470,6 @@ function drawLive(t) {
 }
 setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
 
-const DIVIDER_AT_REST = 25
-function followPointer(box, label) {
-  let at = DIVIDER_AT_REST
-  const set = (pct) => { at = Math.min(100, Math.max(0, pct)); box.style.setProperty('--x', `${at.toFixed(2)}%`); box.setAttribute('aria-valuenow', String(Math.round(at))) }
-  const track = (e) => { const r = box.getBoundingClientRect(); set((100 * (e.clientX - r.left)) / r.width) }
-  Object.assign(box, { tabIndex: 0 })
-  for (const [name, value] of [['role', 'slider'], ['aria-label', label], ['aria-valuemin', '0'], ['aria-valuemax', '100'], ['aria-valuenow', String(DIVIDER_AT_REST)]]) box.setAttribute(name, value)
-  box.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || box.hasPointerCapture(e.pointerId)) track(e) })
-  box.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') box.setPointerCapture(e.pointerId) })
-  box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') set(DIVIDER_AT_REST) })
-  box.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    set(at + (e.key === 'ArrowLeft' ? -5 : 5))
-  })
-}
 
 function compare({ before, after, poster, follow = false }) {
   const make = (src, cls) => {
