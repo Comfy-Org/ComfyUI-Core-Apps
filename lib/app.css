@@ -75,7 +75,7 @@ body.in-desktop { --page-gap: 8px; --radius-panel: var(--radius-shell); }
 
 .wrap {
   display: grid; grid-template-columns: var(--panel-width) 1fr; grid-template-rows: minmax(0, 1fr); gap: var(--page-gap);
-  padding: var(--page-pad); height: 100vh;
+  padding: var(--page-pad); height: calc(100vh - var(--draft-bar, 0px));
 }
 
 .panel {
@@ -83,7 +83,7 @@ body.in-desktop { --page-gap: 8px; --radius-panel: var(--radius-shell); }
   padding: 16px 20px 20px;
   display: flex; flex-direction: column; gap: 20px; font-size: var(--text-body);
   align-self: start; position: sticky; top: var(--page-pad);
-  height: calc(100vh - 2 * var(--page-pad)); overflow-y: auto; scrollbar-width: thin;
+  height: calc(100vh - var(--draft-bar, 0px) - 2 * var(--page-pad)); overflow-y: auto; scrollbar-width: thin;
 }
 body.in-desktop .wrap { padding: 0; }
 body.in-desktop .panel { top: 0; height: 100vh; }
@@ -729,9 +729,9 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 }
 .inputs-open, .inputs-close, .stage-status { display: none; }
 @media (max-width: 640px) {
-  .wrap { grid-template-columns: 1fr; height: 100dvh; }
-  .panel { position: fixed; inset: 0; z-index: 30; height: 100dvh; border-radius: 0; }
-  .inputs-close { display: grid; position: fixed; top: 16px; right: 20px; z-index: 31; }
+  .wrap { grid-template-columns: 1fr; height: calc(100dvh - var(--draft-bar, 0px)); }
+  .panel { position: fixed; inset: var(--draft-bar, 0) 0 0; z-index: 30; height: calc(100dvh - var(--draft-bar, 0px)); border-radius: 0; }
+  .inputs-close { display: grid; position: fixed; top: calc(16px + var(--draft-bar, 0px)); right: 20px; z-index: 31; }
   .inputs-close::before { content: ''; position: absolute; inset: -6px; }
   .panel, .inputs-close {
     transform: translateX(-100vw); visibility: hidden;
