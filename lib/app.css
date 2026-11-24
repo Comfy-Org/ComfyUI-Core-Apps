@@ -471,12 +471,12 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 .live .cap { position: static; padding: 0; background: none; }
 .live-head { display: flex; align-items: baseline; gap: 12px; }
 .live-head b { font-size: var(--text-heading); font-weight: 600; }
-.live-stop {
+button.live-stop {
   height: 28px; padding: 0 12px; border-radius: var(--radius-control);
   background: var(--secondary); color: var(--foreground); font-size: var(--text-ui); font-weight: 500;
 }
-.live-stop:hover:not(:disabled) { background: var(--accent); }
-.live-stop:disabled { opacity: 0.5; cursor: default; }
+button.live-stop:hover:not(:disabled) { background: var(--accent); }
+button.live-stop:disabled { opacity: 0.5; cursor: default; }
 .live-left { margin-left: auto; color: var(--foreground); font-weight: 600; font-variant-numeric: tabular-nums; }
 .live-prompt { margin: 0; color: var(--muted-foreground); font-size: var(--text-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .live-total { height: 6px; border-radius: 3px; background: var(--secondary); overflow: hidden; }
@@ -533,12 +533,12 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
   font-size: var(--text-body); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 #examples .card.example.ex-pick { cursor: pointer; }
-.ex-use {
-  position: absolute; right: 0; bottom: 0; flex: none; height: 32px; padding: 0 14px;
-  border-radius: var(--radius-control); background: var(--foreground); color: var(--on-primary);
-  font-size: var(--text-ui); font-weight: 600; opacity: 0; pointer-events: none;
+.ex-use { position: absolute; right: 0; bottom: 0; flex: none; opacity: 0; pointer-events: none; }
+button.ex-use {
+  height: 32px; padding: 0 14px; border-radius: var(--radius-control);
+  background: var(--foreground); color: var(--on-primary); font-size: var(--text-ui); font-weight: 600;
 }
-.ex-use:focus-visible { position: static; opacity: 1; pointer-events: auto; }
+.ex-use:focus-visible, comfy-button.ex-use:focus { position: static; opacity: 1; pointer-events: auto; }
 .ex-slots > .wait { position: static; aspect-ratio: 16 / 9; border-radius: var(--radius-card); }
 #examples .card[data-load] :is(.example-media, .shot > img, .shot > video) { aspect-ratio: auto var(--ex-ratio, 16 / 9); }
 #examples .card[data-load] > * { transition: opacity 0.2s ease-out; }
