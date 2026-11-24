@@ -594,7 +594,9 @@ button.ex-use {
 .cs-drop.has .cs-drop-text > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-file { color: var(--foreground); }
 
-.cs-wait { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: auto; padding: 24px; text-align: center; }
+.cs-wait { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; gap: 10px; padding: 24px; text-align: center; text-wrap: balance; }
+.cs-wait .cs-spin { align-self: end; }
+.cs-wait div { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .cs-wait b { font-size: var(--text-heading); font-weight: 500; }
 .cs-wait p { margin: 0; max-width: 480px; color: var(--muted-foreground); }
 

@@ -305,6 +305,7 @@ const RUN_STAGES = {
   wan3: [{ id: 'prep', label: 'Cutting the part of your clip' }, { id: 'gen', label: 'Wan 3.0 is making your video' }, { id: 'save', label: 'Saving the new clip' }],
   h3pika: [{ id: 'prep', label: 'Cutting your clip' }, { id: 'make', label: 'MiniMax H3 is making your video' }, { id: 'save', label: 'Saving the video' }]
 }
+const H3_USUAL_MINUTES = 8
 const KEY_NODES = {
   seedance: [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']],
   wan3: [[/^(v|cut)$/, 'prep'], [/^gen$/, 'gen'], [/^save$/, 'save']],
@@ -1177,6 +1178,7 @@ const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
 
 const active = runs.active
 const wakes = new Map()
+const confirmed = new WeakSet()
 function move(t, stage, at = Date.now()) {
   if (order(t, stage) <= order(t, t.stage)) return
   t.times ??= {}
@@ -1228,7 +1230,10 @@ function onLive(runId, e, cloudRuns) {
   if (!t || t.state !== 'waiting') return
   const first = (RUN_STAGES[t.model] ?? RUN_STAGES.seedance)[0].id
   if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
-  if (e.kind === 'start') move(t, first)
+  if (e.kind === 'start') {
+    t.began ??= Date.now()
+    move(t, first)
+  }
   if (e.kind === 'node' && e.node) {
     const stage = stageOfNode(t, e.node)
     if (stage) move(t, stage)
@@ -1430,6 +1435,7 @@ async function watch(take, job) {
       if (s) cloudTimes(take, s)
       const r = await job.hold(runner.poll(take.runId))
       if (r.state === 'waiting') misses = 0
+      confirmed.add(take)
       if (r.state === 'failed') { fail(take, r.error); break }
       if (r.state === 'done') {
         const result = r.files.find((f) => f.node === 'save')
@@ -1470,6 +1476,18 @@ function progressOf(t, now = Date.now()) {
     return { ...x, state: 'on', frac: 0, detail: [t.note, `${mmss(since)} so far`].filter(Boolean).join(' · ') }
   })
   return { rows, step: Math.min(stages.length, cur + 1), steps: stages.length, done: (cur + (rows[cur]?.frac ?? 0)) / stages.length, elapsed: (now - t.created) / 1000 }
+}
+
+function waitLines(t) {
+  if (!desk || t.where !== 'local' || t.model !== 'h3pika' || t.state !== 'waiting' || !confirmed.has(t) || !['prep', 'make'].includes(t.stage)) return []
+  const ran = Math.floor((Date.now() - (t.began ?? t.times.queue)) / 60000)
+  return [
+    ran < 1 ? copy('characterSwapWaitJustStarted', {}, 'Just started') : copy('soFar', { time: copy('minutes', { n: ran }, `${ran} min`) }, `${ran} min so far`),
+    ran < H3_USUAL_MINUTES
+      ? copy('characterSwapWaitUsual', { minutes: H3_USUAL_MINUTES }, `This may take several minutes. Most runs take about ${H3_USUAL_MINUTES}.`)
+      : copy('characterSwapWaitLong', {}, 'Some runs take a long time. This is normal.'),
+    ...(window.comfyDesktopRuns ? [copy('characterSwapWaitSwitch', {}, 'You can switch to other apps. A dot in the sidebar shows when it is done.')] : [])
+  ]
 }
 
 const tagText = (t) => (t.model === 'seedance' ? (t.mode === 'swap' ? 'Object swap' : 'Motion transfer') : modelOf(t.model).name)
@@ -1543,7 +1561,7 @@ async function drawHistory() {
     }
     if (!stage.shows(t)) continue
     const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: captionOf(t) }
-    if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
+    if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t), wait: () => waitLines(t) }); continue }
     const tag = h('span', { class: 'tag' }, tagText(t))
     let shot
     let dock = null
