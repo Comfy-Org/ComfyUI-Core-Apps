@@ -197,7 +197,8 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
-import { payLink, refusal } from '/apps/lib/credits.js'
+import { payLink } from '/apps/lib/credits.js'
+import { cloudClient } from '/apps/lib/cloud-client.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
@@ -395,16 +396,13 @@ function graph({ where, kind, file, bg, seed, w, hgt, method, picModel = 'birefn
 
 const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t ?? '').trim()
 const filesOf = (outputs) => Object.entries(outputs ?? {}).filter(([id]) => OUT_NODES[id]).flatMap(([id, out]) => Object.values(out ?? {}).filter(Array.isArray).flat().filter((f) => f?.filename && f.type !== 'temp').map((f) => ({ ...f, node: id })))
-async function web(path, init = {}) {
-  const auth = await runs.auth()
-  if (auth.kind === 'none') throw failStep(new Error(copy('removeBackgroundSignInFirst')), 'sign_in')
-  const opts = typeof init === 'function' ? init(auth) : init
-  const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
-  if (res.status === 401 || res.status === 403) throw failStep(new Error(copy('removeBackgroundSignInAgain')), 'sign_in')
-  if (res.status === 402) throw failStep(await refusal(res), 402)
-  if (!res.ok && res.status !== 404) throw failStep(new Error(copy('removeBackgroundCloudAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
-  return res
-}
+const cloudApi = cloudClient({
+  auth: () => runs.auth(),
+  signInFirst: () => copy('removeBackgroundSignInFirst'),
+  signInAgain: () => copy('removeBackgroundSignInAgain'),
+  failed: (status, body) => copy('removeBackgroundCloudAnswered', { status, body: body.slice(0, 200) }),
+  noName: () => copy('removeBackgroundCloudNoName')
+})
 
 const DESKTOP_SIGN_IN = /^Sign in to Comfy/
 const desktopText = (err) => String(err?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
@@ -440,17 +438,9 @@ const cloud = bridge
         const auth = await webAuth()
         if (auth.kind === 'none' && auth.canSignIn) await goSignIn()
       },
-      async upload(blob, name) {
-        const form = new FormData()
-        form.append('image', blob, name)
-        form.append('overwrite', 'true')
-        const res = await web('/upload/image', { method: 'POST', body: form })
-        const got = await res.json()
-        if (!got.name) throw new Error(copy('removeBackgroundCloudNoName'))
-        return got.name
-      },
+      upload: (blob, name) => cloudApi.upload(blob, name),
       async run(g, clientId) {
-        const res = await web('/prompt', cloudPrompt(g, clientId))
+        const res = await cloudApi.submit(cloudPrompt(g, clientId))
         const body = await res.json()
         const bad = Object.values(body.node_errors ?? {})[0]
         if (bad) throw failStep(new Error(copy('removeBackgroundCloudRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
@@ -458,16 +448,16 @@ const cloud = bridge
         return body.prompt_id
       },
       async status(id) {
-        const res = await web(`/jobs/${id}`)
+        const res = await cloudApi.request(`/jobs/${id}`)
         if (!res.ok) return null
         const j = await res.json()
         return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
       },
       async poll(id) {
-        const r = await cloudRunState(web, id)
+        const r = await cloudRunState(cloudApi.request, id)
         return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs) } : r
       },
-      fetch: (f, onProgress) => cloudOutput(web, f, onProgress)
+      fetch: (f, onProgress) => cloudOutput(cloudApi.request, f, onProgress)
     }
 
 const BIREFNET = { folder: 'background_removal', node: 'LoadBackgroundRemovalModel', field: 'bg_removal_name', name: 'birefnet.safetensors', label: 'BiRefNet', size: 444473596, url: 'https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors' }
@@ -1117,7 +1107,7 @@ async function stopRun(t) {
   try {
     if (t.where === 'cloud') {
       if (bridge) await bridge.cancelRun?.(t.runId)
-      else await web(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      else await cloudApi.request(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
     } else {
       await local('/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [t.runId] }) })
       await local('/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: t.runId }) })
@@ -1287,9 +1277,9 @@ async function watch(take, job) {
 async function keepInAccount(runId) {
   if (bridge) return
   try {
-    const res = await web(`/jobs/${runId}/assets?limit=10`)
+    const res = await cloudApi.request(`/jobs/${runId}/assets?limit=10`)
     for (const a of (await res.json()).assets ?? [])
-      await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: [`app:${APP}`] }) })
+      await cloudApi.request(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: [`app:${APP}`] }) })
   } catch {}
 }
 

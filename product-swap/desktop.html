@@ -194,7 +194,8 @@ import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
-import { payLink, refusal } from '/apps/lib/credits.js'
+import { payLink } from '/apps/lib/credits.js'
+import { cloudClient } from '/apps/lib/cloud-client.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
@@ -435,17 +436,17 @@ function filesOf(outputs) {
       if (Array.isArray(list)) for (const f of list) if (f?.filename && f.type !== 'input' && f.type !== 'temp') files.push({ ...f, node })
   return files
 }
-async function web(path, init = {}) {
-  const auth = await runs.auth()
-  if (auth.kind === 'none') throw failStep(new Error('Sign in first.'), 'sign_in')
-  const opts = typeof init === 'function' ? init(auth) : init
-  const res = await fetch(`${auth.cloud}/api${path}`, { ...opts, credentials: 'omit', headers: { ...(opts.headers ?? {}), ...auth.headers } })
-  if (res.status === 401 || res.status === 403) throw failStep(new Error('Comfy Cloud did not take your sign-in. Sign in again.'), 'sign_in')
-  if (res.status === 402) throw failStep(await refusal(res), 402)
-  if (res.status === 413) throw failStep(new Error('That file is too big (20 MB at most).'), 413)
-  if (!res.ok && res.status !== 404) throw failStep(new Error(`Comfy Cloud answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
-  return res
-}
+const cloudApi = cloudClient({
+  auth: () => runs.auth(),
+  signInFirst: 'Sign in first.',
+  signInAgain: 'Comfy Cloud did not take your sign-in. Sign in again.',
+  tooBig: 'That file is too big (20 MB at most).',
+  failed: (status, body) => `Comfy Cloud answered ${status}: ${body.slice(0, 200)}`,
+  uploadTooBig: 'That file is too big for Comfy Cloud.',
+  uploadFailed: (status) => `Comfy Cloud answered ${status} to the upload.`,
+  uploadStopped: 'The upload stopped. Check your connection and try again.',
+  noName: 'Comfy Cloud gave no name for the upload.'
+})
 
 const cloud = bridge
   ? {
@@ -475,29 +476,9 @@ const cloud = bridge
         const auth = await webAuth()
         if (auth.kind === 'none' && auth.canSignIn) await goSignIn()
       },
-      async upload(blob, name, onProgress) {
-        const auth = await runs.auth()
-        if (auth.kind === 'none') throw failStep(new Error('Sign in first.'), 'sign_in')
-        const form = new FormData()
-        form.append('image', blob, name.replace(/[^A-Za-z0-9._-]/g, '_'))
-        form.append('overwrite', 'true')
-        return await new Promise((ok, no) => {
-          const x = new XMLHttpRequest()
-          x.open('POST', `${auth.cloud}/api/upload/image`)
-          for (const [k, v] of Object.entries(auth.headers)) x.setRequestHeader(k, v)
-          x.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded, e.total)
-          x.onload = () => {
-            if (x.status === 401 || x.status === 403) return no(failStep(new Error('Comfy Cloud did not take your sign-in. Sign in again.'), 'sign_in'))
-            if (x.status === 413) return no(new Error('That file is too big for Comfy Cloud.'))
-            if (x.status >= 300) return no(new Error(`Comfy Cloud answered ${x.status} to the upload.`))
-            try { ok(JSON.parse(x.responseText).name) } catch { no(new Error('Comfy Cloud gave no name for the upload.')) }
-          }
-          x.onerror = () => no(new Error('The upload stopped. Check your connection and try again.'))
-          x.send(form)
-        })
-      },
+      upload: (blob, name, onProgress) => cloudApi.upload(blob, name, onProgress),
       async run(g, clientId, _tag, opts) {
-        const res = await web('/prompt', cloudPrompt(g, clientId, opts))
+        const res = await cloudApi.submit(cloudPrompt(g, clientId, opts))
         const body = await res.json()
         const bad = Object.entries(body.node_errors ?? {})[0]
         if (bad) throw failStep(new Error(`Comfy Cloud would not run ${bad[1]?.class_type}: ${bad[1]?.errors?.[0]?.details || bad[1]?.errors?.[0]?.message}`), 'rejected')
@@ -505,16 +486,16 @@ const cloud = bridge
         return body.prompt_id
       },
       async status(id) {
-        const res = await web(`/jobs/${id}`)
+        const res = await cloudApi.request(`/jobs/${id}`)
         if (!res.ok) return null
         const j = await res.json()
         return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
       },
       async poll(id) {
-        const r = await cloudRunState(web, id)
+        const r = await cloudRunState(cloudApi.request, id)
         return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs) } : r
       },
-      fetch: (f, onProgress) => cloudOutput(web, f, onProgress, 'video/mp4')
+      fetch: (f, onProgress) => cloudOutput(cloudApi.request, f, onProgress, 'video/mp4')
     }
 
 const ADDR_KEY = `${APP}:comfyui`
@@ -1206,7 +1187,7 @@ async function stopRun(t) {
   try {
     if (t.where === 'cloud') {
       if (bridge) await bridge.cancelRun?.(t.runId)
-      else await web(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+      else await cloudApi.request(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
     } else {
       await local('/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [t.runId] }) })
       await local('/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: t.runId }) })
@@ -1557,9 +1538,9 @@ const openButton = (t) => t.graph ? h('comfy-button', { size: 'sm', onclick: ope
 async function keepInAccount(runId) {
   if (bridge || !(await signedInHere())) return
   try {
-    const res = await web(`/jobs/${runId}/assets?limit=10`)
+    const res = await cloudApi.request(`/jobs/${runId}/assets?limit=10`)
     for (const a of (await res.json()).assets ?? [])
-      await web(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: ['app:product-swap'] }) })
+      await cloudApi.request(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: ['app:product-swap'] }) })
   } catch {}
 }
 
