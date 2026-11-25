@@ -85,7 +85,7 @@
 <body>
 <div class="wrap">
   <aside class="panel">
-    <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>Remove Background</b><span>Cut the subject out of a picture or video. On Comfy Cloud or your own computer.</span></div></div>
+    <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>Remove Background</b><span>Cut the subject out of an image or video. On Comfy Cloud or your own computer.</span></div></div>
 
     <div>
       <div class="label">Run on</div>
@@ -105,8 +105,8 @@
     <div>
       <div id="fileField">
         <div class="media-field">
-          <div class="field-head"><div class="label" data-copy="stageYourMedia">Your picture or video</div></div>
-          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="A picture or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span></div>
+          <div class="field-head"><div class="label" data-copy="removeBackgroundYourMedia">Your image or video</div></div>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Import image or video" data-copy-label="importImageOrVideo" title="An image or a video, up to 50 MB"><span class="drop-hint" id="dropHint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span></div>
         </div>
       </div>
       <div id="trimBox" hidden>
@@ -128,10 +128,10 @@
     </div>
 
     <div id="picModelBox" hidden>
-      <div class="label" data-copy="removeBackgroundPictureModel">Picture model</div>
-      <comfy-toggle-group id="picModel" value="birefnet">
+      <div class="label" data-copy="removeBackgroundPictureModel">Image model</div>
+      <comfy-toggle-group id="picModel" value="rmbg3">
+        <option value="rmbg3">RMBG 3.0</option>
         <option value="birefnet">BiRefNet</option>
-        <option value="bria">Bria</option>
       </comfy-toggle-group>
     </div>
 
@@ -160,9 +160,9 @@
 
   <main class="main">
     <div class="tab-row"></div>
-    <template id="how-short" data-title="How Remove Background works" data-title-line="removeBackgroundHowTitle">
+    <template id="how-short" data-models="rmbg-3.0" data-title="How Remove Background works" data-title-line="removeBackgroundHowTitle">
       <ol class="how-steps">
-        <li data-icon="imagePlus"><b data-line="howAddPictureOrVideo">Add a picture or video</b><p data-line="removeBackgroundHowAddNote">The app finds what is in front.</p></li>
+        <li data-icon="imagePlus"><b data-line="removeBackgroundHowAdd">Add an image or video</b><p data-line="removeBackgroundHowAddNote">The app finds what is in front.</p></li>
         <li data-icon="cloud"><b data-line="howPickWhere">Pick where it runs</b><p data-line="howWhereFastFree">Comfy Cloud is fast. This computer is free.</p></li>
         <li data-icon="scissors"><b data-line="removeBackgroundHowPress">Press Remove background</b><p data-line="removeBackgroundHowPressNote">Everything behind it becomes transparent.</p></li>
       </ol>
@@ -179,12 +179,12 @@
     <section id="how" class="how" hidden>
       <h2 data-copy="removeBackgroundDetailsTitle">From a photo to a cutout</h2>
       <ol>
-        <li data-copy="removeBackgroundDetailsIntro">You drop in a picture or a short video. The app finds the person, animal or thing in front and makes everything else transparent.</li>
-        <li><b data-copy="removeBackgroundDetailsPicturesName">Pictures</b> <span data-copy="removeBackgroundDetailsPictures">can use BiRefNet or Bria, under Picture model. Bria (RMBG 3.0, Comfy Cloud only) also gives a transparent PNG and uses credits from your Comfy account. The button shows its price when Comfy Cloud gives one.</span></li>
-        <li><b data-copy="removeBackgroundDetailsBirefnetPicturesName">BiRefNet pictures</b> <span data-copy="removeBackgroundDetailsBirefnetPictures">use the BiRefNet model built into ComfyUI, the same steps on Comfy Cloud and on This computer, so both give the same cut-out. On Comfy Cloud it takes a few seconds and uses a few credits. You get a transparent PNG, and you can put it on white, black or green before you download.</span></li>
-        <li><b data-copy="removeBackgroundDetailsVideosName">Videos</b> <span data-copy="removeBackgroundDetailsVideos">use BiRefNet by default, the same model built into ComfyUI that pictures use. It cuts out every frame of the part you pick, on Comfy Cloud or on This computer. Every BiRefNet run shows three results side by side, each with its own download: the subject on green (an MP4 with sound), the transparent subject (a WEBM) and the black and white mask (an MP4, for video editors). Under your video you pick the part to use: 1 to 15 seconds at up to 1920 pixels on Comfy Cloud, 1 to 10 seconds at up to 1280 pixels on This computer. A clip with more than 30 frames a second gets a shorter part, so the number of frames stays the same. On Comfy Cloud it uses a few credits for the machine time; on This computer it is free and uses the same 0.4 GB model as pictures.</span></li>
+        <li data-copy="removeBackgroundDetailsIntro">You drop in an image or a short video. The app finds the person, animal or thing in front and makes everything else transparent.</li>
+        <li><b data-copy="removeBackgroundDetailsPicturesName">Images</b> <span data-copy="removeBackgroundDetailsPictures">can use RMBG 3.0 or BiRefNet, under Image model. RMBG 3.0 is picked first: it keeps soft edges like hair, glass and veils partly see-through, and gives a transparent PNG. It runs the same steps on Comfy Cloud and on This computer. It is a much bigger model: on Comfy Cloud it uses more credits than BiRefNet, and on This computer the first run downloads about 13.6 GB. Its license allows non-commercial use only.</span></li>
+        <li><b data-copy="removeBackgroundDetailsBirefnetPicturesName">BiRefNet images</b> <span data-copy="removeBackgroundDetailsBirefnetPictures">use the BiRefNet model built into ComfyUI, the same steps on Comfy Cloud and on This computer, so both give the same cut-out. On Comfy Cloud it takes a few seconds and uses a few credits. You get a transparent PNG, and you can put it on white, black or green before you download.</span></li>
+        <li><b data-copy="removeBackgroundDetailsVideosName">Videos</b> <span data-copy="removeBackgroundDetailsVideos">use BiRefNet by default, the same model built into ComfyUI that BiRefNet images use. It cuts out every frame of the part you pick, on Comfy Cloud or on This computer. Every BiRefNet run shows three results side by side, each with its own download: the subject on green (an MP4 with sound), the transparent subject (a WEBM) and the black and white mask (an MP4, for video editors). Under your video you pick the part to use: 1 to 15 seconds at up to 1920 pixels on Comfy Cloud, 1 to 10 seconds at up to 1280 pixels on This computer. A clip with more than 30 frames a second gets a shorter part, so the number of frames stays the same. On Comfy Cloud it uses a few credits for the machine time; on This computer it is free and uses the same 0.4 GB model as BiRefNet images.</span></li>
         <li><b data-copy="removeBackgroundDetailsOtherVideoName">Other video models</b> <span data-copy="removeBackgroundDetailsOtherVideo">under Video model you can pick Bria, on Comfy Cloud only. It takes up to 60 seconds and costs 5 cents of credits per second. On Transparent it also gives you the mask; on a color it gives only the MP4. Only the part you pick is cut out and paid for. The app sends just that part when your browser can cut the file; otherwise it sends the whole file and ComfyUI cuts it.</span></li>
-        <li><b data-copy="removeBackgroundDetailsLocalName">This computer</b> <span data-copy="removeBackgroundDetailsLocal">sends the same steps to the ComfyUI running on your computer. Pictures use the BiRefNet model built into ComfyUI; in Comfy Desktop, the first run downloads it for you (0.4 GB). It is free and nothing leaves your computer.</span></li>
+        <li><b data-copy="removeBackgroundDetailsLocalName">This computer</b> <span data-copy="removeBackgroundDetailsLocal">sends the same steps to the ComfyUI running on your computer. In Comfy Desktop, the first run of each model downloads it for you: 13.6 GB for RMBG 3.0, 0.4 GB for BiRefNet. It is free and nothing leaves your computer.</span></li>
         <li data-copy="removeBackgroundDetailsCors">Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
       </ol>
     </section>
@@ -194,7 +194,7 @@
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
-import { priceRun, priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink, refusal } from '/apps/lib/credits.js'
@@ -249,10 +249,9 @@ function limitsOf(method, where, fps = BASE_FPS) {
   return { ...limits, max: Math.max(limits.min, Math.floor(limits.max * Math.min(1, BASE_FPS / fps) * 10) / 10) }
 }
 const PICTURE_MODELS = {
-  birefnet: { name: 'BiRefNet', runsOn: ['cloud', 'local'], title: () => copy('removeBackgroundBirefnetPictureTitle') },
-  bria: { name: 'Bria', runsOn: ['cloud'], title: () => copy('removeBackgroundBriaPictureTitle') }
+  rmbg3: { name: 'RMBG 3.0', runsOn: ['cloud', 'local'], title: () => copy('removeBackgroundRmbg3PictureTitle') },
+  birefnet: { name: 'BiRefNet', runsOn: ['cloud', 'local'], title: () => copy('removeBackgroundBirefnetPictureTitle') }
 }
-const BRIA_PICTURE_MODEL = 'RMBG3'
 const canUsePicture = (model, where) => !!PICTURE_MODELS[model]?.runsOn.includes(where)
 const canUse = (method, where) => !!VIDEO_MODELS[method]?.runsOn.includes(where)
 const OUT_NODES = { save: 'main', lsave: 'layer', msave: 'mask' }
@@ -265,23 +264,58 @@ const BG = {
   black: { label: () => copy('removeBackgroundBlack'), css: '#000000', bria: 'Black' },
   green: { label: () => copy('removeBackgroundGreen'), css: '#00b140', int: 0x00b140 }
 }
-const PARTNER_NAME = { video: 'Bria video', image: 'Bria RMBG 3.0' }
-const modelNameOf = (kind, method, picModel) => (kind === 'video' ? (method === 'bria' ? PARTNER_NAME.video : 'BiRefNet') : picModel === 'bria' ? PARTNER_NAME.image : 'BiRefNet')
+const PARTNER_NAME = { video: 'Bria video' }
+const modelNameOf = (kind, method, picModel) => (kind === 'video' ? (method === 'bria' ? PARTNER_NAME.video : 'BiRefNet') : PICTURE_MODELS[picModel]?.name ?? 'BiRefNet')
+const RMBG3_GPU_SECONDS = 10
+const RMBG3_INSTRUCTION = JSON.stringify({ edit_instruction: 'Generate a detailed grayscale alpha matte. Map the opaque foreground to white and the background to black. Produce soft, anti-aliased grayscale gradients at the edges of the subject to represent fine details and transparency.' })
 const PREFIX = 'apps/remove-background/cutout'
 const MASK_SIDE = 1024
 
-function pictureGraph(file, model, seed) {
+const MAX_FIBO_SIDE = 16384
+function trainedSize(aspect) {
+  const area = 1024 * 1024
+  let best = null
+  const better = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
+  for (let w = 64; w <= MAX_FIBO_SIDE; w += 16) {
+    const top = Math.min(MAX_FIBO_SIDE, 16 * Math.floor((1.1 * area) / w / 16))
+    for (let hgt = Math.max(64, 16 * Math.ceil((0.9 * area) / w / 16)); hgt <= top; hgt += 16) {
+      const key = [Math.round((1 - Math.min(w / hgt / aspect, (aspect * hgt) / w)) * 1e9), Math.abs(w * hgt - area), -w]
+      if (!best || better(key, best.key) < 0) best = { key, size: [w, hgt] }
+    }
+  }
+  return best.size
+}
+function rmbg3Fit(w, hgt) {
+  const [tw, th] = trainedSize(w / hgt)
+  const scale = Math.min(tw / w, th / hgt)
+  const fw = Math.max(1, Math.trunc(w * scale))
+  const fh = Math.max(1, Math.trunc(hgt * scale))
+  return { tw, th, x: Math.floor((tw - fw) / 2), y: Math.floor((th - fh) / 2), fw, fh }
+}
+function pictureGraph(file, model, seed, w, hgt) {
   const load = { class_type: 'LoadImage', inputs: { image: file } }
-  if (model === 'bria') {
+  if (model === 'rmbg3') {
+    const [unet, te, vae] = RMBG3
+    const fit = w && hgt ? rmbg3Fit(w, hgt) : null
     return {
       load,
-      cut: { class_type: 'BriaRemoveImageBackground', inputs: { image: ['load', 0], moderation: 'false', seed, model: BRIA_PICTURE_MODEL } },
-      save: { class_type: 'SaveImage', inputs: { images: ['cut', 0], filename_prefix: PREFIX } }
+      ...(fit && { fit: { class_type: 'ResizeAndPadImage', inputs: { image: ['load', 0], target_width: fit.tw, target_height: fit.th, padding_color: 'black', interpolation: 'lanczos' } } }),
+      unet: { class_type: 'UNETLoader', inputs: { unet_name: unet.name, weight_dtype: 'default' } },
+      te: { class_type: 'CLIPLoader', inputs: { clip_name: te.name, type: 'fibo2', device: 'default' } },
+      vae: { class_type: 'VAELoader', inputs: { vae_name: vae.name } },
+      enc: { class_type: 'TextEncodeFibo2', inputs: { clip: ['te', 0], prompt: RMBG3_INSTRUCTION, negative_prompt: '', 'images.image_1': [fit ? 'fit' : 'load', 0], width: fit?.tw ?? 0, height: fit?.th ?? 0, batch_size: 1, vae: ['vae', 0] } },
+      cut: { class_type: 'KSampler', inputs: { model: ['unet', 0], positive: ['enc', 0], negative: ['enc', 1], latent_image: ['enc', 2], seed, steps: 4, cfg: 1, sampler_name: 'euler', scheduler: 'simple', denoise: 1 } },
+      matte: { class_type: 'VAEDecode', inputs: { samples: ['cut', 0], vae: ['vae', 0] } },
+      ...(fit && { trim: { class_type: 'ImageCrop', inputs: { image: ['matte', 0], width: fit.fw, height: fit.fh, x: fit.x, y: fit.y } } }),
+      mask: { class_type: 'ImageToMask', inputs: { image: [fit ? 'trim' : 'matte', 0], channel: 'red' } },
+      inv: { class_type: 'InvertMask', inputs: { mask: ['mask', 0] } },
+      rgba: { class_type: 'JoinImageWithAlpha', inputs: { image: ['load', 0], alpha: ['inv', 0] } },
+      save: { class_type: 'SaveImage', inputs: { images: ['rgba', 0], filename_prefix: PREFIX } }
     }
   }
   return {
     load,
-    model: { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: LOCAL[0].name } },
+    model: { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: BIREFNET.name } },
     cut: { class_type: 'RemoveBackground', inputs: { bg_removal_model: ['model', 0], image: ['load', 0] } },
     inv: { class_type: 'InvertMask', inputs: { mask: ['cut', 0] } },
     rgba: { class_type: 'JoinImageWithAlpha', inputs: { image: ['load', 0], alpha: ['inv', 0] } },
@@ -337,7 +371,7 @@ function birefnetVideoGraph(file, where, w, hgt, start, secs) {
   }
   Object.assign(g, {
     work: { class_type: 'ImageScaleToMaxDimension', inputs: { image: frames, upscale_method: 'area', largest_size: MASK_SIDE } },
-    model: { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: LOCAL[0].name } },
+    model: { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: BIREFNET.name } },
     cut: { class_type: 'RemoveBackground', inputs: { bg_removal_model: ['model', 0], image: ['work', 0] } },
     matte: { class_type: 'MaskToImage', inputs: { mask: ['cut', 0] } },
     whole: { class_type: 'GetImageSize', inputs: { image: frames } },
@@ -355,7 +389,7 @@ function birefnetVideoGraph(file, where, w, hgt, start, secs) {
   return g
 }
 function graph({ where, kind, file, bg, seed, w, hgt, method, picModel = 'birefnet', start = 0, secs = 0 }) {
-  if (kind !== 'video') return pictureGraph(file, picModel, seed)
+  if (kind !== 'video') return pictureGraph(file, picModel, seed, w, hgt)
   return method === 'bria' ? briaGraph(file, bg, seed, start, secs) : birefnetVideoGraph(file, where, w, hgt, start, secs)
 }
 
@@ -436,15 +470,22 @@ const cloud = bridge
       fetch: (f, onProgress) => cloudOutput(web, f, onProgress)
     }
 
-const LOCAL = [
-  { folder: 'background_removal', node: 'LoadBackgroundRemovalModel', field: 'bg_removal_name', name: 'birefnet.safetensors', label: 'BiRefNet', size: 444473596, url: 'https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors' }
+const BIREFNET = { folder: 'background_removal', node: 'LoadBackgroundRemovalModel', field: 'bg_removal_name', name: 'birefnet.safetensors', label: 'BiRefNet', size: 444473596, url: 'https://huggingface.co/Comfy-Org/BiRefNet/resolve/main/background_removal/birefnet.safetensors' }
+const RMBG3_FILES = 'https://huggingface.co/briaai/RMBG-3.0-Comfy/resolve/main'
+const RMBG3 = [
+  { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'rmbg3_int8_convrot.safetensors', label: 'RMBG 3.0', size: 8408562474, url: `${RMBG3_FILES}/diffusion_models/rmbg3_int8_convrot.safetensors` },
+  { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_4b_int8_convrot.safetensors', label: 'Qwen3-VL 4B', size: 4858559240, url: `${RMBG3_FILES}/text_encoders/qwen3vl_4b_int8_convrot.safetensors` },
+  { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'flux2-vae.safetensors', label: 'FLUX.2 VAE', size: 336211292, url: `${RMBG3_FILES}/vae/flux2-vae.safetensors` }
 ]
+const LOCAL = [BIREFNET, ...RMBG3]
+const filesFor = (kind, picModel) => (kind === 'image' && picModel === 'rmbg3' ? RMBG3 : [BIREFNET])
 const ADDR_KEY = `${APP}:comfyui`
 const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
 let localFiles = {}
 let localReady = false
 let localOld = false
 let localAlpha = true
+let localFibo = true
 let localLive = null
 async function local(path, init = {}) {
   if (desk) {
@@ -524,8 +565,17 @@ function showModelHelp(missing, lead) {
   $('help').replaceChildren(h('b', {}, lead), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, h('a', { href: m.url, style: 'text-decoration:underline' }, copy('productSwapIntoFolder', { name: m.name, folder: m.folder })))))
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
-function missingModels() {
-  return LOCAL.filter((m) => !(localFiles[m.node] ?? []).includes(m.name))
+let connectedText = ''
+function drawMissing() {
+  if (desk || !localReady || localOld || state.where !== 'local') return
+  const missing = missingModels(filesFor(picked?.kind ?? 'image', state.picModel))
+  $('conn').className = missing.length ? 'conn bad' : 'conn ok'
+  $('conn').textContent = missing.length ? copy('removeBackgroundConnectedMissing', { names: missing.map((m) => m.name).join(', ') }) : connectedText
+  if (missing.length) showModelHelp(missing, copy('productSwapDownloadThen'))
+  else $('help').hidden = true
+}
+function missingModels(files) {
+  return files.filter((m) => !(localFiles[m.node] ?? []).includes(m.name))
 }
 async function readLocalFiles() {
   localFiles = {}
@@ -537,6 +587,7 @@ async function readLocalFiles() {
   }
   const webm = (await (await local('/object_info/SaveWEBM')).json()).SaveWEBM
   localAlpha = /alpha/i.test(webm?.input?.required?.images?.[1]?.tooltip ?? '')
+  localFibo = !!(await (await local('/object_info/TextEncodeFibo2')).json()).TextEncodeFibo2
 }
 function onDownload(d) {
   const t = [...active.values()].find((x) => x.stage === 'models' && x.needs?.some((m) => m.name === d.name))
@@ -549,8 +600,9 @@ function onDownload(d) {
   t.note = now ? copy('removeBackgroundDownloading', { name: now.label }) : ''
   drawLive(t)
 }
-async function getModels(t) {
+async function getModels(t, alive) {
   for (const m of t.needs) {
+    if (!alive()) return
     const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
     if (r?.state !== 'done') throw new Error(copy('productSwapDownloadYourself', { why: r?.error || copy('productSwapCouldNotDownload', { name: m.label }), file: m.name, folder: m.folder }))
   }
@@ -579,8 +631,9 @@ async function connect(tried = []) {
     const stats = await (await local('/system_stats')).json()
     await readLocalFiles()
     const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
+    connectedText = gpu ? copy('productSwapConnectedOn', { version: stats.system?.comfyui_version ?? '', gpu }) : copy('productSwapConnected', { version: stats.system?.comfyui_version ?? '' })
     $('conn').className = 'conn ok'
-    $('conn').textContent = gpu ? copy('productSwapConnectedOn', { version: stats.system?.comfyui_version ?? '', gpu }) : copy('productSwapConnected', { version: stats.system?.comfyui_version ?? '' })
+    $('conn').textContent = connectedText
     localLive?.close()
     localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
     if (localOld) {
@@ -589,12 +642,6 @@ async function connect(tried = []) {
       return
     }
     localReady = true
-    const missing = missingModels()
-    if (missing.length) {
-      $('conn').className = 'conn bad'
-      $('conn').textContent = copy('removeBackgroundConnectedMissing', { names: missing.map((m) => m.name).join(', ') })
-      showModelHelp(missing, copy('productSwapDownloadThen'))
-    }
     drawHistory()
   } catch (err) {
     const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
@@ -609,7 +656,7 @@ async function connect(tried = []) {
   }
 }
 
-const state = { where: 'cloud', bg: 'green', method: 'birefnet', picModel: 'birefnet', start: 0, end: 0 }
+const state = { where: 'cloud', bg: 'green', method: 'birefnet', picModel: 'rmbg3', start: 0, end: 0 }
 let picked = null
 function pick(seg, key, value) {
   for (const b of $(seg).children) b.classList.toggle('on', b.dataset[key] === String(value))
@@ -715,7 +762,7 @@ async function choose(file, bg) {
     } else {
       const p = await readPicture(file)
       if (!chosen()) return
-      picked = { kind: 'image', name: file.name ?? 'picture', ...p }
+      picked = { kind: 'image', name: file.name ?? 'image', ...p }
     }
   } catch (err) {
     return say(err.message, true)
@@ -899,11 +946,11 @@ const drop = $('drop')
 const clearPicked = () => { fileChoice.clear(); picked = null; filmTurn++; stage.remember($('file'), []); say(''); drawPicked(); drawPrice() }
 function drawFileField() {
   $('fileField').replaceChildren(mediaField({
-    label: copy('stageYourMedia', {}, 'Your picture or video'),
+    label: copy('removeBackgroundYourMedia'),
     zone: drop,
     shown: picked && { url: pickedUrl.url, kind: picked.kind },
-    replaceKey: 'importNewPictureOrVideo',
-    replaceTitle: copy('importNewPictureOrVideo', {}, 'Import a new picture or video'),
+    replaceKey: 'removeBackgroundImportNew',
+    replaceTitle: copy('removeBackgroundImportNew'),
     onReplace: () => $('file').click(),
     onRemove: clearPicked,
     onFiles: (files) => choose(files[0])
@@ -912,6 +959,7 @@ function drawFileField() {
   if (v) { v.id = 'clipVideo'; watchClip(v) }
 }
 function drawPicked() {
+  drawMissing()
   const has = !!picked
   $('fileInfo').hidden = !has
   $('bgBox').hidden = picked?.kind !== 'video' || !VIDEO_MODELS[state.method].pickBackground
@@ -968,8 +1016,7 @@ function birefnetGpuSeconds(secs, w, hgt, fps) {
 async function priceOf(kind, bg, secs, method, w, hgt, picModel, fps) {
   const own = kind === 'video' && method !== 'bria'
   const g = graph({ where: 'cloud', kind, file: '', bg, seed: 0, method, picModel, w, hgt, secs })
-  const items = [{ workflow: g, hints: { cut: { units: secs } }, gpu: own ? birefnetGpuSeconds(secs, w, hgt, fps) : 6 }]
-  if (kind === 'image' && picModel === 'bria') return priceWhole(items, ['BriaRemoveImageBackground'])
+  const items = [{ workflow: g, hints: { cut: { units: secs } }, gpu: own ? birefnetGpuSeconds(secs, w, hgt, fps) : picModel === 'rmbg3' && kind === 'image' ? RMBG3_GPU_SECONDS : 6 }]
   const est = await priceRun(items)
   if (kind === 'video' && !own && !est.parts.some((p) => !p.gpu)) {
     const usd = BRIA_USD_PER_SECOND * secs
@@ -981,7 +1028,7 @@ async function priceOf(kind, bg, secs, method, w, hgt, picModel, fps) {
 }
 function partnerModelNow() {
   if (picked?.kind === 'video') return state.method === 'bria' ? PARTNER_NAME.video : ''
-  return state.picModel === 'bria' ? PARTNER_NAME.image : ''
+  return ''
 }
 async function drawPrice() {
   const turn = ++priceTurn
@@ -1113,7 +1160,9 @@ $('go').addEventListener('click', async () => {
   const seeThrough = picked.kind === 'video' && (!VIDEO_MODELS[method].pickBackground || state.bg === 'transparent')
   const tooOld = copy('removeBackgroundTooOldTransparent')
   if (where === 'local' && !plan?.boot && seeThrough && !localAlpha) return say(tooOld, true)
-  const needs = where !== 'local' || plan?.boot ? [] : missingModels()
+  const needsFibo = picked.kind === 'image' && state.picModel === 'rmbg3'
+  if (where === 'local' && !plan?.boot && needsFibo && !localFibo) return say(copy('removeBackgroundRmbg3TooOld'), true)
+  const needs = where !== 'local' || plan?.boot ? [] : missingModels(filesFor(picked.kind, state.picModel))
   if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: needs.map((m) => m.name).join(', ') }), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
@@ -1137,7 +1186,7 @@ $('go').addEventListener('click', async () => {
   await drawHistory()
   try {
     if (take.boot) {
-      const stopEarly = take.installing ? downloadWhileInstalling(desk, LOCAL, (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
+      const stopEarly = take.installing ? downloadWhileInstalling(desk, filesFor(take.kind, take.picModel), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
       const started = await startDesk(desk, {
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
@@ -1146,12 +1195,13 @@ $('go').addEventListener('click', async () => {
       await openDesk(started)
       if (take.stopping || !job.live) return
       if (seeThrough && !localAlpha) throw new Error(tooOld)
-      take.needs = missingModels()
+      if (needsFibo && !localFibo) throw new Error(copy('removeBackgroundRmbg3TooOld'))
+      take.needs = missingModels(filesFor(take.kind, take.picModel))
       move(take, take.needs.length ? 'models' : 'send')
     }
     if (take.needs.length) {
       if (typeof desk.localDownload !== 'function') throw new Error(copy('removeBackgroundUpdateDesktopModel'))
-      await getModels(take)
+      await getModels(take, () => !take.stopping && job.live)
       if (take.stopping || !job.live) return
       move(take, 'send')
     }
@@ -1198,7 +1248,7 @@ async function watch(take, job) {
   const runner = take.where === 'cloud' ? cloud : here
   let misses = 0
   while (job.live && take.state === 'waiting') {
-    if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, take.kind === 'video' ? 'video' : 'picture')
+    if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, take.kind === 'video' ? 'video' : 'image')
     await nap(take, 2500)
     if (!job.live || take.state !== 'waiting') break
     let fetching = false
@@ -1251,11 +1301,11 @@ function expectOf(t) {
   if (t.where === 'cloud') {
     return t.kind === 'video'
       ? { send: 1 + mb / 4, queue: 6, load: 3, cut: t.method === 'bria' ? 25 + 6 * t.secs : birefnetGpuSeconds(t.secs || 0, t.w, t.hgt, t.fps) - 8, save: 2 + 0.3 * t.secs, fetch: 3 }
-      : { send: 1 + mb / 4, queue: 4, load: 2, cut: 3, save: 1, fetch: 2 }
+      : { send: 1 + mb / 4, queue: 4, ...(t.picModel === 'rmbg3' ? { load: 4, cut: RMBG3_GPU_SECONDS - 4 } : { load: 2, cut: 3 }), save: 1, fetch: 2 }
   }
   return t.kind === 'video'
     ? { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1 + mb / 50, queue: 2, load: 6, cut: 0.6 * frames, save: 3 + 0.08 * frames, fetch: 2 }
-    : { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1, queue: 2, load: 6, cut: 4, save: 2, fetch: 1 }
+    : { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1, queue: 2, ...(t.picModel === 'rmbg3' ? { load: 40, cut: 60 } : { load: 6, cut: 4 }), save: 2, fetch: 1 }
 }
 function progressOf(t, now = Date.now()) {
   const stages = stagesOf(t)
@@ -1617,7 +1667,7 @@ async function recreate(ex) {
 async function again(t) {
   if (!t.source) return say(copy('removeBackgroundFileGone'), true)
   if (t.kind === 'video') setMethod(t.method === 'bria' ? 'bria' : 'birefnet')
-  else setPicModel(t.picModel === 'bria' ? 'bria' : 'birefnet')
+  else setPicModel(t.picModel === 'bria' ? 'rmbg3' : PICTURE_MODELS[t.picModel] ? t.picModel : 'birefnet')
   await choose(keepRef(t.source, new File([t.source], `${t.name.replace(/\.[^.]+$/, '')}.${t.sourceExt}`, { type: t.source.type })), t.bg)
   if (hasClip() && t.to > t.from) {
     state.start = t.from
