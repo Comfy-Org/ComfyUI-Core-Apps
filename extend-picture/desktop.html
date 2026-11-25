@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Extend the Picture · Comfy</title>
 <link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/ui/ui.js"></script>
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
 <script type="module" src="/apps/lib/example-wait.js"></script>
@@ -16,6 +17,7 @@
 <style>
   .shapes { grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); }
   .shapes button { flex-direction: column; gap: 2px; height: auto; padding: 6px 2px; }
+  .addr comfy-text-input { flex: 1; min-width: 0; }
   .stage { position: relative; container-type: size; display: grid; place-items: center; height: 220px; border-radius: 14px; overflow: hidden; background: var(--window); padding: 14px; }
   .stage .fr { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); }
   .stage .fr-n { display: none; }
@@ -26,9 +28,6 @@
   .fe-foot { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: var(--text-body); }
   .fe-note:empty { display: none; }
   .fe-foot .fe-dock { margin-top: 0; }
-  .fe-dock button { gap: 6px; }
-  .fe-dock button:disabled { opacity: .5; cursor: default; }
-  .fe-dock button:disabled:hover { background: var(--secondary); }
   .fe-note.warn { color: var(--foreground); }
   .fe-note.bad { color: var(--destructive); }
   .fr { position: relative; flex: none; aspect-ratio: var(--ar, 1.5); background: repeating-linear-gradient(135deg, var(--secondary) 0 6px, transparent 6px 22px), var(--card); outline: 1.5px dashed var(--ring); user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -63,15 +62,6 @@
   .ed-dock, .fe-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
   .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
   .ed-views { gap: 12px; padding-right: 12px; }
-  .ed-views .seg { display: inline-grid; }
-  .ed-check { display: inline-flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: var(--text-ui); cursor: pointer; }
-  .ed-check:hover { color: var(--foreground); }
-  .ed-check input { margin: 0; accent-color: var(--foreground); }
-  .ed-actions button, .ed-actions a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--radius-control); font-size: var(--text-ui); white-space: nowrap; text-decoration: none; }
-  .ed-actions button, .ed-actions a { background: var(--secondary); color: var(--foreground); }
-  .ed-actions button:hover, .ed-actions a:hover { background: var(--accent); }
-  .ed-actions .keep { background: var(--foreground); color: var(--on-primary); font-weight: 600; }
-  .ed-actions .keep:hover { background: var(--foreground); }
   .cmp:not([data-view="compare"]) { cursor: default; }
   .cmp[data-view="new"] .cmp-before, .cmp:not([data-view="compare"]) .cmp-line { display: none; }
   .cmp[data-view="original"] .cmp-before { clip-path: none; }
@@ -101,7 +91,7 @@
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0">Your ComfyUI</div>
-      <div class="addr"><input id="addr" spellcheck="false"><button id="connect">Connect</button></div>
+      <div class="addr"><comfy-text-input id="addr" spellcheck="false" aria-label="Your ComfyUI"></comfy-text-input><comfy-button id="connect">Connect</comfy-button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
@@ -110,8 +100,8 @@
       <div class="field-head">
         <div class="label">Your picture</div>
         <div class="media-actions" id="picActions" hidden>
-          <button class="media-action" data-act="center" title="Center" aria-label="Center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg></button>
-          <button type="button" class="media-action" id="replacePic" title="Import a new picture" aria-label="Import a new picture" data-copy-title="importNewPicture" data-copy-label="importNewPicture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
+          <comfy-button variant="muted-textonly" size="icon" data-act="center" tooltip="Center" data-copy-tooltip="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Center" data-copy-label="center"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg></comfy-button>
+          <comfy-button variant="muted-textonly" size="icon" id="replacePic" tooltip="Import a new picture" data-copy-tooltip="importNewPicture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Import a new picture" data-copy-label="importNewPicture"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></comfy-button>
         </div>
       </div>
       <input type="file" id="file" accept="image/png,image/jpeg,image/webp" data-stage-skip hidden>
@@ -125,60 +115,60 @@
     <div>
       <div class="label">New shape<span class="optional" id="shapeNote"></span></div>
       <div class="seg shapes" id="shape">
-        <button data-shape="original" title="Your picture's own shape" data-copy-title="extendShapeOwn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg><span data-copy="extendOriginal">Original</span></button>
-        <button data-shape="21:9" title="Cinema" data-copy-title="extendShapeCinema"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8.14" width="18" height="7.71" rx="2"/></svg>21:9</button>
-        <button class="on" data-shape="16:9" title="Wide" data-copy-title="extendShapeWide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.94" width="18" height="10.12" rx="2"/></svg>16:9</button>
-        <button data-shape="3:2" title="Photo" data-copy-title="extendShapePhoto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>3:2</button>
-        <button data-shape="4:3" title="Classic" data-copy-title="extendShapeClassic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.25" width="18" height="13.5" rx="2"/></svg>4:3</button>
-        <button data-shape="1:1" title="Square" data-copy-title="extendShapeSquare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>1:1</button>
-        <button data-shape="4:5" title="Portrait" data-copy-title="extendShapePortrait"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.8" y="3" width="14.4" height="18" rx="2"/></svg>4:5</button>
-        <button data-shape="3:4" title="Classic tall" data-copy-title="extendShapeClassicTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.25" y="3" width="13.5" height="18" rx="2"/></svg>3:4</button>
-        <button data-shape="2:3" title="Photo tall" data-copy-title="extendShapePhotoTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>2:3</button>
-        <button data-shape="9:16" title="Tall" data-copy-title="extendShapeTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.94" y="3" width="10.12" height="18" rx="2"/></svg>9:16</button>
+        <button data-shape="original" aria-pressed="false" title="Your picture's own shape" data-copy-title="extendShapeOwn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg><span data-copy="extendOriginal">Original</span></button>
+        <button data-shape="21:9" aria-pressed="false" title="Cinema" data-copy-title="extendShapeCinema"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8.14" width="18" height="7.71" rx="2"/></svg>21:9</button>
+        <button class="on" data-shape="16:9" aria-pressed="true" title="Wide" data-copy-title="extendShapeWide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.94" width="18" height="10.12" rx="2"/></svg>16:9</button>
+        <button data-shape="3:2" aria-pressed="false" title="Photo" data-copy-title="extendShapePhoto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>3:2</button>
+        <button data-shape="4:3" aria-pressed="false" title="Classic" data-copy-title="extendShapeClassic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.25" width="18" height="13.5" rx="2"/></svg>4:3</button>
+        <button data-shape="1:1" aria-pressed="false" title="Square" data-copy-title="extendShapeSquare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>1:1</button>
+        <button data-shape="4:5" aria-pressed="false" title="Portrait" data-copy-title="extendShapePortrait"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.8" y="3" width="14.4" height="18" rx="2"/></svg>4:5</button>
+        <button data-shape="3:4" aria-pressed="false" title="Classic tall" data-copy-title="extendShapeClassicTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.25" y="3" width="13.5" height="18" rx="2"/></svg>3:4</button>
+        <button data-shape="2:3" aria-pressed="false" title="Photo tall" data-copy-title="extendShapePhotoTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>2:3</button>
+        <button data-shape="9:16" aria-pressed="false" title="Tall" data-copy-title="extendShapeTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.94" y="3" width="10.12" height="18" rx="2"/></svg>9:16</button>
       </div>
     </div>
 
     <div>
-      <label class="label" for="scale" data-copy="extendScale">Scale</label>
-      <select id="scale">
+      <div class="label" data-copy="extendScale">Scale</div>
+      <comfy-select id="scale" value="1" aria-label="Scale" data-copy-label="extendScale">
         <option value="1">1x</option>
         <option value="1.25">1.25x</option>
         <option value="1.5">1.5x</option>
         <option value="1.75">1.75x</option>
         <option value="2">2x</option>
-      </select>
+      </comfy-select>
     </div>
 
     <div>
-      <label class="label" for="prompt">What goes in the new area<span class="optional">Optional</span></label>
-      <textarea id="prompt" placeholder="Leave it empty to carry on what is there, or say what to add: more beach, a pier on the left"></textarea>
+      <div class="label">What goes in the new area<span class="optional">Optional</span></div>
+      <comfy-textarea id="prompt" value="" rows="4" aria-label="What goes in the new area" placeholder="Leave it empty to carry on what is there, or say what to add: more beach, a pier on the left"></comfy-textarea>
     </div>
 
     <div>
-      <label class="label" for="modelSelect" data-copy="extendModel">Model</label>
-      <div id="model" data-select>
-        <button class="on" data-model="qwen"><b>Qwen Image 2.1</b></button>
-        <button data-model="ideogram"><b>Ideogram 4.5 Precise Edit</b><span data-copy="cloudOnly">Comfy Cloud only</span></button>
-      </div>
+      <div class="label" data-copy="extendModel">Model</div>
+      <comfy-select id="model" value="qwen" aria-label="Model" data-copy-label="extendModel">
+        <option value="qwen">Qwen Image 2.1</option>
+        <option value="ideogram">Ideogram 4.5 Precise Edit</option>
+      </comfy-select>
     </div>
 
     <details class="adv" id="more" hidden>
       <summary data-copy="advanced">Advanced</summary>
       <div class="label" data-copy="extendQuality">Quality</div>
-      <div class="seg" id="grade">
-        <button data-grade="low" data-copy="extendQualityLow">Low</button>
-        <button data-grade="medium" data-copy="extendQualityMedium">Medium</button>
-        <button class="on" data-grade="high" data-copy="extendQualityHigh">High</button>
-      </div>
+      <comfy-toggle-group id="grade" value="high">
+        <option value="low" data-copy="extendQualityLow">Low</option>
+        <option value="medium" data-copy="extendQualityMedium">Medium</option>
+        <option value="high" data-copy="extendQualityHigh">High</option>
+      </comfy-toggle-group>
     </details>
 
     <div>
       <div class="label">Pictures</div>
-      <div class="seg" id="count">
-        <button class="on" data-count="1">1</button>
-        <button data-count="2">2</button>
-        <button data-count="4">4</button>
-      </div>
+      <comfy-toggle-group id="count" value="1">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="4">4</option>
+      </comfy-toggle-group>
     </div>
 
     <button class="go" id="go" data-track="run">Extend<small id="goPrice" hidden></small></button>
@@ -228,10 +218,10 @@
           <span class="fe-note" role="status"></span>
           <div class="fe-dock" role="group" aria-label="Frame">
             <div class="ed-actions">
-              <button data-act="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg><span data-copy="center">Center</span></button>
-              <button data-act="undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span data-copy="undo">Undo</span></button>
-              <button data-act="redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg><span data-copy="redo">Redo</span></button>
-              <button data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span data-copy="reset">Reset</span></button>
+              <comfy-button size="md" data-act="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg><span data-copy="center">Center</span></comfy-button>
+              <comfy-button size="md" data-act="undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span data-copy="undo">Undo</span></comfy-button>
+              <comfy-button size="md" data-act="redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg><span data-copy="redo">Redo</span></comfy-button>
+              <comfy-button size="md" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span data-copy="reset">Reset</span></comfy-button>
             </div>
           </div>
         </div>
@@ -742,14 +732,22 @@ function legacyOf() {
 const engineFor = (where) => (where === 'cloud' ? state.model : 'qwen')
 const modelNow = () => engineFor(state.where)
 function pick(seg, key, value) {
-  for (const b of $(seg).children) b.classList.toggle('on', b.dataset[key] === String(value))
+  for (const b of $(seg).children) {
+    const on = b.dataset[key] === String(value)
+    b.classList.toggle('on', on)
+    b.setAttribute('aria-pressed', String(on))
+  }
 }
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
 function drawModel() {
   $('where').dataset.partnerModel = modelNow() === 'ideogram' ? 'Ideogram 4.5 Precise Edit' : ''
-  $('model').querySelector('[data-model="ideogram"]').disabled = state.where !== 'cloud'
-  pick('model', 'model', modelNow())
-  pick('grade', 'grade', state.grade)
+  const ideogram = $('model').querySelector('option[value="ideogram"]')
+  const off = state.where !== 'cloud'
+  const name = off ? `${IDEOGRAM_NAME} · ${copy('cloudOnly')}` : IDEOGRAM_NAME
+  if (ideogram.textContent !== name) ideogram.textContent = name
+  ideogram.toggleAttribute('disabled', off)
+  $('model').value = modelNow()
+  $('grade').value = state.grade
   $('more').hidden = modelNow() !== 'ideogram'
 }
 function setModel(model) {
@@ -763,8 +761,8 @@ function setGrade(grade) {
   drawModel()
   drawPrice()
 }
-$('model').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setModel(b.dataset.model) })
-$('grade').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setGrade(b.dataset.grade) })
+$('model').addEventListener('change', (e) => setModel(e.target.value))
+$('grade').addEventListener('change', (e) => setGrade(e.target.value))
 $('prompt').addEventListener('input', () => { if (modelNow() === 'ideogram') drawPrice() })
 const WHERE_KEY = `${APP}:where`
 $('where').addEventListener('click', (e) => {
@@ -807,12 +805,10 @@ function drawScale() {
   const box = $('scale')
   if (picture) state.scale = scaleOf(pads)
   const at = listed(state.scale)
-  box.querySelector('[data-own]')?.remove()
-  if (!at) {
-    const own = h('option', { value: String(state.scale), 'data-own': '' }, scaleText(state.scale))
-    box.insertBefore(own, [...box.options].find((o) => Number(o.value) > state.scale) ?? null)
-  }
-  for (const o of box.options) o.disabled = !!picture && !('own' in o.dataset) && Number(o.value) !== at && !reaches(pads, Number(o.value))
+  const shown = (at ? SCALES : [...SCALES, state.scale].sort((a, b) => a - b)).map((v) => ({ v, off: !!picture && SCALES.includes(v) && v !== at && !reaches(pads, v) }))
+  const drawn = [...box.children].map((o) => ({ v: Number(o.value), off: o.disabled }))
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x.v === b[i].v && x.off === b[i].off)
+  if (!same(shown, drawn)) box.replaceChildren(...shown.map(({ v, off }) => h('option', { value: String(v), ...(off ? { disabled: '' } : {}) }, scaleText(v))))
   box.value = String(at ?? state.scale)
 }
 $('scale').addEventListener('change', (e) => {
@@ -826,8 +822,8 @@ $('scale').addEventListener('change', (e) => {
   drawPicture()
   openStage()
 })
-function setCount(n) { state.count = n; pick('count', 'count', n); drawPrice() }
-$('count').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setCount(Number(b.dataset.count)) })
+function setCount(n) { state.count = n; $('count').value = String(n); drawPrice() }
+$('count').addEventListener('change', (e) => setCount(Number(e.target.value)))
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
@@ -1034,7 +1030,7 @@ function drawEditor() {
   note.textContent = said.text
   note.className = `fe-note ${said.level}`
   const can = { center: Math.abs(pads.l - pads.r) >= 2 || Math.abs(pads.t - pads.b) >= 2, undo: past.length > 0, redo: future.length > 0, reset: movable }
-  for (const b of frameTools) b.disabled = !can[b.dataset.act]
+  for (const b of frameTools) b.toggleAttribute('disabled', !can[b.dataset.act])
 }
 function grab(e, kind, v) {
   if (!picture || active.size || e.button) return
@@ -1136,7 +1132,7 @@ for (const b of frameTools)
   })
 addEventListener('keydown', (e) => {
   if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || !picture || active.size) return
-  if (e.target.closest?.('input, textarea, select')) return
+  if (e.target.closest?.('input, textarea, select, comfy-text-input, comfy-textarea, comfy-select')) return
   e.preventDefault()
   if (e.shiftKey) step(future, past)
   else step(past, future)
@@ -1496,7 +1492,7 @@ function liveCard(t) {
   let card = liveCards.get(t.id)
   if (card) return card
   card = h('figure', { class: 'card live' },
-    h('div', { class: 'live-head' }, h('b', {}, t.where === 'cloud' ? 'Extending on Comfy Cloud' : 'Extending on your computer'), h('span', { class: 'live-left' }), h('button', { class: 'live-stop', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
+    h('div', { class: 'live-head' }, h('b', {}, t.where === 'cloud' ? 'Extending on Comfy Cloud' : 'Extending on your computer'), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
     h('p', { class: 'live-prompt' }, summaryOf(t)),
     h('div', { class: 'live-total' }, h('i')),
     h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, `${t.count} ${t.count > 1 ? 'pictures' : 'picture'}`), h('span', {}, t.model), h('span', { class: 'live-elapsed' })),
@@ -1567,17 +1563,13 @@ function resultDock(t, i, cmp, after) {
   const key = `${t.id}-${i}`
   const look = looks.get(key) ?? { view: 'new', outline: true }
   looks.set(key, look)
-  const views = VIEWS.map(([view, label, english, title, englishTitle]) => h('button', { type: 'button', 'data-view': view, title: copy(title, {}, englishTitle), onclick: () => show(view) }, copy(label, {}, english)))
   const show = (view) => {
     look.view = view
     cmp.dataset.view = view
-    for (const b of views) {
-      b.classList.toggle('on', b.dataset.view === view)
-      b.setAttribute('aria-pressed', String(b.dataset.view === view))
-    }
   }
   show(look.view)
-  const outline = h('input', { type: 'checkbox', title: copy('extendOutlineTitle', {}, 'Show where your picture sits') })
+  const views = h('comfy-toggle-group', { value: look.view, role: 'group', 'aria-label': 'View', onchange: (e) => show(e.target.value) }, ...VIEWS.map(([view, label, english, title, englishTitle]) => h('option', { value: view, title: copy(title, {}, englishTitle) }, copy(label, {}, english))))
+  const outline = h('comfy-checkbox', { title: copy('extendOutlineTitle', {}, 'Show where your picture sits') }, copy('extendOutline', {}, 'Outline'))
   outline.checked = look.outline
   outline.addEventListener('change', () => {
     look.outline = outline.checked
@@ -1586,17 +1578,18 @@ function resultDock(t, i, cmp, after) {
   cmp.classList.toggle('plain', !look.outline)
   editTakes.set(t.id, t)
   return h('div', { class: 'ed-dock', role: 'group', 'aria-label': copy('extendViewResult', {}, 'Result'), 'data-take': t.id },
-    h('div', { class: 'ed-views' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'View' }, ...views), h('label', { class: 'ed-check' }, outline, copy('extendOutline', {}, 'Outline'))),
+    h('div', { class: 'ed-views' }, views, outline),
     h('div', { class: 'ed-actions' },
-      h('button', { type: 'button', onclick: () => again(t, true) }, copy('extendTryAgain', {}, 'Try again')),
-      h('button', { type: 'button', title: copy('extendResultTitle', {}, 'Make this result your picture, to extend it again'), onclick: () => useResult(t, i).then(() => board.showInput()) }, copy('extendResult', {}, 'Extend result')),
+      h('comfy-button', { size: 'md', onclick: () => again(t, true) }, copy('extendTryAgain', {}, 'Try again')),
+      h('comfy-button', { size: 'md', tooltip: copy('extendResultTitle', {}, 'Make this result your picture, to extend it again'), onclick: () => useResult(t, i).then(() => board.showInput()) }, copy('extendResult', {}, 'Extend result')),
       openButton(t),
-      keepButton(t, i, after)))
+      ...keepButton(t, i, after)))
 }
 function keepButton(t, i, after) {
   if (t.where === 'local' && document.body.classList.contains('outputs-modal'))
-    return h('button', { type: 'button', class: 'keep', title: copy('extendOpenTitle', {}, 'Open it in Comfy Desktop'), onclick: (e) => e.target.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen', {}, 'Open'))
-  return h('a', { class: 'keep', href: after, download: `extended-${t.id}-${i + 1}.png`, 'data-track': 'download' }, copy('extendDownload', {}, 'Download'))
+    return [h('comfy-button', { variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle', {}, 'Open it in Comfy Desktop'), onclick: (e) => e.currentTarget.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen', {}, 'Open'))]
+  const link = h('a', { href: after, download: `extended-${t.id}-${i + 1}.png`, hidden: '' })
+  return [h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download', onclick: () => link.click() }, copy('extendDownload', {}, 'Download')), link]
 }
 const tabEdit = document.getElementById('tab-edit')
 const drawTabEdit = () => { tabEdit.hidden = !document.querySelector('#history .cs-view .ed-dock') }
@@ -1649,7 +1642,7 @@ async function drawHistory() {
     if (t.state === 'failed' || !t.pictures?.length) {
       const stage = stagesOf(t).find((x) => x.id === t.failedAt)
       shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.', payLink(t.pay))), where ? h('span', { class: 'tag' }, where) : null),
-        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input ? h('button', { class: 'first', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input ? h('comfy-button', { class: 'first', size: 'sm', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
       continue
     }
     const cards = []
@@ -1664,7 +1657,7 @@ async function drawHistory() {
   board.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('button', { onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
 
 async function useResult(t, i) {
   const blob = t.pictures[i]
@@ -1742,7 +1735,7 @@ async function ownerChanged() {
   await drawHistory()
 }
 const copyOr = (key, english) => { const text = copy(key); return text === key ? english : text }
-const COPIED = [['data-copy-title', 'title'], ['data-copy-label', 'aria-label'], ['data-copy-alt', 'alt']]
+const COPIED = [['data-copy-title', 'title'], ['data-copy-label', 'aria-label'], ['data-copy-alt', 'alt'], ['data-copy-tooltip', 'tooltip']]
 function drawCopy() {
   for (const root of [document, bigEditor]) {
     for (const n of root.querySelectorAll('[data-copy]')) n.textContent = copyOr(n.dataset.copy, n.textContent)
