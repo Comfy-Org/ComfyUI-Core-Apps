@@ -32,9 +32,6 @@
   .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 8px 2px 0; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
   .trim-note b { color: var(--foreground); font-weight: 600; }
   .trim-note.err { color: var(--destructive); }
-  .prompt-field { position: relative; }
-  .prompt-field textarea { padding: 8px 12px 44px; }
-  .at-open { position: absolute; left: 8px; bottom: 8px; z-index: 1; }
   .at-menu {
     position: fixed; inset: auto; margin: 0; min-width: 180px; padding: 4px;
     border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: var(--foreground); box-shadow: var(--shadow-popover);
@@ -140,11 +137,8 @@
     </div>
 
     <div>
-      <label class="label" for="prompt">Prompt</label>
-      <div class="prompt-field">
-        <textarea id="prompt">Replace the product in @video1 with the one in @image1.</textarea>
-        <comfy-button class="at-open" id="atOpen" size="icon" aria-haspopup="menu" tooltip="Add a tag"><span aria-hidden="true">@</span><span class="sr">Add a tag</span></comfy-button>
-      </div>
+      <div class="label">Prompt</div>
+      <comfy-textarea id="prompt" aria-label="Prompt" value="Replace the product in @video1 with the one in @image1."><comfy-button slot="corner" id="atOpen" size="icon" aria-haspopup="menu" tooltip="Add a tag"><span aria-hidden="true">@</span><span class="sr">Add a tag</span></comfy-button></comfy-textarea>
       <div class="samples" id="quick"><span data-copy="productSwapTry">Try:</span>
         <comfy-button size="sm" data-prompt="bag"><span data-copy="productSwapBag">Swap the bag</span></comfy-button>
         <comfy-button size="sm" data-prompt="outfit"><span data-copy="productSwapOutfit">Swap the outfit</span></comfy-button>
