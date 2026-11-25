@@ -94,7 +94,7 @@
   .hs-wide:hover, .hs-foot button:hover, .hs-save:hover { background: var(--accent); }
   .hs-save[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
   .hs-field { display: grid; gap: 8px; font-size: var(--text-ui); }
-  .hs-field select { height: 36px; min-width: 0; padding: 0 10px; border: 0; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font: inherit; font-size: var(--text-body); }
+  .hs-field select { height: var(--control-height, 32px); min-width: 0; padding: 0 10px; border: 0; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font: inherit; font-size: var(--text-body); }
   .hs-ticks { gap: 14px; }
   .hs-tick { display: flex; align-items: center; gap: 10px; font-size: var(--text-ui); cursor: pointer; }
   .hs-tick input { width: 16px; height: 16px; }
