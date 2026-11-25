@@ -16,6 +16,7 @@ import {
 import { evaluatePrice, onAuthChange } from './lib/hub-session.js'
 import { t } from './lib/copy.js'
 import { payLink } from './lib/credits.js'
+import { blockWords, reportBlock, watchCloud } from './lib/cloud-check.js'
 import { runFailed, track } from './lib/track.js'
 import * as coverPlayer from './lib/covers.js'
 
@@ -1172,6 +1173,15 @@ async function renderApp(app, exampleId) {
     'data-testid': 'versions'
   })
   const priceLine = el('div', { class: 'estimate', 'data-testid': 'estimate' })
+  const blockLine = el('p', { class: 'status', 'data-testid': 'cloud-block' })
+  let block = null
+  const drawBlock = () => {
+    const shown = auth.signedIn ? block : null
+    if (!shown) return blockLine.replaceChildren()
+    const link = payLink(shown, { className: 'btn sm' })
+    blockLine.replaceChildren(blockWords(shown), ...(link ? [' ', link] : []))
+    reportBlock(shown)
+  }
   const label = () => {
     const again =
       stepNow.runAgain &&
@@ -1182,10 +1192,20 @@ async function renderApp(app, exampleId) {
         ? stepNow.runAgain
         : (stepNow.run ?? t('run'))
       : t('signInToRun')
-    runButton.disabled = running
+    const picksUp = app.steps.some((s) => s.id === store.pending?.step)
+    runButton.disabled = running || (auth.signedIn && !!block && !picksUp)
   }
-  const onAuth = () => label()
+  const onAuth = () => {
+    label()
+    drawBlock()
+  }
   document.addEventListener('auth-changed', onAuth)
+  const stopWatching = watchCloud((next) => {
+    block = next
+    if (gone) return
+    label()
+    drawBlock()
+  })
   function say(text, isError = false) {
     status.textContent = text
     status.classList.toggle('err', isError)
@@ -1200,6 +1220,7 @@ async function renderApp(app, exampleId) {
       el('p', { class: 'blurb' }, multi ? (stepNow.note ?? '') : app.blurb),
       ...f.fields,
       runButton,
+      blockLine,
       priceLine,
       status,
       versionList
@@ -2456,6 +2477,7 @@ async function renderApp(app, exampleId) {
   return () => {
     gone = true
     document.removeEventListener('auth-changed', onAuth)
+    stopWatching()
     for (const w of Object.values(views)) w.dispose?.()
     if (!settling.size) return
     const key = sendingKey(app, mineKey)

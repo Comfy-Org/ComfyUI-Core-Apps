@@ -322,6 +322,10 @@ select option:disabled { color: var(--muted-foreground); }
 .where-cost span { color: var(--muted-foreground); }
 .where-cost a { width: fit-content; color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; }
 .where-run.unchosen .where-icon { display: none; }
+.where-block { margin: 0 0 8px; font-size: var(--text-body); text-align: center; }
+.where-block[hidden], .where-block:has(> [hidden]) { display: none; }
+.where-block .where-pay { color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; }
+.where-block .pay-note { color: var(--muted-foreground); }
 .how-sheet > * { flex-shrink: 0; }
 .status.err { color: var(--destructive); }
 
