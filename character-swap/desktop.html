@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Character Swap · Comfy</title>
 <link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/ui/ui.js"></script>
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
 <script type="module" src="/apps/lib/example-wait.js"></script>
@@ -33,11 +34,8 @@
   .trim-note.err { color: var(--destructive); }
   .prompt-field { position: relative; }
   .prompt-field textarea { padding: 8px 12px 44px; }
-  .at-open {
-    position: absolute; left: 8px; bottom: 8px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px;
-    border-radius: 50%; background: var(--accent); color: var(--muted-foreground); font-size: var(--text-body); font-weight: 500;
-  }
-  .at-open:hover, .at-open[aria-expanded="true"] { color: var(--foreground); }
+  .at-open { position: absolute; left: 8px; bottom: 8px; z-index: 1; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .at-menu {
     position: fixed; inset: auto; margin: 0; min-width: 180px; padding: 4px;
     border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); color: var(--foreground); box-shadow: var(--shadow-popover);
@@ -50,18 +48,13 @@
   .at-text { display: flex; flex-direction: column; }
   .at-text small { color: var(--muted-foreground); font-size: var(--text-body); }
   .at-thumb img, .at-thumb video { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .addr comfy-text-input { flex: 1; min-width: 0; }
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 12; }
   .shot > video { width: 100%; object-fit: cover; display: block; }
   .shot > video[hidden], .slide[hidden] { display: none; }
   .ed-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
   .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
-  .ed-views .seg { display: inline-grid; }
-  .ed-actions button, .ed-actions a { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--radius-control); font-size: var(--text-ui); white-space: nowrap; text-decoration: none; }
-  .ed-actions button, .ed-actions a { background: var(--secondary); color: var(--foreground); }
-  .ed-actions button:hover, .ed-actions a:hover { background: var(--accent); }
-  .ed-actions .keep { background: var(--foreground); color: var(--on-primary); font-weight: 600; }
-  .ed-actions .keep:hover { background: var(--foreground); }
   .slide { position: relative; --at: 50%; }
   .shot > .slide { position: absolute; inset: 0; }
   .slide[data-view="compare"] { cursor: ew-resize; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
@@ -99,16 +92,11 @@
   .how table { border-collapse: collapse; font-size: 12px; margin: 6px 0 12px; }
   .how td { padding: 3px 12px 3px 0; color: var(--muted-foreground); }
   .how td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-  .ghost { height: 36px; padding: 0 14px; border-radius: 10px; background: var(--accent); }
   .montage { columns: 3 240px; column-gap: 12px; }
   .montage .ex { break-inside: avoid; }
   .ex .shot { aspect-ratio: auto; }
   .ex .shot > video { height: auto; }
-  .ex .recreate { opacity: 0; transition: opacity .15s; }
-  .ex:hover .recreate, .recreate:focus-visible { opacity: 1; }
-  @media (hover: none) { .ex .recreate { opacity: 1; } }
   .ex .made { color: var(--subtle-foreground); font-size: 12px; }
-  .recreate { position: absolute; right: 8px; bottom: 8px; height: 32px; padding: 0 12px; border-radius: 9px; background: var(--foreground); color: var(--window); font-weight: 700; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -129,7 +117,7 @@
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0">Your ComfyUI</div>
-      <div class="addr"><input id="addr" spellcheck="false"><button id="connect">Connect</button></div>
+      <div class="addr"><comfy-text-input id="addr" spellcheck="false" aria-label="Your ComfyUI"></comfy-text-input><comfy-button id="connect">Connect</comfy-button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
@@ -171,18 +159,18 @@
       <label class="label" for="prompt">Prompt</label>
       <div class="prompt-field">
         <textarea id="prompt">Replace the person in @video1 with the person in @image1.</textarea>
-        <button type="button" class="at-open" id="atOpen" aria-haspopup="menu" aria-label="Add a tag" title="Add a tag">@</button>
+        <comfy-button class="at-open" id="atOpen" size="icon" aria-haspopup="menu" tooltip="Add a tag"><span aria-hidden="true">@</span><span class="sr">Add a tag</span></comfy-button>
       </div>
     </div>
 
     <div>
-      <label class="label" for="modelsSelect">Model</label>
-      <div class="models" id="models" data-select></div>
+      <div class="label">Model</div>
+      <comfy-select id="models" aria-label="Model"></comfy-select>
     </div>
 
     <div id="opts">
-      <label class="label" for="quality">Quality</label>
-      <select id="quality"><option>480p</option><option>720p</option><option>1080p</option></select>
+      <div class="label">Quality</div>
+      <comfy-select id="quality" aria-label="Quality" value="720p"><option value="480p">480p</option><option value="720p">720p</option><option value="1080p">1080p</option></comfy-select>
     </div>
 
     <button class="go" id="go" data-track="run">Generate</button>
@@ -774,13 +762,8 @@ function settle() {
 
 function drawModels() {
   const where = state.where
-  $('models').replaceChildren(...MODELS.map((m) => {
-    const ok = canRun(m.id, where)
-    const b = h('button', { class: `model${m.id === state.model ? ' on' : ''}`, 'data-model': m.id },
-      h('b', {}, m.name), ok ? null : h('span', { class: 'why' }, m[where]))
-    b.disabled = !ok
-    return b
-  }))
+  $('models').replaceChildren(...MODELS.map((m) => h('option', { value: m.id, ...(canRun(m.id, where) ? {} : { disabled: '' }) }, m.name)))
+  $('models').value = state.model
 }
 function drawHow() {
   const m = modelOf(state.model)
@@ -798,7 +781,7 @@ function drawHowShort() {
 function drawQuality() {
   const list = QUALITIES[state.model] ?? PARTNER_QUALITY
   if (!list.includes(state.quality)) state.quality = DEFAULT_QUALITY[state.model] ?? list[0]
-  $('quality').replaceChildren(...list.map((value) => h('option', {}, value)))
+  $('quality').replaceChildren(...list.map((value) => h('option', { value }, value)))
   $('quality').value = state.quality
 }
 function drawPrompt() {
@@ -835,7 +818,7 @@ function setModel(id) {
   drawChoices()
 }
 $('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, byUser(e)) })
-$('models').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setModel(b.dataset.model) })
+$('models').addEventListener('change', (e) => setModel(e.target.value))
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value })
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
@@ -1158,6 +1141,9 @@ atMenu.addEventListener('keydown', (e) => {
   items[(next + items.length) % items.length]?.focus()
 })
 popoverFor($('atOpen'), atMenu, { align: 'start', onOpen: () => atMenu.querySelector('[role="menuitem"]')?.focus() })
+let atWasOpen = false
+$('atOpen').addEventListener('pointerdown', () => { atWasOpen = atMenu.matches(':popover-open') })
+$('atOpen').addEventListener('click', (e) => { if (!(e.detail && atWasOpen) && !atMenu.matches(':popover-open')) atMenu.showPopover({ source: $('atOpen') }) })
 
 const PIC_EXT = /\.(png|jpe?g|webp)$/i
 const PIC_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
@@ -1504,7 +1490,7 @@ function liveCard(t) {
     h('div', { class: 'live-pic' }, pic, h('span', { class: 'tag' }, tagText(t))),
     h('div', { class: 'live-body' },
       h('div', { class: 'live-head' }, h('b', {}, t.where === 'local' ? 'Making it on your computer' : 'Making your take'), h('span', { class: 'live-left' }),
-        h('button', { class: 'live-stop', onclick: (e) => { e.target.disabled = true; e.target.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
+        h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
       h('p', { class: 'live-prompt' }, captionOf(t)),
       h('div', { class: 'live-total' }, h('i')),
       h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.secs} s`, t.quality, modelOf(t.model).name].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
@@ -1576,13 +1562,13 @@ async function drawHistory() {
     }
     shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card', style: 'margin:0' }, shot, dock,
       h('figcaption', { class: 'cap' }, h('p', {}, captionOf(t)), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, modelOf(t.model).name), h('span', {}, `${t.secs} s`),
-        h('button', { class: 'chip', style: 'display:inline-flex;align-items:center;margin-left:auto', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete'))))) })
+        h('comfy-button', { size: 'sm', style: 'margin-left:auto', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete'))))) })
   }
   runsNow = shown
   stage.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('button', { type: 'button', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
 
 const VIEWS = [['new', 'Result', 'The new clip'], ['compare', 'Compare', 'Slide between your clip and the new one'], ['original', 'Original', 'The part of your clip']]
 const looks = new Map()
@@ -1623,24 +1609,21 @@ function slider(after, before) {
 function resultDock(t, result, pair) {
   const look = looks.get(t.id) ?? { view: 'new' }
   looks.set(t.id, look)
-  const views = pair ? VIEWS.map(([view, label, title]) => h('button', { type: 'button', 'data-view': view, title, onclick: () => show(view) }, label)) : []
   const show = (view) => {
     look.view = view
-    for (const b of views) {
-      b.classList.toggle('on', b.dataset.view === view)
-      b.setAttribute('aria-pressed', String(b.dataset.view === view))
-    }
     result.hidden = view !== 'new'
     if (result.hidden) result.pause()
     else if (result.isConnected) result.play().catch(() => {})
     pair?.show(view)
   }
+  const views = pair ? h('comfy-toggle-group', { value: look.view, role: 'group', 'aria-label': 'View', onchange: (e) => show(e.target.value) }, ...VIEWS.map(([view, label, title]) => h('option', { value: view, title }, label))) : null
   show(pair ? look.view : 'new')
+  const file = h('a', { href: urlOf(`${t.id}r`, t.result), download: `character-swap-${t.id}.mp4`, hidden: '' })
   return h('div', { class: 'ed-dock', role: 'group', 'aria-label': 'Result' },
-    pair ? h('div', { class: 'ed-views' }, h('div', { class: 'seg', role: 'group', 'aria-label': 'View' }, ...views)) : null,
+    views ? h('div', { class: 'ed-views' }, views) : null,
     h('div', { class: 'ed-actions' },
       openButton(t),
-      h('a', { class: 'keep', href: urlOf(`${t.id}r`, t.result), download: `character-swap-${t.id}.mp4`, 'data-track': 'download' }, 'Download')))
+      h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download', onclick: () => file.click() }, 'Download'), file))
 }
 
 async function keepInAccount(runId) {
