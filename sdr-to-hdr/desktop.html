@@ -32,6 +32,7 @@
   .cs-view .cmp { width: min(100cqw, 100cqh * var(--ratio, 1.333)); }
   .cmp img, .cmp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   .cmp .before { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  .outputs-modal #history .card.output .cmp:not([data-view]) > img.look:not(.output-media) { display: block; }
   .cmp .line { position: absolute; top: 0; bottom: 0; left: var(--x); width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 6px var(--media-overlay); pointer-events: none; z-index: 2; }
   .cmp .line::after { content: '⟷'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%;
                       background: var(--foreground); color: var(--window); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
@@ -43,30 +44,83 @@
   .cmp.follow:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
   .cmp.follow img, .cmp.follow video { pointer-events: none; }
   .cmp .play { position: absolute; right: 8px; top: 8px; z-index: 4; width: 30px; height: 30px; border-radius: 8px; background: var(--media-overlay); color: var(--foreground); font-size: 12px; }
-  .check-bar .param input { display: block; width: 100%; min-width: 0; margin: 0; accent-color: var(--foreground); }
   .tick { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--foreground); font-size: var(--text-body); cursor: pointer; }
   .adv-reset { margin: 12px 0 0; text-align: right; }
-  .cmp .hv { position: absolute; inset: 0; z-index: 5; background: var(--window); }
-  .hv canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .hv[data-ab="on"] { cursor: ew-resize; touch-action: pan-y; }
-  .hv-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 6px var(--media-overlay); pointer-events: none; }
-  .hv-tag { position: absolute; bottom: 8px; padding: 2px 8px; border-radius: 7px; background: var(--media-overlay); font-size: var(--text-body); font-weight: 500; pointer-events: none; }
-  .hv-tag.l { left: 8px; }
-  .hv-tag.r { right: 8px; }
-  .hv[data-ab="off"] .hv-line, .hv[data-ab="off"] .hv-tag { display: none; }
-  .check-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 24px; align-items: start; max-height: 320px; overflow-y: auto; padding: 12px; }
-  .check-bar .param { display: grid; grid-template-columns: 96px 1fr 72px; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--muted-foreground); font-size: var(--text-body); }
-  .check-bar .param output { text-align: right; color: var(--foreground); font-variant-numeric: tabular-nums; }
-  .check-bar .hv-pick { grid-template-columns: 96px 1fr; }
-  .check-bar .adv summary { margin-top: 4px; }
-  .hv-scopes, .hv-controls { display: grid; gap: 10px; min-width: 0; }
-  .hv-scope { display: block; width: 100%; height: auto; aspect-ratio: 10 / 3; border-radius: var(--radius-control); background: var(--window); }
-  .hv-tools { display: flex; flex-wrap: wrap; gap: 6px; }
-  .hv-tools button { height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--muted-foreground); font-size: var(--text-body); font-weight: 500; }
-  .hv-tools button:hover:not(:disabled) { color: var(--foreground); }
-  .hv-tools button[aria-pressed="true"] { background: var(--accent); color: var(--foreground); }
-  .hv-tools button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .check-note { margin: 0; color: var(--muted-foreground); font-size: var(--text-body); }
+  .ed-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
+  .ed-ev { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
+  .ed-ev label { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .ed-ev input { width: 150px; margin: 0; accent-color: var(--foreground); }
+  .ed-ev output { min-width: 34px; color: var(--foreground); font-variant-numeric: tabular-nums; text-align: right; }
+  .ed-ev button { height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-ui); }
+  .ed-ev button:hover { background: var(--accent); }
+  .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
+  .ed-actions button, .ed-actions a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-ui); white-space: nowrap; text-decoration: none; }
+  .ed-actions button:hover, .ed-actions a:hover, .ed-actions button[aria-pressed="true"] { background: var(--accent); }
+  .ed-actions .main-dl { background: var(--foreground); color: var(--on-primary); font-weight: 600; }
+  .ed-actions .main-dl:hover { background: var(--foreground); }
+  .ed-actions svg { flex: none; width: 16px; height: 16px; }
+  .hs { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--window); color: var(--foreground); }
+  .hs[hidden] { display: none; }
+  body.hs-open { overflow: hidden; }
+  .hs-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; }
+  .hs-title { flex: 1; min-width: 0; overflow: hidden; font-size: var(--text-ui); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .hs-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-control); color: var(--muted-foreground); }
+  .hs-icon:hover { background: var(--secondary); color: var(--foreground); }
+  .hs-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-height: 0; padding: 0 0 16px 16px; }
+  .hs-stage { position: relative; overflow: hidden; background: var(--surface); cursor: grab; touch-action: none; outline: none; }
+  .hs-stage:active { cursor: grabbing; }
+  .hs[data-view="compare"] .hs-stage { cursor: ew-resize; }
+  .hs-plane { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  .hs-canvas { display: block; width: 100%; height: 100%; }
+  .hs-canvas.px { image-rendering: pixelated; }
+  .hs-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 6px var(--media-overlay); pointer-events: none; }
+  .hs-line i { position: absolute; top: 50%; left: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--foreground); box-shadow: 0 2px 8px var(--media-overlay); }
+  .hs:not([data-view="compare"]) .hs-line { display: none; }
+  .hs-probe { position: absolute; left: 10px; top: 10px; padding: 6px 10px; border-radius: var(--radius-control); background: var(--media-overlay-strong); font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; pointer-events: none; }
+  .hs-legend { position: absolute; right: 10px; top: 10px; display: grid; gap: 3px; padding: 8px 10px; border-radius: var(--radius-control); background: var(--media-overlay-strong); font-size: 11px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .hs-legend span { display: flex; align-items: center; gap: 6px; }
+  .hs-legend i { width: 12px; height: 10px; border-radius: 2px; }
+  .hs-legend .hs-legend-unit { margin-top: 2px; color: var(--muted-foreground); }
+  .hs-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted-foreground); font-size: var(--text-body); }
+  .hs-loading[hidden], .hs-probe[hidden], .hs-legend[hidden], .hs-dock[hidden] { display: none; }
+  .hs-dock { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
+  .hs-dock .seg { display: inline-grid; }
+  .hs-side { display: flex; flex-direction: column; gap: 22px; min-height: 0; overflow-y: auto; padding: 16px 20px 0; }
+  .hs-group { display: grid; gap: 12px; }
+  .hs-ev { display: grid; gap: 10px; font-size: var(--text-ui); }
+  .hs-ev input, .hs-tick input { margin: 0; accent-color: var(--foreground); }
+  .hs-ev input { width: 100%; }
+  .hs-wide, .hs-foot button, .hs-save { display: flex; align-items: center; justify-content: center; height: 36px; padding: 0 12px; white-space: nowrap; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; text-decoration: none; }
+  .hs-wide:hover, .hs-foot button:hover, .hs-save:hover { background: var(--accent); }
+  .hs-save[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+  .hs-field { display: grid; gap: 8px; font-size: var(--text-ui); }
+  .hs-field select { height: 36px; min-width: 0; padding: 0 10px; border: 0; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font: inherit; font-size: var(--text-body); }
+  .hs-ticks { gap: 14px; }
+  .hs-tick { display: flex; align-items: center; gap: 10px; font-size: var(--text-ui); cursor: pointer; }
+  .hs-tick input { width: 16px; height: 16px; }
+  .hs-scope { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: var(--radius-control); background: var(--surface); }
+  .hs-stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: var(--text-body); }
+  .hs-stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .hs-note { margin: 0; color: var(--muted-foreground); font-size: 12px; }
+  .hs-foot { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; padding: 12px 0 0; background: var(--window); }
+  @media (max-width: 900px) { .hs-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 45vh; padding: 0; } .hs-side { padding: 16px; } }
+  .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .trim-rail { position: relative; height: 100%; }
+  .trim-film { position: absolute; top: 4px; left: 0; display: block; width: 100%; height: calc(100% - 8px); border-radius: 3px; }
+  .trim-off { position: absolute; top: 4px; bottom: 4px; background: oklch(0 0 0 / 0.62); pointer-events: none; }
+  .trim-off.after { right: 0; }
+  .trim-keep { position: absolute; top: 0; bottom: 0; border-block: 3px solid var(--foreground); cursor: grab; }
+  .trim-keep:active { cursor: grabbing; }
+  .trim-grip { position: absolute; top: 0; bottom: 0; width: 14px; display: grid; place-items: center; background: var(--foreground); cursor: ew-resize; touch-action: none; }
+  .trim-grip::after { content: ''; width: 2px; height: 16px; border-radius: 1px; background: var(--window); }
+  .trim-grip.from { border-radius: 8px 0 0 8px; transform: translateX(-100%); }
+  .trim-grip.to { border-radius: 0 8px 8px 0; }
+  .trim-play { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.45); pointer-events: none; }
+  .trim.short { cursor: default; }
+  .trim.short .trim-keep, .trim.short .trim-grip { display: none; }
+  .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 8px 2px 0; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
+  .trim-note b { color: var(--foreground); font-weight: 600; }
+  .trim-note.err { color: var(--destructive); }
 </style>
 </head>
 <body>
@@ -97,6 +151,20 @@
             <span class="drop-hint" id="ask"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-copy="importImageOrVideo">Import image or video</span></span>
           </div>
         </div>
+      </div>
+      <div id="trimBox" hidden>
+        <div class="trim" id="trim">
+          <div class="trim-rail" id="trimRail">
+            <canvas class="trim-film" id="trimFilm" aria-hidden="true"></canvas>
+            <div class="trim-off" id="trimBefore"></div>
+            <div class="trim-off after" id="trimAfter"></div>
+            <div class="trim-keep" id="trimKeep"></div>
+            <i class="trim-play" id="trimPlay"></i>
+            <span class="trim-grip from" id="trimFrom" data-edge="start" role="slider" tabindex="0" aria-label="Start of the part to use"></span>
+            <span class="trim-grip to" id="trimTo" data-edge="end" role="slider" tabindex="0" aria-label="End of the part to use"></span>
+          </div>
+        </div>
+        <p class="trim-note" id="clipNote"><span id="trimLength"></span><span id="trimSpan"></span></p>
       </div>
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
       <p class="src-note" id="srcNote" hidden></p>
@@ -132,9 +200,9 @@
       <div class="how-good">
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
-          <li data-line="sdrToHdrHowVideos">Videos: it uses the first 10 seconds, up to 1920 px.</li>
+          <li data-line="sdrToHdrHowVideos">Videos: it uses the part you pick, up to 10 seconds, up to 1920 px.</li>
           <li data-line="sdrToHdrHowLocal">This computer needs ComfyUI 0.41 or newer. There are no models to download.</li>
-          <li data-line="sdrToHdrHowInspect">Press Inspect on a result to read its real brightness.</li>
+          <li data-line="sdrToHdrHowInspect">Press Open in HDR Viewer on a result to read its real brightness.</li>
           <li data-line="sdrToHdrHowScreen">You see the difference only on an HDR screen.</li>
         </ul>
       </div>
@@ -157,9 +225,10 @@
       <ul>
         <li><b>HDR picture:</b> AVIF, 10-bit, Rec.2020 color with the HLG curve (BT.2100). Chrome and Edge show it as HDR on an HDR screen.</li>
         <li><b>HDR master:</b> OpenEXR, 16-bit float, linear light with Rec.709 colors. 1.0 is normal white and the brightest parts go above it, up to about 3 to 5. For editing and compositing apps.</li>
-        <li><b>HDR video:</b> <span data-copy="sdrToHdrFileVideo">MP4, AV1 10-bit, Rec.2020 HLG, with the sound kept. It uses the first 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920. One frame also comes back as an EXR, for Inspect.</span></li>
+        <li><b>HDR video:</b> <span data-copy="sdrToHdrFileVideo">MP4, AV1 10-bit, Rec.2020 HLG, with the sound kept. It uses the part you pick, up to 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920. One frame also comes back as an EXR, for the HDR Viewer.</span></li>
         <li><b>EXR sequence:</b> on This computer only. For a video, tick EXR sequence under Advanced before you press Make HDR. Every frame is then also saved as an OpenEXR file (16-bit float, linear Rec.709), and the result gets an EXR sequence button that saves them all as one ZIP. It is big, about 3 MB a frame at 1280 × 720, and the run takes much longer.</li>
-        <li><b>Inspect:</b> on a finished result, Inspect opens the EXR and reads its real brightness values. It says how bright the brightest point is and how much of the frame is brighter than normal white. Lower Exposure and the bright parts keep their detail. A|B puts the original on the left with the same settings. HDR areas paints everything brighter than normal white in pink. The histogram and parade show brightness in stops, with a line at normal white. Tone map, Tone and Color change only this view, not your files.</li>
+        <li><b>Exposure:</b> <span data-copy="sdrToHdrHelpExposure">A finished picture shows its HDR file at Auto exposure, which brings the brightest half percent to normal white. Move Exposure under the picture to make it brighter or darker, or press Auto to go back. Download saves the picture as you see it, as a PNG. Exposure changes only what you see, not the HDR files.</span></li>
+        <li><b>HDR Viewer:</b> <span data-copy="sdrToHdrHelpViewer">Open in HDR Viewer shows the EXR full screen. Zoom in and point at any spot to read its real values, in nits and stops. Compare slides between your original and the HDR file. Exposure, Channel, Source gamut, Clip warnings and False color change only this view. The side panel shows a histogram, waveform or parade and how bright the brightest point is. Download image saves the EXR.</span></li>
         <li>On a normal (SDR) screen, your browser tones the HDR side down to fit, so the two sides look much alike. Look at it on an HDR screen to see the difference.</li>
       </ul>
     </section>
@@ -187,9 +256,11 @@ import { addSamples, examplesAsSamples, mediaField, sampleAsFile } from '/apps/l
 import { pairVideos } from '/apps/lib/video-pair.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
 import { byUser } from '/apps/lib/panel.js'
-import { hdrViewer, readExr } from '/apps/lib/hdr-viewer.js'
+import { readExr } from '/apps/lib/hdr-viewer.js'
+import { autoEv, hdrLook, hdrStudio } from '/apps/sdr-to-hdr/hdr-studio.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
 import { showExamples } from '/apps/lib/example-grid.js'
+import { cutPart } from '/apps/lib/clip-cut.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -215,6 +286,8 @@ const MAX_SIDE = 3840
 const MAX_BYTES = 50e6
 const ENGINE = 'ComfyUI Convert SDR to HDR'
 const VIDEO = { secs: 10, side: 1920 }
+const TRIM = { min: 1, max: VIDEO.secs }
+const TRIM_NAME = 'Convert SDR to HDR'
 const FORMAT = {
   avif: 'AVIF · 10-bit · Rec.2020 HLG',
   exr: 'EXR · 16-bit float · linear Rec.709',
@@ -226,12 +299,12 @@ const extOf = (name) => (name.split('.').pop() ?? '').toLowerCase()
 const typed = (blob, name) => (TYPES[extOf(name)] && blob.type !== TYPES[extOf(name)] ? new Blob([blob], { type: TYPES[extOf(name)] }) : blob)
 const hdrScreen = matchMedia('(dynamic-range: high)').matches
 
-function graph({ kind, file, nits, fit, seconds, seq, id }) {
+function graph({ kind, file, nits, fit, start = 0, secs = null, seq, id }) {
   const g = {}
   let frames
   if (kind === 'video') {
     g.load = { class_type: 'LoadVideo', inputs: { file } }
-    g.cut = { class_type: 'Video Slice', inputs: { video: ['load', 0], start_time: 0, duration: VIDEO.secs, strict_duration: false } }
+    g.cut = { class_type: 'Video Slice', inputs: { video: ['load', 0], start_time: start, duration: secs ?? VIDEO.secs, strict_duration: false } }
     g.parts = { class_type: 'GetVideoComponents', inputs: { video: ['cut', 0] } }
     frames = ['parts', 0]
     if (fit) {
@@ -247,7 +320,7 @@ function graph({ kind, file, nits, fit, seconds, seq, id }) {
   if (kind === 'video') {
     g.mk = { class_type: 'CreateVideo', inputs: { images: ['hdr', 0], fps: ['parts', 2], audio: ['parts', 1], bit_depth: 10, color_space: 'HDR' } }
     g.save = { class_type: 'SaveVideo', inputs: { video: ['mk', 0], filename_prefix: `apps/${APP}/hdr-video`, format: 'mp4', 'format.codec': 'av1', 'format.codec.encoding': 're-encode', 'format.codec.encoding.crf': 30 } }
-    const at = Math.floor(Math.min(VIDEO.secs, seconds ?? 0) * 12)
+    const at = Math.floor(Math.min(VIDEO.secs, secs ?? 0) * 12)
     g.pick = { class_type: 'ImageFromBatch', inputs: { image: ['hdr', 0], batch_index: at, length: 1 } }
     g.was = { class_type: 'ImageFromBatch', inputs: { image: frames, batch_index: at, length: 1 } }
     g.ref = { class_type: 'SaveImage', inputs: { images: ['was', 0], filename_prefix: `apps/${APP}/sdr-frame` } }
@@ -475,7 +548,7 @@ async function connect(tried = []) {
   }
 }
 
-const state = { where: 'cloud', bright: 'normal' }
+const state = { where: 'cloud', bright: 'normal', start: 0, end: 0, length: TRIM.max }
 let source = null
 let srcUrl = null
 function pick(seg, key, value) {
@@ -570,9 +643,8 @@ function noteOf(src) {
   const { secs, side } = VIDEO
   const long = src.w ? Math.max(src.w, src.h) : null
   const notes = []
-  if (src.duration > secs + 0.05) notes.push(`Only the first ${secs} seconds are used.`)
   if (long && long > side) notes.push(`It is made at ${side} pixels on the long side.`)
-  if (src.unread) notes.push(`This browser can't play it, so there is no preview. It can still be made, at ${side} pixels on the long side.`)
+  if (src.unread || !src.duration) notes.push(`This browser can't play it, so there is no preview and no way to pick a part. It can still be made from the first ${secs} seconds, at ${side} pixels on the long side.`)
   return notes.join(' ')
 }
 function drawNote() {
@@ -592,8 +664,12 @@ function clearSource() {
 function drawSource() {
   drawSeq()
   drawNote()
+  filmTurn++
   if (srcUrl) URL.revokeObjectURL(srcUrl)
   srcUrl = source ? URL.createObjectURL(source.blob) : null
+  state.start = 0
+  state.end = 0
+  state.length = TRIM.max
   $('srcField').replaceChildren(mediaField({
     label: copy('stageYourMedia', {}, 'Your picture or video'),
     zone: drop,
@@ -604,6 +680,161 @@ function drawSource() {
     onRemove: clearSource,
     onFiles: (files) => takeFile(files[0])
   }))
+  const v = $('srcField').querySelector('.media-shown video')
+  if (v) { v.id = 'clipVideo'; watchClip(v) }
+  $('trimBox').hidden = !trimmable()
+  if (trimmable()) { fitSpan(state.length); drawTrim() }
+  drawFilm()
+}
+const tenth = (s) => Math.round(s * 10) / 10
+const trimmable = () => source?.kind === 'video' && !!source.duration
+const clipEnd = () => Math.floor(source.duration * 10) / 10
+const clipShort = () => trimmable() && clipEnd() < TRIM.min
+const shortText = () => `This clip is ${clipEnd().toFixed(1)} s. ${TRIM_NAME} needs ${TRIM.min} to ${TRIM.max} seconds.`
+const keptSeconds = () => (trimmable() ? tenth(state.end - state.start) : null)
+function fitSpan(length = state.end - state.start) {
+  const { min, max } = TRIM
+  const top = clipEnd()
+  if (top < min) { state.start = 0; state.end = top; return }
+  const len = tenth(Math.min(max, top, Math.max(min, length)))
+  state.start = tenth(Math.max(0, Math.min(state.start, top - len)))
+  state.end = tenth(state.start + len)
+}
+function moveEdge(edge, t) {
+  const { min, max } = TRIM
+  if (edge === 'start') state.start = tenth(Math.min(state.end - min, Math.max(state.end - max, 0, t)))
+  else state.end = tenth(Math.max(state.start + min, Math.min(state.start + max, clipEnd(), t)))
+}
+function moveSpan(start) {
+  const len = tenth(state.end - state.start)
+  state.start = tenth(Math.max(0, Math.min(clipEnd() - len, start)))
+  state.end = tenth(state.start + len)
+}
+const clock = (s) => `${Math.floor(tenth(s) / 60)}:${(tenth(s) % 60).toFixed(1).padStart(4, '0')}`
+function drawTrim() {
+  if (!trimmable()) return
+  const { min, max } = TRIM
+  const at = (s) => `${(s / source.duration) * 100}%`
+  const short = clipShort()
+  $('trim').classList.toggle('short', short)
+  $('trim').title = short ? '' : `${TRIM_NAME} uses ${min} to ${max} seconds`
+  $('trimKeep').style.left = $('trimFrom').style.left = $('trimBefore').style.width = at(state.start)
+  $('trimKeep').style.width = at(state.end - state.start)
+  $('trimTo').style.left = $('trimAfter').style.left = at(state.end)
+  $('clipNote').classList.toggle('err', short)
+  if (short) {
+    $('trimLength').textContent = shortText()
+    $('trimSpan').textContent = ''
+    return
+  }
+  $('trimLength').replaceChildren(h('b', {}, `${keptSeconds().toFixed(1)} s`), ' selected')
+  $('trimSpan').textContent = `${clock(state.start)} – ${clock(state.end)}`
+  const edges = { trimFrom: [Math.max(0, state.end - max), state.end - min, state.start, 'Starts'], trimTo: [state.start + min, Math.min(clipEnd(), state.start + max), state.end, 'Ends'] }
+  for (const [id, [lo, hi, now, word]] of Object.entries(edges)) {
+    $(id).setAttribute('aria-valuemin', tenth(lo).toFixed(1))
+    $(id).setAttribute('aria-valuemax', tenth(hi).toFixed(1))
+    $(id).setAttribute('aria-valuenow', now.toFixed(1))
+    $(id).setAttribute('aria-valuetext', `${word} at ${clock(now)}, ${keptSeconds().toFixed(1)} seconds selected`)
+  }
+}
+function spanChanged(edge) {
+  state.length = keptSeconds()
+  drawTrim()
+  const v = $('clipVideo')
+  if (v) v.currentTime = edge === 'end' ? Math.max(state.start, state.end - 1) : state.start
+}
+
+let filmTurn = 0
+async function drawFilm() {
+  const turn = ++filmTurn
+  const canvas = $('trimFilm')
+  if (!trimmable() || !srcUrl || !canvas.clientWidth || !canvas.clientHeight) return
+  const clip = { url: srcUrl, duration: source.duration, w: source.w || 1280, h: source.h || 720 }
+  const scale = devicePixelRatio || 1
+  canvas.width = Math.round(canvas.clientWidth * scale)
+  canvas.height = Math.round(canvas.clientHeight * scale)
+  const g = canvas.getContext('2d')
+  const tile = Math.max(8, canvas.height * (clip.w / clip.h))
+  const v = h('video', { playsinline: '', preload: 'auto' })
+  v.muted = true
+  v.defaultMuted = true
+  v.src = clip.url
+  const settled = (event) => new Promise((ok) => { v.addEventListener(event, ok, { once: true }); v.addEventListener('error', ok, { once: true }); setTimeout(ok, 3000) })
+  try {
+    await settled('loadeddata')
+    for (let x = 0; x < canvas.width && turn === filmTurn; x += tile) {
+      v.currentTime = Math.min(clip.duration - 0.05, ((x + tile / 2) / canvas.width) * clip.duration)
+      await settled('seeked')
+      if (turn === filmTurn && v.readyState >= 2) g.drawImage(v, x, 0, tile, canvas.height)
+    }
+  } finally {
+    v.removeAttribute('src')
+    v.load()
+  }
+}
+new ResizeObserver(() => drawFilm()).observe($('trimFilm'))
+
+let drag = null
+const timeAt = (e) => {
+  const box = $('trimRail').getBoundingClientRect()
+  return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * source.duration
+}
+$('trim').addEventListener('pointerdown', (e) => {
+  if (!trimmable() || clipShort() || e.button !== 0) return
+  const t = timeAt(e)
+  const grip = e.target.closest('.trim-grip')?.dataset.edge
+  if (grip) drag = { edge: grip, from: t - (grip === 'start' ? state.start : state.end) }
+  else if (t >= state.start && t <= state.end) drag = { span: true, from: t - state.start }
+  else {
+    drag = { edge: Math.abs(t - state.start) <= Math.abs(t - state.end) ? 'start' : 'end', from: 0 }
+    moveEdge(drag.edge, t)
+  }
+  e.currentTarget.setPointerCapture(e.pointerId)
+  $('clipVideo')?.pause()
+  spanChanged(drag.edge)
+})
+$('trim').addEventListener('pointermove', (e) => {
+  if (!drag) return
+  const t = timeAt(e) - drag.from
+  if (drag.span) moveSpan(t)
+  else moveEdge(drag.edge, t)
+  spanChanged(drag.edge)
+})
+const endDrag = () => {
+  if (!drag) return
+  drag = null
+  const v = $('clipVideo')
+  if (v) { v.currentTime = state.start; v.play().catch(() => {}) }
+  drawPrice()
+}
+$('trim').addEventListener('pointerup', endDrag)
+$('trim').addEventListener('pointercancel', endDrag)
+$('trim').addEventListener('keydown', (e) => {
+  const edge = e.target.dataset?.edge
+  if (!edge || !trimmable() || clipShort()) return
+  const now = edge === 'start' ? state.start : state.end
+  const step = e.shiftKey ? 1 : 0.1
+  const to = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step, PageDown: now - 1, PageUp: now + 1, Home: 0, End: source.duration }[e.key]
+  if (to == null) return
+  e.preventDefault()
+  moveEdge(edge, to)
+  spanChanged(edge)
+  drawPrice()
+})
+let following = false
+function followPlayback() {
+  const v = $('clipVideo')
+  if (!v) { following = false; return }
+  if (trimmable() && !drag) {
+    if (!clipShort() && (v.currentTime >= state.end || v.currentTime < state.start - 0.3)) v.currentTime = state.start
+    $('trimPlay').style.left = `${(v.currentTime / source.duration) * 100}%`
+  }
+  following = !v.paused
+  if (following) requestAnimationFrame(followPlayback)
+}
+function watchClip(v) {
+  v.addEventListener('playing', () => { if (!following) { following = true; requestAnimationFrame(followPlayback) } })
+  v.addEventListener('seeked', () => { if (trimmable()) $('trimPlay').style.left = `${(v.currentTime / source.duration) * 100}%` })
 }
 $('drop').addEventListener('click', pickFile)
 $('drop').addEventListener('keydown', (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickFile() } })
@@ -626,7 +857,8 @@ async function drawPrice() {
   const turn = ++priceTurn
   if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
   const kind = source?.kind ?? 'image'
-  const est = await priceRun([{ workflow: graph({ kind, file: '', nits: NITS[state.bright], fit: false }), gpu: gpuOf(kind, source?.duration) }]).catch(() => null)
+  const secs = keptSeconds()
+  const est = await priceRun([{ workflow: graph({ kind, file: '', nits: NITS[state.bright], fit: false, secs }), gpu: gpuOf(kind, secs ?? source?.duration) }]).catch(() => null)
   if (turn !== priceTurn) return
   $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
@@ -735,13 +967,20 @@ function drawBusy() {
   $('go').firstChild.textContent = busy ? 'Making HDR ' : 'Make HDR '
 }
 
-const uploadName = (t) => {
-  const ext = t.kind === 'video' ? (extOf(t.name).match(/^(mp4|mov|webm)$/)?.[0] ?? 'mp4') : ({ 'image/jpeg': 'jpg', 'image/webp': 'webp' }[t.source.type] ?? 'png')
+const uploadName = (t, cut) => {
+  const ext = t.kind === 'video' ? (cut ?? extOf(t.name).match(/^(mp4|mov|webm)$/)?.[0] ?? 'mp4') : ({ 'image/jpeg': 'jpg', 'image/webp': 'webp' }[t.source.type] ?? 'png')
   return `${APP}-${t.id}.${ext}`
+}
+async function pieceOf(t) {
+  const whole = { blob: null, ext: null, offset: t.start ?? 0 }
+  if (t.kind !== 'video' || t.secs == null || !t.duration || t.duration - t.secs <= 1) return whole
+  const cut = await cutPart(t.source, t.start, t.start + t.secs).catch(() => null)
+  return cut && cut.blob.size < t.source.size * 0.9 ? { blob: cut.blob, ext: cut.ext, offset: Math.round(cut.offset * 1000) / 1000 } : whole
 }
 $('go').addEventListener('click', async () => {
   if (active.size) return showTab('history')
   if (!source) return say('Pick a picture or a video first.', true)
+  if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
   const where = state.where
   let plan = null
   if (where === 'local' && desk) {
@@ -758,7 +997,7 @@ $('go').addEventListener('click', async () => {
   const runner = where === 'cloud' ? cloud : here
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: source.kind, name: source.name,
-    source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null,
+    source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null, start: trimmable() ? state.start : 0, secs: keptSeconds(),
     bright: state.bright, nits: NITS[state.bright], seq: wantsSeq(), engine: ENGINE, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
@@ -782,12 +1021,14 @@ $('go').addEventListener('click', async () => {
       move(take, 'send')
     }
     if (!job.live) return
-    const name = await job.hold(inputValue(take.source, take.where, () => runner.upload(take.source, uploadName(take))))
+    const piece = await pieceOf(take)
+    if (take.stopping || !job.live) return
+    const name = await job.hold(piece.blob ? runner.upload(piece.blob, uploadName(take, piece.ext)) : inputValue(take.source, take.where, () => runner.upload(take.source, uploadName(take))))
     if (take.stopping) return
     move(take, 'queue')
     const live = take.where === 'cloud' ? cloudLive?.() : localLive
-    take.graph = graph({ kind: take.kind, file: name, nits: take.nits, fit, seconds: take.duration, seq: take.seq, id: take.id })
-    track('run_started', { where: take.where, seconds: take.duration })
+    take.graph = graph({ kind: take.kind, file: name, nits: take.nits, fit, start: piece.offset, secs: take.secs, seq: take.seq, id: take.id })
+    track('run_started', { where: take.where, seconds: take.secs ?? take.duration })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag('SDR to HDR', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
     if (take.stopping) return stopRun(take)
     await saveTake(take)
@@ -888,7 +1129,7 @@ async function keepInAccount(runId) {
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
 function expectOf(t) {
   const onCloud = t.where === 'cloud'
-  const secs = Math.min(t.method === 'ltx' ? 5 : VIDEO.secs, t.duration ?? 5)
+  const secs = Math.min(t.method === 'ltx' ? 5 : VIDEO.secs, t.secs ?? t.duration ?? 5)
   const mp = t.w && t.h ? (t.w * t.h) / 1e6 : 2
   const video = t.kind === 'video'
   if (t.method === 'ltx')
@@ -980,7 +1221,7 @@ function drawLive(t) {
 }
 setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
 
-function compare({ before, after, fallback, kind, w, hgt, poster, file, follow = false }) {
+function compare({ before, after, fallback, look, kind, w, hgt, poster, file, follow = false, offset = 0 }) {
   const make = (src, cls, file) => {
     if (kind !== 'video') {
       const img = h('img', { class: cls, src, alt: cls === 'before' ? 'Original' : 'HDR', draggable: 'false', ...comfyFileAttr(file) })
@@ -996,7 +1237,7 @@ function compare({ before, after, fallback, kind, w, hgt, poster, file, follow =
   const slider = follow ? null : h('input', { type: 'range', min: '0', max: '100', value: '50', step: '0.1', 'aria-label': 'Slide between the original and HDR' })
   const ratio = w && hgt ? w / hgt : kind === 'video' ? 16 / 9 : 4 / 3
   const box = h('div', { class: follow ? 'cmp follow' : 'cmp', style: `aspect-ratio: ${ratio}; --ratio: ${ratio}` },
-    a, b, h('div', { class: 'line' }), h('span', { class: 'side l' }, 'Original'), h('span', { class: 'side r' }, 'HDR'), slider)
+    a, look ? lookImage(look) : null, b, h('div', { class: 'line' }), h('span', { class: 'side l' }, 'Original'), h('span', { class: 'side r' }, 'HDR'), slider)
   slider?.addEventListener('input', () => box.style.setProperty('--x', `${slider.value}%`))
   if (follow) {
     let at = 50
@@ -1017,7 +1258,7 @@ function compare({ before, after, fallback, kind, w, hgt, poster, file, follow =
     })
   }
   if (kind === 'video') {
-    pairVideos(a, b, { retimed: false })
+    pairVideos(a, b, { retimed: false, offset })
     const play = h('button', { class: 'play', title: 'Play or pause', 'aria-label': 'Play or pause' }, '❚❚')
     play.addEventListener('click', () => { a.paused ? a.play().catch(() => {}) : a.pause() })
     a.addEventListener('play', () => { play.textContent = '❚❚' })
@@ -1106,34 +1347,119 @@ function downloadsOf(t) {
   ]
   return [
     t.avif ? h('a', { class: 'main-dl', href: urlOf(`${t.id}-avif`, t.avif), download: `${base}-hdr.avif`, 'data-track': 'download' }, 'HDR picture') : null,
-    t.exr ? h('a', { href: urlOf(`${t.id}-exr`, t.exr), download: `${base}-hdr.exr`, 'data-track': 'download' }, 'EXR') : null,
-    t.preview ? h('a', { href: urlOf(`${t.id}-prev`, t.preview), download: `${base}-preview.png`, 'data-track': 'download' }, 'Preview') : null
+    t.exr
+      ? h('button', { type: 'button', title: copy('sdrToHdrDownloadTitle'), 'data-track': 'download', onclick: (e) => saveLook(t, e.currentTarget) }, copy('sdrToHdrDownload'))
+      : t.preview ? h('a', { href: urlOf(`${t.id}-prev`, t.preview), download: `${base}-preview.png`, 'data-track': 'download' }, copy('sdrToHdrDownload')) : null
   ]
 }
+const looker = hdrLook()
+const decoded = new Map()
+const exposures = new Map()
+const looks = new Map()
+const lookable = (t) => t.kind !== 'video' && !!t.exr
+function dataOf(t) {
+  if (!decoded.has(t.id)) {
+    decoded.set(t.id, readExr(t.exr, 2048).catch(() => null))
+    if (decoded.size > 8) decoded.delete(decoded.keys().next().value)
+  }
+  return decoded.get(t.id)
+}
+async function evOf(t) {
+  if (!exposures.has(t.id)) {
+    const data = await dataOf(t)
+    if (!exposures.has(t.id)) exposures.set(t.id, data ? autoEv(data) : 0)
+  }
+  return exposures.get(t.id)
+}
+async function drawLook(t, card) {
+  const data = await dataOf(t)
+  if (!data) return
+  const ev = await evOf(t)
+  let look = looks.get(t.id)
+  if (look?.ev !== ev) {
+    const blob = await looker.render(data, ev)
+    if (!blob || exposures.get(t.id) !== ev) return
+    if (look) URL.revokeObjectURL(look.url)
+    look = { ev, url: URL.createObjectURL(blob) }
+    looks.set(t.id, look)
+  }
+  const shown = card.querySelector('.cmp img.look')
+  if (shown) { if (shown.getAttribute('src') !== look.url) shown.src = look.url; return }
+  card.querySelector('.cmp img.after')?.after(lookImage(look.url))
+}
+const lookImage = (src) => h('img', { class: 'look', src, alt: '', draggable: 'false', 'aria-hidden': 'true' })
+function exposureControl(t, card) {
+  const input = h('input', { type: 'range', min: '-10', max: '6', step: '0.1', value: '0', 'aria-label': copy('hdrExposure') })
+  const out = h('output', {}, '…')
+  const auto = h('button', { type: 'button', title: copy('sdrToHdrAutoTitle') }, copy('sdrToHdrAuto'))
+  const show = (ev) => {
+    input.value = String(ev)
+    out.textContent = `${ev > 0 ? '+' : ''}${ev.toFixed(1)}`
+  }
+  let frame = 0
+  const apply = (ev) => {
+    exposures.set(t.id, ev)
+    show(ev)
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => drawLook(t, card))
+  }
+  evOf(t).then(show)
+  input.addEventListener('input', () => apply(Math.round(Number(input.value) * 10) / 10))
+  auto.addEventListener('click', async () => { const data = await dataOf(t); if (data) apply(autoEv(data)) })
+  card.addEventListener('hdrexposure', (e) => apply(e.detail))
+  return h('div', { class: 'ed-views ed-ev' }, h('label', {}, h('span', {}, copy('hdrExposure')), input, out), auto)
+}
+async function saveLook(t, button) {
+  const label = button.textContent
+  button.textContent = copy('sdrToHdrSaving')
+  try {
+    const data = await readExr(t.exr, 16384)
+    const blob = await looker.render(data, await evOf(t), 'image/png')
+    if (!blob) throw new Error(copy('sdrToHdrCannotDraw'))
+    const url = URL.createObjectURL(blob)
+    h('a', { href: url, download: `${baseName(t.name)}-hdr-view.png` }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  } catch (err) {
+    say(copy('sdrToHdrSaveFailed', { why: err.message }), true)
+  } finally {
+    button.textContent = label
+  }
+}
+function sunIcon() {
+  const tpl = document.createElement('template')
+  tpl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'
+  return tpl.content.firstChild
+}
 const whatOf = (t) => (t.kind === 'video' ? copy('sdrToHdrVideoFrame') : copy('sdrToHdrThePicture'))
-const checkBar = h('div', { class: 'check-bar' })
 let viewer = null
 let checked = null
+let owner = 0
 async function inspect(t, card, button) {
-  viewer ??= hdrViewer(checkBar)
-  const open = card.contains(viewer.view)
-  viewer.view.remove()
-  checkBar.remove()
-  for (const b of document.querySelectorAll('.acts [aria-pressed]')) b.setAttribute('aria-pressed', 'false')
-  const box = card.querySelector('.cmp')
-  const playing = box?.querySelector('video.after')
-  if (open) { playing?.play().catch(() => {}); return }
-  if (!box) return
+  viewer ??= hdrStudio()
+  const turn = owner
+  const playing = card.querySelector('.cmp video.after')
   playing?.pause()
-  box.append(viewer.view)
-  card.append(checkBar)
   button.setAttribute('aria-pressed', 'true')
-  if (checked === t.id) return
+  viewer.open({
+    name: `${baseName(t.name)}-hdr.exr`,
+    closed: (ev) => {
+      button.setAttribute('aria-pressed', 'false')
+      playing?.play().catch(() => {})
+      if (lookable(t) && Number.isFinite(ev) && ev !== exposures.get(t.id)) card.dispatchEvent(new CustomEvent('hdrexposure', { detail: ev }))
+    }
+  })
+  const current = () => turn === owner && checked === t.id
+  if (checked === t.id) {
+    const ev = lookable(t) ? await evOf(t) : undefined
+    if (current() && Number.isFinite(ev)) viewer.exposure(ev)
+    return
+  }
   checked = t.id
   viewer.busy(() => copy('sdrToHdrReading'))
-  const data = await readExr(t.exr).catch(() => null)
-  if (checked !== t.id) return
-  await viewer.show({ data, original: t.kind === 'video' ? t.ref : t.source, what: () => whatOf(t) })
+  const ev = lookable(t) ? await evOf(t) : undefined
+  const data = current() ? await readExr(t.exr, 4096).catch(() => null) : null
+  if (!current()) return
+  await viewer.show({ data, original: t.kind === 'video' ? t.ref : t.source, what: () => whatOf(t), file: { blob: t.exr, name: `${baseName(t.name)}-hdr.exr` }, ev })
 }
 let broughtBack = false
 function bringLocalBack() {
@@ -1166,17 +1492,19 @@ async function drawHistory() {
     const before = urlOf(`${t.id}-src`, t.source)
     const video = t.kind === 'video'
     const after = video ? urlOf(`${t.id}-video`, t.video) : t.avif ? urlOf(`${t.id}-avif`, t.avif) : urlOf(`${t.id}-prev`, t.preview)
+    const look = lookable(t) && looks.has(t.id) && looks.get(t.id).ev === exposures.get(t.id) ? looks.get(t.id).url : null
     const fallback = !video && t.preview ? urlOf(`${t.id}-prev`, t.preview) : null
     const formats = video ? FORMAT.video : [t.avif ? FORMAT.avif : null, t.exr ? FORMAT.exr : null].filter(Boolean).join('  ·  ')
+    const viewerButton = t.exr ? h('comfy-button', { size: 'sm', 'aria-pressed': 'false', tooltip: copy('sdrToHdrInspectTitle'), onclick: (e) => inspect(t, card, e.currentTarget) }, sunIcon(), copy('sdrToHdrOpenViewer')) : null
     const card = h('figure', { class: 'card' },
-      h('div', { class: 'shot' }, compare({ before, after, fallback, kind: t.kind, w: t.w, hgt: t.h, file: t.files?.find((f) => f.role === (video ? 'video' : t.avif ? 'avif' : 'preview')) }), tag()),
+      h('div', { class: 'shot' }, compare({ before, after, fallback, look, kind: t.kind, w: t.w, hgt: t.h, offset: t.start ?? 0, file: t.files?.find((f) => f.role === (video ? 'video' : t.avif ? 'avif' : 'preview')) }), tag()),
       h('figcaption', { class: 'cap' },
         h('p', {}, t.name),
         formats ? h('div', { class: 'fmt' }, formats) : null,
         t.missing ? h('div', { class: 'warn' }, 'This shows a toned-down preview. Update Comfy Desktop to bring the HDR picture and EXR into the app.') : null,
-        h('div', { class: 'acts' }, h('span', {}, [ago(t.created), ...madeWith(t)].join(' · ')),
-          t.exr ? h('comfy-button', { size: 'sm', 'aria-pressed': 'false', tooltip: copy('sdrToHdrInspectTitle'), onclick: (e) => inspect(t, card, e.currentTarget) }, copy('sdrToHdrInspect')) : null,
-          openButton(t), ...downloadsOf(t))))
+        h('div', { class: 'acts' }, h('span', {}, [ago(t.created), ...madeWith(t)].join(' · ')))))
+    card.insertBefore(h('div', { class: 'ed-dock', role: 'group', 'aria-label': copy('sdrToHdrResultBar') }, lookable(t) ? exposureControl(t, card) : null, h('div', { class: 'ed-actions' }, viewerButton, openButton(t), ...downloadsOf(t))), card.querySelector('.cap'))
+    if (lookable(t)) drawLook(t, card)
     shown.push({ ...run, state: 'done', view: h('div', {}, card) })
   }
   stage.draw(shown)
@@ -1213,28 +1541,41 @@ async function again(t) {
   $('seq').checked = !!t.seq
   if (t.seq) $('advBox').open = true
   await takeFile(keepRef(t.source, new File([t.source], t.name, { type: t.source.type })))
+  if (trimmable() && t.secs) {
+    state.start = t.start ?? 0
+    state.length = t.secs
+    fitSpan(state.length)
+    drawTrim()
+    if ($('clipVideo')) $('clipVideo').currentTime = state.start
+    drawPrice()
+  }
   say(`Your ${noun(t)} is back. Change anything, then Make HDR.`)
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-$('screen').replaceChildren(...(hdrScreen
-  ? [h('b', {}, 'Your screen shows HDR.'), document.body.classList.contains('outputs-modal') ? '' : ' Slide across a picture to see the brighter highlights.']
-  : ['This screen shows normal range, so the HDR side is toned down to fit and looks much like the original. On an HDR screen the bright parts glow.']))
+const drawScreen = () => $('screen').replaceChildren(...(hdrScreen
+  ? [h('b', {}, copy('sdrToHdrScreenHdr')), ' ', copy('sdrToHdrScreenHdrNote')]
+  : [copy('sdrToHdrScreenSdr')]))
 
 async function ownerChanged() {
+  owner++
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
+  for (const look of looks.values()) URL.revokeObjectURL(look.url)
+  looks.clear()
+  decoded.clear()
+  exposures.clear()
   liveCards.clear()
   checked = null
   viewer?.clear()
-  viewer?.view.remove()
-  checkBar.remove()
+  viewer?.close()
   drawBusy()
   await drawHistory()
 }
 const drawCopy = () => { fillCopy(); fillCopy($('how-short').content) }
-addEventListener('comfyappscopy', () => { drawCopy(); drawHistory(); drawPrice() })
+addEventListener('comfyappscopy', () => { drawCopy(); drawScreen(); drawHistory(); drawPrice() })
 drawCopy()
+drawScreen()
 
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
