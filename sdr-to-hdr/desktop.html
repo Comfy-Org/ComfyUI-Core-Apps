@@ -262,6 +262,7 @@ import { autoEv, hdrLook, hdrStudio } from '/apps/sdr-to-hdr/hdr-studio.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
 import { showExamples } from '/apps/lib/example-grid.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
+import { seekPreview } from '/apps/lib/preview-seek.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -730,8 +731,7 @@ function drawTrim() {
 function spanChanged(edge) {
   state.length = keptSeconds()
   drawTrim()
-  const v = $('clipVideo')
-  if (v) v.currentTime = edge === 'end' ? Math.max(state.start, state.end - 1) : state.start
+  seekPreview($('clipVideo'), edge === 'end' ? Math.max(state.start, state.end - 1) : state.start)
 }
 
 let filmTurn = 0
@@ -794,7 +794,7 @@ const endDrag = () => {
   if (!drag) return
   drag = null
   const v = $('clipVideo')
-  if (v) { v.currentTime = state.start; v.play().catch(() => {}) }
+  if (v) { seekPreview(v, state.start); v.play().catch(() => {}) }
   drawPrice()
 }
 $('trim').addEventListener('pointerup', endDrag)

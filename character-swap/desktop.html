@@ -222,6 +222,7 @@ import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 import { showExamples } from '/apps/lib/example-grid.js'
 import { pairVideos } from '/apps/lib/video-pair.js'
 import { followPointer } from '/apps/lib/compare-divider.js'
+import { seekPreview } from '/apps/lib/preview-seek.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 
@@ -904,7 +905,7 @@ function drawTrim() {
 function spanChanged(edge) {
   state.length = seconds()
   drawTrim()
-  $('clipVideo').currentTime = edge === 'end' ? Math.max(state.start, state.end - 1) : state.start
+  seekPreview($('clipVideo'), edge === 'end' ? Math.max(state.start, state.end - 1) : state.start)
 }
 
 let filmTurn = 0
@@ -965,7 +966,7 @@ $('trim').addEventListener('pointermove', (e) => {
 const endDrag = () => {
   if (!drag) return
   drag = null
-  $('clipVideo').currentTime = state.start
+  seekPreview($('clipVideo'), state.start)
   $('clipVideo').play().catch(() => {})
 }
 $('trim').addEventListener('pointerup', endDrag)
