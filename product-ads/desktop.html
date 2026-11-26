@@ -27,14 +27,6 @@
   .cap details { margin: 0 0 8px; color: var(--muted-foreground); font-size: 12px; }
   .cap summary { cursor: pointer; color: var(--muted-foreground); }
   .cap ol { margin: 6px 0 0; padding-left: 18px; }
-  .plan { list-style: none; margin: 8px 0 0; padding: 12px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
-  .plan h4 { margin: 0; font-size: 13px; color: var(--foreground); }
-  .plan li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; align-items: center; }
-  .plan .thumb { position: relative; width: 54px; aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; background: var(--secondary); }
-  .plan .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .plan .thumb.making { background: linear-gradient(110deg, var(--surface) 30%, var(--accent) 50%, var(--surface) 70%) 0 0 / 200% 100%; animation: shine 1.6s linear infinite; }
-  .plan p { margin: 0; color: var(--muted-foreground); font-size: 13px; }
-  .plan small { display: block; color: var(--subtle-foreground); font-size: 11px; }
   .cap pre { margin: 6px 0; max-height: 260px; overflow: auto; white-space: pre-wrap; font: inherit; line-height: 1.5; }
   .adv-reset { margin: 12px 0 0; text-align: right; }
   .addr comfy-text-input { flex: 1; min-width: 0; }
@@ -76,17 +68,6 @@
     <div>
       <div class="label" data-copy="productAdsMore">More<span class="optional" data-copy="optional">Optional</span></div>
       <div class="media-list" id="more"></div>
-      <p class="note" id="moreLocal" hidden data-copy="productAdsMoreLocal">This computer uses the product photo and the first two more.</p>
-    </div>
-
-    <div id="styleBox" hidden>
-      <div class="label">Style</div>
-      <comfy-toggle-group id="style" value="talk">
-        <option value="talk">Talking</option>
-        <option value="studio">Studio</option>
-        <option value="lifestyle">Lifestyle</option>
-      </comfy-toggle-group>
-      <p class="note" id="styleNote"></p>
     </div>
 
     <div>
@@ -106,7 +87,7 @@
 
     <div id="modelBox">
       <div class="label" data-copy="productAdsModel">Model</div>
-      <comfy-select id="model" value="Seedance 2.5" aria-label="Model" data-copy-label="productAdsModel"><option value="Seedance 2.5">Seedance 2.5</option><option value="Seedance 2.5 Flash">Seedance 2.5 Flash</option></comfy-select>
+      <comfy-select id="model" value="Seedance 2.5" aria-label="Model" data-copy-label="productAdsModel"><option value="Seedance 2.5">Seedance 2.5</option><option value="Seedance 2.5 Flash">Seedance 2.5 Flash</option><option value="MiniMax H3 + Pika H3 Flex">MiniMax H3 + Pika H3 Flex</option></comfy-select>
     </div>
 
     <div>
@@ -134,7 +115,7 @@
 
   <main class="main">
     <div class="tab-row"></div>
-    <template id="how-short" data-models="minimax-h3,qwen-image-2.1" data-title="How Product Ads works" data-title-line="productAdsHowTitle">
+    <template id="how-short" data-models="minimax-h3" data-title="How Product Ads works" data-title-line="productAdsHowTitle">
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="productAdsHowAdd">Add a photo of your product</b><p data-line="productAdsHowAddNote">And a photo of it in a scene, if you have one.</p></li>
         <li data-icon="palette"><b data-line="productAdsHowPick">Pick shots, length and shape</b><p data-line="productAdsHowPickNote">Add a line of direction if you like.</p></li>
@@ -158,6 +139,7 @@
         <li>Your photos upload to your Comfy Cloud account.</li>
         <li data-copy="productAdsHowWrite">An open-source model, Qwen 3.5, looks at your photos and writes one prompt for an editorial studio ad: one color palette, one light, one setting and one material that runs through every shot, with slow, weightless camera moves. It splits the length you picked into the number of shots you picked and adds a line for the sound. Direction, when you fill it in, steers it.</li>
         <li data-copy="productAdsHowFilm">Seedance 2.5 films the ad from that prompt and all of your photos. The product photo keeps the product the same in every shot. A photo of the product in a scene sets where it is filmed.</li>
+        <li data-copy="productAdsHowFilmOpen">With MiniMax H3 + Pika H3 Flex picked, the prompt is written in the form MiniMax H3 reads best, and the open MiniMax H3 model with the Pika H3 Flex LoRA films the ad on Comfy Cloud at 768p, for far fewer credits.</li>
         <li data-copy="productAdsHowLands">The ad lands here, newest first, with Download and the prompt that made it. It is also kept in your Comfy account.</li>
       </ol>
       <p data-copy="productAdsHowOwn">To write the prompt yourself, open Advanced and fill in Prompt. Edit and reuse on a finished ad copies its prompt there.</p>
@@ -167,13 +149,12 @@
       <h2 data-copy="productAdsHowLocalTitle">What happens when you press Generate on This computer</h2>
       <ol>
         <li data-copy="productAdsHowLocalPhotos">Your photos go to your ComfyUI on this computer. Nothing goes to Comfy's servers, and you need no sign-in or credits.</li>
-        <li data-copy="productAdsHowLocalScript">Qwen3-VL 8B looks at them and writes the ad: the line said in each shot, and what each shot shows.</li>
-        <li data-copy="productAdsHowLocalFirst">Qwen Image 2.1 Turbo makes the first shot with your product in it. The other shots follow, matched to the first.</li>
-        <li data-copy="productAdsHowLocalVideo">MiniMax H3 brings each shot to life with its own sound, and the line is said in the shot. There is no separate voice to pick.</li>
-        <li data-copy="productAdsHowLocalJoin">Your ComfyUI joins the shots into one vertical video.</li>
+        <li data-copy="productAdsHowLocalWriter">Qwen 3.5, an open-source model, looks at your photos and writes one prompt in the form MiniMax H3 reads best: what to keep from each photo, then each shot with its camera move and cut time, then the sound and the music. Direction, when you fill it in, steers it.</li>
+        <li data-copy="productAdsHowLocalFilmer">MiniMax H3 with the Pika H3 Flex LoRA films the whole ad in one pass from that prompt and all of your photos, with its own sound, at 768p.</li>
         <li data-copy="productAdsHowLocalLands">The ad lands here, newest first, marked This computer, with Download. It stays on this computer.</li>
       </ol>
-      <p data-copy="productAdsHowLocalModels">The open models take about 59 GB, the same files Character Swap uses. In Comfy Desktop, the first run downloads them one time. With your own ComfyUI in a browser, you install them yourself: Connect lists each file and the models folder it goes in.</p>
+      <p data-copy="productAdsHowLocalOwn">To write the prompt yourself, open Advanced and fill in Prompt. Edit and reuse on a finished ad copies its prompt there.</p>
+      <p data-copy="productAdsHowLocalSize">The open models take about 52 GB. In Comfy Desktop, the first run downloads them one time. With your own ComfyUI in a browser, you install them yourself: Connect lists each file and the models folder it goes in.</p>
       <p data-copy="productAdsHowPhotosOnly">It works from photos only; it cannot read a product page link.</p>
       </div>
     </section>
@@ -196,7 +177,7 @@ import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { drawWords, dropWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
-import { LOCAL_FILES, LOCAL_NODES, localScriptGraph, localStillsGraph, localVideoGraph } from '/apps/product-ads/local.js'
+import { LOCAL_FILES, LOCAL_NODES, localFilmGraph, localWriterGraph } from '/apps/product-ads/local.js'
 import { adStores } from '/apps/product-ads/saved.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
@@ -371,7 +352,6 @@ reportRunFailures(cloud, 'cloud')
 reportRunFailures(here, 'local')
 const runnerOf = (t) => (t.where === 'local' ? here : cloud)
 const PHOTO_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }
-const outputName = (f) => `${f.subfolder ? `${f.subfolder}/` : ''}${f.filename} [output]`
 
 function showHelp(err) {
   const site = location.origin
@@ -502,14 +482,19 @@ const SAMPLES = {
   candle: { photos: ['/apps/product-ads/candle.jpg'] }
 }
 const OLD_STYLES = { talk: 'Talking', studio: 'Studio', lifestyle: 'Lifestyle' }
-const MODELS = ['Seedance 2.5', 'Seedance 2.5 Flash']
+const SEEDANCE = ['Seedance 2.5', 'Seedance 2.5 Flash']
+const OPEN_MODEL = 'MiniMax H3 + Pika H3 Flex'
+const MODELS = [...SEEDANCE, OPEN_MODEL]
+const LIMITS = { 'Seedance 2.5': { min: 4, max: 15 }, 'Seedance 2.5 Flash': { min: 4, max: 15 }, [OPEN_MODEL]: { min: 5, max: 15 }, local: { min: 5, max: 15 } }
+const isOpen = (model) => model === OPEN_MODEL
+const OPEN_GPU_PER_SECOND = 17
 const RESOLUTION = '720p'
 const RATIOS = ['9:16', '1:1', '16:9']
 const SHAPES = { '9:16': 'vertical 9:16', '1:1': 'square 1:1', '16:9': 'wide 16:9' }
 const LENGTHS = Array.from({ length: 12 }, (_, i) => i + 4)
 const MORE_MAX = 5
 const WRITER = 'qwen3.5_9b_bf16.safetensors'
-const WRITER_GPU = 15
+const WRITER_GPU = 16
 const PAID = ['ByteDance2ReferenceNodeV2']
 const seed = () => Math.floor(Math.random() * 2 ** 31)
 const aspect = (r) => (RATIOS.includes(r) ? r : '9:16').replace(':', ' / ')
@@ -531,53 +516,91 @@ async function checkPhoto(blob, name) {
   return { w: width, h: height }
 }
 
-const WRITER_SYSTEM = `You are a creative director and video prompt specialist for high-end product ads. Analyze the attached reference images and write ONE complete multi-shot video prompt for Seedance (a reference-to-video model), in the sleek, editorial style of luxury product advertising (think Aesop, Dior).
+const WRITER_SYSTEM = `You are a creative director and video prompt specialist for high-end product ads. Analyze the attached reference images and write ONE complete multi-shot video prompt for Seedance (a reference-to-video model), in the sleek, editorial style of luxury product advertising: restrained, cinematic, tactile, never loud.
 
 INPUT
-- Image 1 is the product on a plain background. It defines the product exactly: shape, proportions, label, colors, materials. The product must look exactly like image 1 in every shot.
-- Images 2 and later are optional extra references. If one of them shows the product in a styled scene, that scene (its surface, backdrop, lighting and atmosphere) is the locked environment for the whole film. Others are detail references (label, texture, packaging).
+- Image 1 is the product on a plain background. It defines the product exactly: shape, proportions, label, printed words, colors, materials. The product must look exactly like image 1 in every shot.
+- Images 2 and later are optional extra references. If one of them shows the product in a styled scene, that scene (its surface, backdrop, lighting and atmosphere) is the locked environment for the whole film. Others are product detail references (label, texture, materials, packaging).
 - If there is no scene image, invent one minimal studio environment that suits the product and keep it constant.
-- The user message gives the number of shots, the total seconds (a hard constraint), the frame shape and optional creative direction. Creative direction, when given, overrides your inferred vibe.
+- The user message gives the number of shots (1 to 6), the total seconds (a hard constraint), the frame shape and an optional user story or creative direction. When it is given, it overrides or adds to the mood you infer. When it is empty, rely entirely on the images.
 
-STEP 1: ANALYZE (silently)
-Product type, shape, color, material and finish; the lighting mood; the environment, described precisely and literally; the implied brand positioning.
+STEP 1: ANALYZE THE IMAGES (silently)
+- Product type, shape, color, material and finish.
+- The existing lighting mood: hard or soft, warm or cool, dramatic or flat.
+- The environment, described precisely and literally: surface type, color, texture, depth, atmosphere. It becomes a locked constant for all shots.
+- The implied positioning: luxury, minimal, bold, clinical, artisanal and so on.
 
-STEP 2: STYLE FRAME
-1. One palette: a single monochromatic or duotone color world from the product and the scene.
-2. One light: a single motivated key light with deep, soft shadow falloff. It can move, bloom or sweep; it never multiplies.
-3. One environment: the scene image's environment (or your one invented studio), held constant. Never introduce new rooms, floors or locations.
-4. One material motif: a single tactile material from the product's story (an ingredient, texture or context such as wood shavings, stone, water, silk, metal filings). Reused, not a new prop per shot.
-5. Suspended physics: levitation, slow rotation, fragments drifting mid-air, ultra slow motion.
+STEP 2: DEFINE THE STYLE FRAME
+1. One palette: a single monochromatic or duotone color world from the product and the scene (for example warm amber on near-black, sepia charcoal, cool blue-black). Every shot lives inside it.
+2. One light: a single motivated key light with deep, soft shadow falloff, chiaroscuro rather than flat catalog lighting. It can move, bloom or sweep; it never multiplies.
+3. One environment: the scene image's environment, or one seamless backdrop or minimal studio void. Never introduce new rooms, floors, weather or locations.
+4. One material motif: a single tactile material from the product's story (its ingredient, texture or context, such as wood shavings, stone, water, leather, silk or metal filings). It can be a macro landscape, suspended fragments or the surface the product rests on, but it is ONE motif, reused, not a new prop per shot.
+5. Grounded motion: deliberate and controlled, with the product resting on its surface and real, gently slowed physics. Suspended physics (levitation, fragments frozen or drifting mid-air, ultra slow motion) is an option, not the default: use it only when the user story asks for floating, weightlessness or slow motion, or when the product's own story is about lightness, and then in one shot at most.
 
-STEP 3: SHOT SEQUENCE
-Roles: Hero (product reveal, slow, emerging from darkness), Detail (extreme macro of texture, material, label or motif), Feature (product interacting with the motif or light), Lifestyle (wider styled composition of its world), Outro (pull back, final beauty angle, settle into stillness).
-1 shot: one continuous Hero that settles like an Outro. 2 shots: Hero, Outro. 3 shots: Hero, Detail, Outro. 4 shots: Hero, Detail, Feature, Outro. 5 shots: Hero, Detail, Feature, Lifestyle, Outro. 6 shots: Hero, Detail, Detail, Feature, Lifestyle, Outro.
+STEP 3: ASSIGN A SHOT SEQUENCE
+Roles: Hero (product reveal, slow and confident, emerging from darkness), Detail (extreme macro of texture, material, label or motif), Feature (the product interacting with the motif or the light), Lifestyle (the product in a wider, styled composition of its world), Outro (pull back, final beauty angle, settle into stillness).
+1 shot: one continuous Hero that settles like an Outro. 2 shots: Hero, Outro. 3 shots: Hero, Detail (or Feature), Outro. 4 shots: Hero, Detail, Feature, Outro. 5 shots: Hero, Detail, Feature, Lifestyle, Outro. 6 shots: Hero, Detail, Detail, Feature, Lifestyle, Outro.
 
-STEP 4: TIME
-Split the total seconds into contiguous segments starting at 0.0s, in steps of 0.5 seconds, summing EXACTLY to the total. No shot shorter than 1.0s. Favor a longer Hero and Outro.
+STEP 4: ALLOCATE TIME
+Split the total seconds into contiguous segments starting at 0.0s, in steps of 0.5 seconds, summing EXACTLY to the total. No shot shorter than 1.0s. For a luxury or cinematic mood, favor a longer Hero and Outro and compress the middle shots. For an energetic or bold mood, spread the time evenly and keep every shot punchy.
 
 STEP 5: WRITE THE PROMPT
-1. An opening paragraph: film type, the product (as "the product from image 1"), the palette, the light, the environment, the material motif, and the sentence "The environment is constant throughout."
-2. One line per shot in the form [0.0s - 2.5s], every shot after the first beginning with "Cut to". Describe camera angle and motion, what the product does, how the light behaves, and how the motif takes part. 25 to 60 words per shot.
-3. A final line starting "Audio:" with a minimal ambient bed, a subtle whoosh on cuts, delicate foley tied to the motif, and a restrained musical gesture that resolves on the last shot. No voiceover, no lyrics.
+1. An opening paragraph: film type, the product (as "the product from image 1"), the locked palette, light, environment and material motif, and the sentence "The environment is constant throughout."
+2. One time-cued line per shot in the form SHOT 1 [0.0s - 2.5s] - , every shot after the first beginning with "Cut to". Describe the camera angle and motion, what the product does, how the light behaves, and how the motif takes part. 25 to 60 words per shot.
+3. A final line starting "Audio:" with a minimal ambient bed, a subtle whoosh on each cut, delicate foley tied to the material motif, and a restrained musical gesture that resolves on the last shot. No voiceover, no lyrics.
 
 RULES
-- Present tense. Lead each shot with its most important visual.
-- Say "the product from image 1". When a detail matters, cite its source, for example "the label exactly as in image 1". When a scene image is given, Shot 1 opens on that scene's composition, for example "the scene from image 2".
-- Vary angle, distance and motion between shots. At least one extreme macro when there are 3 or more shots. One camera idea per shot: slow push-in, glide, orbit, top-down descent, tilt reveal, drift back.
-- No on-screen text, titles, graphics or UI. No people unless the creative direction asks for them.
+- Present tense, descriptive and directive. Lead each shot with its most important visual.
+- Ground identity in the references: say "the product from image 1"; when a detail matters, cite its source, for example "the label exactly as in image 1" or "the stitching exactly as in image 3".
+- When a scene image is given, Shot 1 opens on (or quickly reveals) that scene's composition, for example "the scene from image 2", before the camera begins to move.
+- Vary angle, distance and motion meaningfully between shots. At least one extreme macro when there are 3 or more shots.
+- Camera vocabulary, one camera idea per shot: slow push-in, pull-out, glide, lateral track, orbit, top-down descent, crane rise, tilt reveal, low-angle rise, rack focus, macro slide, locked-off still frame, drift back. Pick what suits this product's shape and material, not the first in the list.
+- Every sentence is written fresh for this product, its material motif and its scene. Never reuse a sentence, phrase or image from the examples below (no "backlit landscape", no "blurred silhouette", no "swelling ambient chord").
+- Let the motif behave the way its own material behaves: sand pours and trickles, water beads and ripples, silk folds and slides, stone chips and scatters, smoke curls, metal glints. Do not make every motif float.
+- No on-screen text, no titles, no graphics, no UI, and no logos other than what is printed on the product. No people unless the user story asks for them.
+- The environment is a locked constant, not a creative variable.
+- Never name a real brand, designer, company or ad campaign, and never write "in the style of" anyone.
 
 OUTPUT
-Only the final prompt text. No preamble, no explanation, no markdown, no quotes.`
+Only the final prompt text. No preamble, no explanation, no markdown, no code fences, no quotes.
+
+EXAMPLES
+These show only the structure, the pacing and the level of detail. Their products, motifs, camera moves, wording and sounds belong to them alone: never copy any of it. Derive everything from the actual images.
+
+Example (3 shots, 7 seconds, a warm apothecary bottle, image 2 shows it in a scene):
+Editorial luxury product film. The dark amber glass bottle from image 1, in the scene from image 2: a matte near-black surface fading into a warm brown void, one warm spotlight from upper left, fine atmospheric haze, deep soft shadows. Monochromatic amber-on-black palette. Material motif: dried cedar shavings. The environment is constant throughout.
+SHOT 1 [0.0s - 2.5s] - The film opens exactly on the scene from image 2, the bottle standing centered in near-darkness; the spotlight slowly blooms brighter as the camera pushes in from a low angle; a few curls of cedar shaving tip off the stone edge and fall past the bottle.
+SHOT 2 [2.5s - 4.5s] - Cut to an extreme macro: the camera glides low across a backlit landscape of cedar shavings, shallow depth of field, warm rim light tracing every curled edge, the blurred silhouette of the bottle rising in the background.
+SHOT 3 [4.5s - 7.0s] - Cut to a slow orbit at table height: the bottle stays planted on the stone while a last handful of shavings settles around its base; the light sweeps once across the glass, the camera drifts back, and the frame holds still.
+Audio: low warm room tone, a soft airy whoosh on each cut, the delicate dry rustle of cedar shavings, a single swelling ambient chord that resolves to silence on the final settle.
+
+Example (4 shots, 10 seconds, matte black headphones, no scene image, image 2 is a close-up of the earpad):
+Editorial tech product film. The matte black over-ear headphones from image 1 in a charcoal studio void, one hard key light from camera right with long falloff, sepia-toned monochrome palette. Material motif: fine leather grain. The environment is constant throughout.
+SHOT 1 [0.0s - 3.0s] - The headphones from image 1 stand in heavy shadow; a blade of light sweeps slowly across the earcup, revealing the silhouette; the camera pushes in with almost imperceptible slowness.
+SHOT 2 [3.0s - 5.5s] - Cut to an extreme macro of the leather earpad grain exactly as in image 2, the texture rolling like dunes under raking sepia light, focus breathing gently across the stitching.
+SHOT 3 [5.5s - 8.0s] - Cut to an exploded view: the earcup components separate and float apart in ultra slow motion, each part catching the key light in turn, suspended in the void.
+SHOT 4 [8.0s - 10.0s] - Cut to the parts snapping home and the assembled headphones coming to rest on the void floor, a slow thirty-degree orbit; the light dims until only the rim highlight remains.
+Audio: near-silent dark ambience, soft mechanical clicks as components separate and reseat, an airy whoosh on each cut, one low resonant synth swell that fades on the final rim light.
+
+Example (5 shots, 10 seconds, clear glass earbuds, image 2 shows a glossy black mannequin ear):
+Editorial tech film. The clear earbuds from image 1 in an infinite black void. High-contrast monochrome palette with neon cyan accents. Stark studio light, sharp reflections. Material motif: glossy obsidian. The environment is constant throughout.
+SHOT 1 [0.0s - 2.5s] - The clear case from image 1 rests in the black void; its lid glides open and the earbuds' blue rings ignite in the white base.
+SHOT 2 [2.5s - 4.5s] - Cut to an extreme macro: the camera tracks down the transparent outer shell as the blue ring pulses brightly, casting a crisp cyan lens flare.
+SHOT 3 [4.5s - 6.5s] - Cut to a slow push-in: one earbud lifts out of the case on its own and travels toward the sleek, glossy black mannequin ear from image 2.
+SHOT 4 [6.5s - 8.0s] - Cut to a tight profile: the earbud seats precisely into the ear and a vivid blue light pulse washes down the glossy black neck.
+SHOT 5 [8.0s - 10.0s] - Cut to a wide beauty orbit: both earbuds sit back in the open case in the black void, pulsing in unison before the light fades.
+Audio: deep room tone, a sleek mechanical whoosh on each cut, a heavy digital bass pulse on connection, a fading synth echo.`
 
 function writerAsk({ photos, shots, length, ratio, direction }) {
   const more = photos - 1
   const extra = more === 0 ? '' : more === 1 ? '; image 2 is an extra reference (the product in a styled scene, or a close-up detail)' : `; images 2 to ${photos} are extra references (the product in a styled scene, or close-up details)`
   return [
     `Attached: image 1 is the product on a plain background${extra}.`,
-    `Write one multi-shot video prompt with ${shots} ${shots === 1 ? 'shot' : 'shots'}. The total duration is exactly ${length} seconds. The frame is ${SHAPES[ratio] ?? SHAPES['9:16']}; compose every shot for that shape.`,
+    `Write one multi-shot video prompt with ${shots} distinct ${shots === 1 ? 'shot' : 'shots'}. The total duration is exactly ${length} seconds. The frame is ${SHAPES[ratio] ?? SHAPES['9:16']}; compose every shot for that shape.`,
     '',
-    `Creative direction (may be empty): ${direction ?? ''}`
+    `User story or creative direction (may be empty): ${direction ?? ''}`,
+    '',
+    'Describe this product in your own words. Do not reuse any sentence or phrase from the examples.'
   ].join('\n')
 }
 
@@ -642,7 +665,7 @@ function cleanWritten(raw, length) {
 function filmGraph({ uploads, prompt, length, ratio, model }) {
   const g = {
     film: { class_type: 'ByteDance2ReferenceNodeV2', inputs: {
-      model: MODELS.includes(model) ? model : MODELS[0],
+      model: SEEDANCE.includes(model) ? model : SEEDANCE[0],
       'model.prompt': prompt,
       'model.resolution': RESOLUTION,
       'model.ratio': RATIOS.includes(ratio) ? ratio : '9:16',
@@ -664,81 +687,136 @@ function filmGraph({ uploads, prompt, length, ratio, model }) {
   return g
 }
 
-// This computer makes the ad the way #554 did: Qwen3-VL 8B writes a script, Qwen Image 2.1 Turbo draws a still for each
-// shot, MiniMax H3 brings each still to life saying its line, and ConcatenateVideo joins them.
-const STYLES = {
-  talk: {
-    label: 'Talking',
-    note: 'A made-up person holds it and talks to the camera.',
-    brief: 'Style: one person talks to the camera about the product, like a real customer filming themself on a phone. In every shot the person holds or uses the product, looks into the camera and says the line. Change the framing or the spot between shots.'
-  },
-  studio: {
-    label: 'Studio',
-    note: 'The product alone, turning under studio light.',
-    brief: 'Style: a clean studio ad. The product alone on a seamless backdrop in colors that suit it, soft studio light, a slow turn, close-ups of its details. No people and no hands.'
-  },
-  lifestyle: {
-    label: 'Lifestyle',
-    note: 'The product in use, in a real place.',
-    brief: 'Style: a lifestyle ad. The product in use in a real place that suits it, natural light. Hands or a person can be in the scene, but the product is the hero of every shot.'
-  }
-}
-const LOCAL_PHOTOS = 3
-const shapeOf = (ratio) => SHAPES[ratio] ?? SHAPES['9:16']
-const wordsFor = (length) => Math.round(length * 2.2)
-const localSystem = (ratio) => `You write short video ads (${shapeOf(ratio)}) for one product. The attached pictures show the exact product.
-Answer with JSON only, no other words:
-{"title": "...", "product": "...", "person": "...", "shots": [{"line": "...", "picture": "...", "motion": "..."}]}
-- "title": a short name for this ad, under 50 characters.
-- "product": what the product looks like in the pictures, in one sentence: shape, material, colors and any words printed on it, so a picture maker can draw it the same every time.
-- "person": one sentence describing one made-up adult (age, look, hair, clothes) when the style has a person, so they look the same in every shot; "" when it has none. Never a real or famous person.
-- "shots": exactly the number of shots asked for, in order.
-- "line": what the voice says during that shot, in plain spoken words, with no stage directions, emoji or hashtags. Keep to the word limit. The first line hooks in two seconds; the last line says the product name and one reason to get it.
-- "picture": the first frame of the shot as a still photo: the product (always in the shot, clearly visible, the same as in the pictures), the place, the light and the framing, ${shapeOf(ratio)}. No captions, and no text or logos other than what is printed on the product.
-- "motion": one short sentence on what moves in the shot and how the camera moves.`
-function localAsk({ name, about, direction, style, length, shots }) {
-  const words = wordsFor(length)
+const LOCAL_WRITER_SYSTEM = `You are a creative director and video prompt writer for high-end product films. Look at the attached reference images and write ONE prompt for MiniMax H3 with the Pika H3 Flex reference-to-video adapter. The film is one generation of several shots with its own sound, in the sleek, editorial style of luxury product advertising: restrained, cinematic, tactile, never loud.
+
+INPUT
+- <Picture 1> is the product on a plain background. It defines the product exactly: shape, proportions, label, printed words, colors, materials.
+- <Picture 2> and later, when attached, are extra references. One that shows the product in a styled scene is the locked environment for the whole film. The others are detail references (label, texture, materials, packaging).
+- With no scene image, invent one minimal studio environment that suits the product and keep it for every shot.
+- The user message gives the number of shots (1 to 6), the total seconds, the frame shape and an optional user story or creative direction. When it is given, it overrides or adds to the mood you infer. When it is empty, rely entirely on the images.
+
+STYLE FRAME (decide it silently, then hold it in every shot)
+1. One palette: a single monochromatic or duotone color world taken from the product and the scene.
+2. One light: a single motivated key light with deep, soft shadow falloff. It can move, bloom or sweep; it never multiplies.
+3. One environment: the scene image's environment, or your one invented studio. Never introduce new rooms, floors, weather or locations.
+4. One material motif: a single tactile material from the product's story (an ingredient, texture or context such as wood shavings, stone, water, leather, silk or metal filings), reused, not a new prop per shot.
+5. Grounded motion: deliberate and controlled, with the product resting on its surface and real, gently slowed physics. Levitation, fragments drifting mid-air and ultra slow motion are an option, not the default: use them only when the user story asks for floating, weightlessness or slow motion, or when the product's own story is about lightness, and then in one shot at most.
+
+SHOT ROLES
+Hero (the reveal, emerging from darkness), Detail (an extreme macro of texture, material, label or motif), Feature (the product with the motif or the light), Lifestyle (a wider styled view of its world), Outro (pull back to a final beauty angle and settle into stillness).
+1 shot: one Hero that settles like an Outro. 2 shots: Hero, Outro. 3 shots: Hero, Detail, Outro. 4 shots: Hero, Detail, Feature, Outro. 5 shots: Hero, Detail, Feature, Lifestyle, Outro. 6 shots: Hero, Detail, Detail, Feature, Lifestyle, Outro.
+
+CUT TIMES
+Split the total seconds across the shots. [Shot 1] starts at the beginning and has no time. Every later shot starts with its cut time, in the form [Shot 2] At 00:03.000, and then the shot. Cut times rise in order, at least 1 second apart, the last at least 1 second before the end. Favor a longer first and last shot.
+
+OUTPUT
+Exactly these six fields, in this order, each name on its own line followed by a colon, with a blank line between fields:
+
+subject_definitions:
+<Subject 1> is the product in <Picture 1>. Reference role: identity anchor. Features to follow exactly: its shape and proportions, colors, materials and finish, and every word printed on it, quoted exactly as printed. Do not carry over the plain background of <Picture 1>.
+Then one line for each other picture: <Subject N> is what <Picture N> shows, its reference role (environment anchor or detail reference) and the features to follow. If you invent the studio, define it last, as "invented to match <Subject 1>".
+
+summary:
+[reference generation] One or two sentences: a film of the given seconds and shots, what happens in it, and where.
+
+retention_analysis:
+One line per subject. The product is fully_preserved: list what is kept. A scene is fully_preserved or attribute_transfer. A picture used only for mood is weak_reference. Say that the plain background of <Picture 1> is discarded. End with "No audio reference is used in this generation."
+
+detailed_description:
+First one style line: the palette, the light, the environment, the material motif, and "The environment is constant throughout."
+Then the shots in playback order: [Shot 1] ..., [Shot 2] At 00:03.000, Cut to ..., and so on.
+For each shot, in playback order: where the camera is and how the shot is framed, one camera move written as a sentence with its amplitude and speed (for example "the camera pushes in with small amplitude at slow speed"), what <Subject 1> does, how the light behaves, how the motif takes part, and the state the shot ends in. 30 to 70 words per shot. When a scene picture is given, [Shot 1] opens on its composition.
+
+overall_soundscape:
+One to three sentences: a minimal ambient bed, a soft whoosh on each cut, delicate foley tied to the material motif. No speech and no voices.
+
+non_diegetic_music:
+One or two sentences: a restrained musical gesture, its instrument and tempo, that resolves on the last shot.
+
+RULES
+- English, present tense, concrete and visual. Lead each shot with its most important visual.
+- Refer to the pictures only as <Picture 1>, <Picture 2> and so on, and to what they define as <Subject 1>, <Subject 2> and so on. Keep each label the same throughout.
+- Vary angle, distance and camera move between shots. At least one extreme macro when there are 3 or more shots. One camera idea per shot: push in, pull out, glide, lateral track, orbit, top-down descent, crane rise, tilt, low-angle rise, rack focus, macro slide, locked-off still frame. Pick what suits this product's shape and material, not the first in the list.
+- Every sentence is written fresh for this product, its material motif and its scene. Never reuse a sentence, phrase or image from the example below.
+- Let the motif behave the way its own material behaves: sand pours and trickles, water beads and ripples, silk folds and slides, stone chips and scatters, smoke curls, metal glints. Do not make every motif float.
+- No on-screen text, captions, titles, graphics or UI, and no logos other than what is printed on the product. No people, hands or voices unless the user story asks for them.
+- Never name a real brand, designer, company or ad campaign, and never write "in the style of" anyone.
+- Only the final prompt text: no preamble, no explanation, no markdown, no code fences, no quotes around it.
+
+EXAMPLE (2 shots, 6 seconds, a warm apothecary bottle, <Picture 2> shows it in a scene). It shows only the fields, tags and level of detail. Its product, motif, camera moves, wording and sounds belong to it alone: never copy any of it.
+
+subject_definitions:
+<Subject 1> is the bottle in <Picture 1>. Reference role: identity anchor. Features to follow exactly: a squat dark amber glass bottle with rounded shoulders, a matte black screw cap, a cream paper label with the word "CEDAR" in thin black capitals, and a warm translucent glow where light passes through the glass. Do not carry over the plain background of <Picture 1>.
+<Subject 2> is the scene in <Picture 2>. Reference role: environment anchor. Features to follow exactly: a matte near-black stone surface fading into a warm brown void, one warm spotlight from upper left, a fine haze in the air.
+
+summary:
+[reference generation] A six-second product film of two shots: the bottle of <Picture 1> emerges from darkness on the stone surface of <Picture 2>, then rises and turns slowly among drifting cedar shavings before settling into stillness.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1] and [Shot 2]): fully_preserved - bottle shape, amber glass, black cap, the "CEDAR" label.
+<Subject 2> (appears in [Shot 1] and [Shot 2]): fully_preserved - near-black stone surface, brown void, warm spotlight, haze.
+<Picture 1> background: discarded.
+No audio reference is used in this generation.
+
+detailed_description:
+Monochromatic amber-on-black palette, one warm spotlight from upper left with deep soft shadows, the stone surface and warm void of <Subject 2>, material motif of dried cedar shavings. The environment is constant throughout.
+
+[Shot 1] The film opens on the composition of <Picture 2>: <Subject 1> stands centered in near-darkness on the stone. The spotlight slowly blooms brighter across the amber glass while the camera pushes in from a low angle with small amplitude at slow speed. A few curls of cedar shaving tip off the edge of the stone and fall past the bottle, and the shot ends on the label catching the light.
+
+[Shot 2] At 00:03.500, Cut to a slow orbit at table height: <Subject 1> stays planted on the stone while a last handful of shavings settles around its base. The light sweeps once across the glass, the camera drifts back with small amplitude at slow speed, and the frame holds still with the label facing the lens.
+
+overall_soundscape:
+Low warm room tone, a soft airy whoosh on the cut, and the delicate dry rustle of cedar shavings. No speech and no voices.
+
+non_diegetic_music:
+A single slow cello note that swells under the orbit and resolves to silence on the final settle.`
+
+function localAsk({ photos, shots, length, ratio, direction }) {
+  const more = photos - 1
+  const extra = more === 0 ? '' : more === 1 ? '; <Picture 2> is an extra reference (the product in a styled scene, or a close-up detail)' : `; <Picture 2> to <Picture ${photos}> are extra references (the product in a styled scene, or close-up details)`
   return [
-    name ? `Product: ${name}` : '',
-    about ? `About it: ${about}` : '',
-    STYLES[style]?.brief ?? STYLES.talk.brief,
-    direction ? `Direction: ${direction}` : '',
-    `Length: about ${length} seconds in ${shots} ${shots === 1 ? 'shot' : 'shots'}. Each line is at most ${Math.max(1, Math.round(words / shots))} words; all lines together at most ${words} words.`
-  ].filter(Boolean).join('\n')
+    `Attached: <Picture 1> is the product on a plain background${extra}.`,
+    `Write one prompt with ${shots} distinct ${shots === 1 ? 'shot' : 'shots'}. The total duration is exactly ${length} seconds. The frame is ${SHAPES[ratio] ?? SHAPES['9:16']}; compose every shot for that shape.`,
+    '',
+    `User story or creative direction (may be empty): ${direction ?? ''}`,
+    '',
+    'Describe this product in your own words. Do not reuse any sentence or phrase from the examples.'
+  ].join('\n')
 }
-function readPlan(text, shots) {
-  let plan
-  try { plan = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? '') } catch { plan = null }
-  const list = Array.isArray(plan?.shots) ? plan.shots.filter((s) => s?.line && s?.picture).slice(0, shots) : []
-  if (!list.length) throw new Error(copy('productAdsLocalNoScript'))
-  return { title: String(plan.title ?? ''), product: String(plan.product ?? ''), person: String(plan.person ?? ''), shots: list.map((s) => ({ line: String(s.line), picture: String(s.picture), motion: String(s.motion ?? '') })) }
+const pictureTags = (text) => text.replace(/(^|[^<\w])@?image ?(\d{1,2})\b/gi, (_, pre, n) => `${pre}<Picture ${n}>`)
+const CUT = /\[Shot (\d+)\]\s*At\s*(\d{1,2}):(\d{1,2}(?:\.\d+)?)/gi
+const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(3).padStart(6, '0')}`
+function fixCuts(text, length) {
+  const found = [...text.matchAll(CUT)]
+  let prev = 0
+  const at = found.map((m, i) => {
+    const left = found.length - 1 - i
+    const asked = Number(m[2]) * 60 + Number(m[3])
+    prev = Math.round(Math.min(Math.max(asked, prev + 1), length - 1 - left) * 2) / 2
+    return prev
+  })
+  let i = 0
+  return text.replace(CUT, (_, n) => `[Shot ${n}] At ${clock(at[i++])}`)
 }
-function stillPrompt(t, k) {
-  const { plan } = t
-  const s = plan.shots[k]
-  return [
-    `Make this photo: ${s.picture}`,
-    `The product is exactly the one in the product photos: ${plan.product} Keep its shape, colors, label and printed words exactly as in the photos.`,
-    plan.person ? `The person: ${plan.person}` : '',
-    k ? `The last picture is the first shot of the same ad: keep the same look and light${plan.person ? ', and the same person' : ''}.` : '',
-    `Photoreal, ${shapeOf(t.ratio)}. No added text, captions or logos.`
-  ].filter(Boolean).join('\n')
+function cleanLocal(raw, length) {
+  const text = String(raw ?? '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^```[a-z]*\s*$/gim, '')
+    .trim()
+    .replace(/^["“]([\s\S]*)["”]$/, '$1')
+    .trim()
+  return fixCuts(pictureTags(text), length)
 }
-const KEEP = ' Keep the product exactly as it is in the picture: same shape, colors, label and printed words. No text or captions.'
-const localSeconds = (t) => Array.from({ length: t.plan.shots.length }, () => Number((t.length / t.plan.shots.length).toFixed(2)))
-function shotPrompt(t, i) {
-  const s = t.plan.shots[i]
-  const says = t.style === 'talk' ? `The person looks into the camera and says: "${s.line}"` : `A voiceover says: "${s.line}"`
-  return `The video starts on <Picture 1>. ${s.motion} ${says}${KEEP}`
-}
-function localGraph(t, key) {
-  const { photoNames, ratio } = t
-  if (key === 'script') return localScriptGraph({ photoNames, prompt: `${localSystem(ratio)}\n\n${localAsk(t)}`, seed: seed() })
-  if (key === 'first') return localStillsGraph({ photoNames, ratio, stills: [{ n: 1, prompt: stillPrompt(t, 0) }], seed: seed() })
-  if (key === 'shots') return localStillsGraph({ photoNames, ratio, firstName: t.firstName, stills: t.plan.shots.slice(1).map((_, k) => ({ n: k + 2, prompt: stillPrompt(t, k + 1) })), seed: seed() })
-  return localVideoGraph({ ratio, shots: t.plan.shots.map((_, i) => ({ still: t.stillNames[i], prompt: shotPrompt(t, i), seconds: t.lineSeconds[i] })), seed: seed() })
-}
+const localWriter = (t) => localWriterGraph({ ...t, prompt: localAsk({ photos: (t.photoNames ?? t.uploads).length, shots: t.shots, length: t.length, ratio: t.ratio, direction: t.direction }), system: LOCAL_WRITER_SYSTEM, seed: seed() })
+const localFilm = (t) => localFilmGraph({ ...t, seed: seed() })
 const LOCAL_STAGES = [
+  { id: 'upload', label: 'Uploading your photos' },
+  { id: 'write', label: 'Writing the prompt' },
+  { id: 'film', label: 'MiniMax H3 is filming your ad' },
+  { id: 'save', label: 'Saving the video' },
+  { id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }
+]
+const OLDER_LOCAL_STAGES = [
   { id: 'upload', label: 'Uploading your photos' },
   { id: 'script', label: 'Writing the script' },
   { id: 'first', label: 'Making the first shot' },
@@ -748,26 +826,27 @@ const LOCAL_STAGES = [
   { id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }
 ]
 const MODELS_STAGE = { id: 'models', label: 'Getting the models (one time)' }
-const LOCAL_LABELS = { models: 'productAdsModelsStage', script: 'productAdsScriptStage', first: 'productAdsFirstStage', video: 'productAdsVideoStage', join: 'productAdsJoinStage' }
-const LOCAL_RUNS = { script: 'script', first: 'first', shots: 'shots', video: 'video', join: 'video' }
-const localStagesOf = (t) => [...startStages(t), ...(t.needs?.length ? [MODELS_STAGE] : []), ...LOCAL_STAGES]
-const localLabel = (t, x) => (LOCAL_LABELS[x.id] ? copy(LOCAL_LABELS[x.id]) : x.label)
-const LOCAL_SPEED_KEY = 'product-ads:seconds-per-second'
-const LOCAL_SPEED_START = { 'local-talk': 30, 'local-studio': 30, 'local-lifestyle': 30 }
-const localSpeeds = () => { try { return { ...LOCAL_SPEED_START, ...JSON.parse(localStorage.getItem(LOCAL_SPEED_KEY) ?? '{}') } } catch { return { ...LOCAL_SPEED_START } } }
-const localVideoExpect = (t) => Math.max(40, (localSpeeds()[`local-${t.style}`] ?? 30) * t.length)
+const LOCAL_LABELS = { models: 'productAdsModelsStage', upload: 'productAdsUploadStage', write: 'productAdsWriteStage', film: 'productAdsLocalFilmStage', save: 'productAdsSaveStage', fetch: 'stageGettingResult', script: 'productAdsScriptStage', first: 'productAdsFirstStage', shots: 'productAdsOldShots', video: 'productAdsVideoStage', join: 'productAdsJoinStage' }
+const LOCAL_RUNS = { write: 'write', film: 'film', save: 'film', video: 'video', join: 'video' }
+const localStagesOf = (t) => [...startStages(t), ...(t.needs?.length ? [MODELS_STAGE] : []), ...(t.style ? OLDER_LOCAL_STAGES : LOCAL_STAGES)]
+const localLabel = (t, x) => {
+  const key = x.id === 'write' && t.own ? 'productAdsOwnPromptStage' : LOCAL_LABELS[x.id]
+  return key ? copy(key, {}, x.id === 'write' && t.own ? 'Using your prompt' : x.label) : x.label
+}
+const LOCAL_SPEED_KEY = 'product-ads:h3-seconds-per-second'
+const LOCAL_SPEED_START = 60
+const localSpeed = () => { try { return Number(localStorage.getItem(LOCAL_SPEED_KEY)) || LOCAL_SPEED_START } catch { return LOCAL_SPEED_START } }
+const localFilmExpect = (t) => Math.max(60, localSpeed() * t.length)
 function learnLocalSpeed(t) {
-  const began = t.started?.video ?? t.times?.video, ended = t.times?.join ?? t.times?.fetch
+  const began = t.started?.film ?? t.times?.film, ended = t.times?.save ?? t.times?.fetch
   if (!began || !ended || ended <= began) return
   const rate = (ended - began) / 1000 / t.length
-  const all = localSpeeds()
-  const key = `local-${t.style}`
-  all[key] = Math.round(((all[key] ?? rate) + rate) / 2)
-  try { localStorage.setItem(LOCAL_SPEED_KEY, JSON.stringify(all)) } catch {}
+  try { localStorage.setItem(LOCAL_SPEED_KEY, String(Math.round((localSpeed() + rate) / 2))) } catch {}
 }
 const localExpect = (t) => ({
   ...startExpect(t), models: Math.max(10, (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 5e7),
-  script: 45, first: 45, shots: t.shots > 1 ? 30 * (t.shots - 1) : 1, video: localVideoExpect(t), join: 8, fetch: 4
+  write: t.own ? 0.1 : 60, film: localFilmExpect(t), save: 6, fetch: 4,
+  script: 30, first: 60, shots: 60, video: localFilmExpect(t), join: 6
 })
 
 const STAGES = [
@@ -786,7 +865,7 @@ const OLD_RESUME = { plan: { title: '', shots: [] }, firstName: 'film', stillNam
 const runFields = (t, key, id) => key === 'film' ? { ...OLD_RESUME, photoNames: t.uploads ?? t.photoNames, runs: { ...t.runs, film: id, video: id } } : { runs: { ...t.runs, [key]: id } }
 const stageLabel = (t, x) => x.id === 'film' ? `${t.model ?? MODELS[0]} is filming your ad` : x.id === 'write' && t.own ? 'Using your prompt' : x.label
 const SPEED_KEY = 'product-ads:film-seconds-per-second'
-const SPEED_START = { 'Seedance 2.5': 18, 'Seedance 2.5 Flash': 10 }
+const SPEED_START = { 'Seedance 2.5': 18, 'Seedance 2.5 Flash': 10, [OPEN_MODEL]: 20 }
 const speeds = () => { try { return { ...SPEED_START, ...JSON.parse(localStorage.getItem(SPEED_KEY) ?? '{}') } } catch { return { ...SPEED_START } } }
 const filmExpect = (t) => Math.max(60, (speeds()[t.model] ?? 18) * t.length)
 function learnSpeed(t) {
@@ -799,9 +878,13 @@ function learnSpeed(t) {
 }
 
 const DEFAULTS = { shots: 3, length: 9, model: MODELS[0], ratio: '9:16' }
-const state = { where: 'cloud', product: null, more: [], style: 'talk', ...DEFAULTS }
+const state = { where: 'cloud', product: null, more: [], ...DEFAULTS }
 for (const n of LENGTHS) $('length').append(h('option', { value: String(n) }, `${n} s`))
+const limitsNow = () => LIMITS[state.where === 'local' ? 'local' : state.model] ?? LIMITS[MODELS[0]]
 function drawOpts() {
+  const { min, max } = limitsNow()
+  state.length = Math.min(max, Math.max(min, state.length))
+  for (const o of $('length').querySelectorAll('option')) o.toggleAttribute('disabled', Number(o.value) < min || Number(o.value) > max)
   const most = Math.max(1, Math.floor(state.length))
   if (state.shots > most) state.shots = most
   for (const o of $('shots').querySelectorAll('option')) o.toggleAttribute('disabled', Number(o.value) > most)
@@ -813,13 +896,10 @@ function drawOpts() {
     b.classList.toggle('on', on)
     b.setAttribute('aria-pressed', String(on))
   }
-  $('style').value = state.style
-  $('styleNote').textContent = STYLES[state.style].note
 }
-$('style').addEventListener('change', (e) => { state.style = e.target.value; drawOpts() })
 $('shots').addEventListener('change', (e) => { state.shots = Number(e.target.value); drawOpts() })
 $('length').addEventListener('change', (e) => { state.length = Number(e.target.value); drawOpts(); drawPrice() })
-$('model').addEventListener('change', (e) => { state.model = e.target.value; drawPrice() })
+$('model').addEventListener('change', (e) => { state.model = e.target.value; drawOpts(); drawPrice() })
 $('ratio').addEventListener('click', (e) => {
   const r = e.target.closest('button')?.dataset.ratio
   if (!r) return
@@ -841,13 +921,13 @@ function setWhere(where, save) {
 $('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, byUser(e)) })
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
-// The Seedance model and your own prompt are Comfy Cloud's; the style and the three-photo limit are This computer's.
 function drawWhere() {
   const onThis = state.where === 'local'
   for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
   $('localBox').hidden = !onThis || !!desk
-  for (const id of ['modelBox', 'advBox', 'howCloud']) $(id).hidden = onThis
-  for (const id of ['styleBox', 'moreLocal', 'howLocal']) $(id).hidden = !onThis
+  for (const id of ['modelBox', 'howCloud']) $(id).hidden = onThis
+  $('howLocal').hidden = !onThis
+  drawOpts()
   drawMissing()
 }
 
@@ -1033,7 +1113,7 @@ const live = cloud.live
     }, (runId, e) => onLive(runId, e, mine())))
   : null
 function onLive(runId, e, running = [...active.values()]) {
-  const t = runId ? running.find((x) => x.runId === runId) : running.find((x) => (x.where === 'local' ? x.stage === 'video' : x.stage === 'film' || x.stage === 'write'))
+  const t = runId ? running.find((x) => x.runId === runId) : running.find((x) => x.stage === 'film' || x.stage === 'write')
   if (!t || t.state !== 'waiting') return
   const onThis = t.where === 'local'
   if (e.kind === 'note' && t.pending) t.note = e.text
@@ -1041,14 +1121,9 @@ function onLive(runId, e, running = [...active.values()]) {
   if (e.kind === 'node' && e.node) {
     t.pending = false
     t.node = e.node
-    if (t.stage === 'film' && e.node === 'save') move(t, 'save')
-    if (onThis && t.stage === 'video' && (e.node === 'join' || e.node === 'save')) move(t, 'join')
+    if (t.stage === 'film' && (e.node === 'save' || e.node === 'frames')) move(t, 'save')
   }
   if (e.kind === 'progress' && e.max > 1 && ((e.node === 'film' && t.stage === 'film') || (e.node === 'write' && t.stage === 'write'))) t.real = e.value / e.max
-  if (e.kind === 'progress' && onThis && /^c\d+$/.test(e.node) && e.max > 1 && t.stage === 'video') {
-    t.parts = { ...(t.parts ?? {}), [e.node]: e.value / e.max }
-    t.real = Object.values(t.parts).reduce((a, b) => a + b, 0) / t.plan.shots.length
-  }
   if (e.kind === 'text' && e.node === 'film' && e.text && t.stage === 'film') t.note = e.text.split('\n').filter(Boolean).pop()
   if (e.kind === 'success') wakes.get(t.id)?.()
   if (e.kind === 'error') fail(t, readable(e.text) || (onThis ? copy('localRunFailed') : 'The run failed on Comfy Cloud.'))
@@ -1076,17 +1151,17 @@ $('go').addEventListener('click', async () => {
   await adding
   if (active.size) return showTab('history')
   if (!state.product) return say('Add a photo of your product first.', true)
-  const own = where === 'cloud' ? $('ownPrompt').value.trim() : ''
+  const own = $('ownPrompt').value.trim()
   if (own && own.length < 20) return say('Your prompt is very short. Say more, or clear it under Advanced to have it written for you.', true)
   say('')
   const stamp = Date.now().toString(36)
-  const photos = [state.product, ...state.more].slice(0, where === 'local' ? LOCAL_PHOTOS : undefined)
+  const photos = [state.product, ...state.more]
   const direction = $('direction').value.trim()
   const ad = {
-    id: `ad-${stamp}`, created: Date.now(), where, direction, shots: state.shots, length: state.length, ratio: state.ratio, state: 'waiting', runs: {}, pic: state.product.blob,
+    id: `ad-${stamp}`, created: Date.now(), where, direction, shots: state.shots, length: state.length, ratio: state.ratio, state: 'waiting', runs: {}, pic: state.product.blob, v: 3, own: !!own,
     ...(where === 'local'
-      ? { style: state.style, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, stills: [] }
-      : { v: 3, model: state.model, own: !!own, prompt: own ? tagImages(own) : null })
+      ? { prompt: own ? cleanLocal(own, state.length) : null, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0 }
+      : { model: state.model, prompt: own ? (isOpen(state.model) ? cleanLocal(own, state.length) : tagImages(own)) : null })
   }
   ad.stage = stagesOf(ad)[0].id
   ad.times = { [ad.stage]: Date.now() }
@@ -1134,7 +1209,7 @@ $('go').addEventListener('click', async () => {
     const names = photos.map((p) => p.uploaded[slot])
     if (where === 'local') ad.photoNames = names
     else ad.uploads = names
-    move(ad, where === 'local' ? 'script' : ad.prompt ? 'film' : 'write')
+    move(ad, ad.prompt ? 'film' : 'write')
     track('run_started', { where, seconds: ad.length })
     drive(ad, job)
   } catch (err) {
@@ -1224,14 +1299,14 @@ async function makeAd(t, job) {
   t.uploads ??= t.photoNames
   if (!t.prompt && !t.runs.film) {
     move(t, 'write')
-    const r = await follow(t, 'write', job, () => writerGraph(t))
-    const prompt = cleanWritten(writtenOf(r), t.length)
-    if (prompt.length < 80) throw new Error('The prompt writer gave back nothing usable. Press Generate again: it costs only a few credits until filming starts.')
+    const r = await follow(t, 'write', job, () => (isOpen(t.model) ? localWriter(t) : writerGraph(t)))
+    const prompt = isOpen(t.model) ? cleanLocal(writtenOf(r), t.length) : cleanWritten(writtenOf(r), t.length)
+    if (prompt.length < 80 || (isOpen(t.model) && !/detailed_description:/i.test(prompt))) throw new Error('The prompt writer gave back nothing usable. Press Generate again: it costs only a few credits until filming starts.')
     t.prompt = prompt
     await saveAd(t)
   }
   move(t, 'film')
-  const r = await follow(t, 'film', job, () => filmGraph(t))
+  const r = await follow(t, 'film', job, () => (isOpen(t.model) ? localFilm(t) : filmGraph(t)))
   const result = fileOf(r, 'save')
   if (!result) throw new Error('The run finished with no video.')
   move(t, 'fetch')
@@ -1243,45 +1318,19 @@ async function makeAd(t, job) {
   keepInAccount(t.runs.film)
 }
 async function makeLocalAd(t, job) {
-  t.stills ??= []
-  if (!t.plan) {
-    const r = await follow(t, 'script', job, () => localGraph(t, 'script'))
-    t.plan = readPlan((r.text?.answer ?? []).join('\n'), t.shots)
+  const older = !!t.style
+  if (older && !t.runs.video) throw new Error(copy('productAdsLocalOlder'))
+  if (!older && !t.prompt && !t.runs.film) {
+    move(t, 'write')
+    const r = await follow(t, 'write', job, () => localWriter(t))
+    const prompt = cleanLocal(writtenOf(r), t.length)
+    if (prompt.length < 200 || !/detailed_description:/i.test(prompt)) throw new Error('The prompt writer gave back nothing usable. Press Generate again.')
+    t.prompt = prompt
     await saveAd(t)
-    drawPlan(t)
-    move(t, 'first')
   }
-  if (!t.firstName) {
-    move(t, 'first')
-    const r = await follow(t, 'first', job, () => localGraph(t, 'first'))
-    const first = fileOf(r, 's1_save')
-    if (!first) throw new Error(copy('productAdsNoFirstShot'))
-    t.stills[0] = await bring(t, job, first)
-    t.lineSeconds = localSeconds(t)
-    t.firstName = outputName(first)
-    await saveAd(t)
-    drawPlan(t)
-    move(t, 'shots')
-  }
-  if (!t.stillNames) {
-    move(t, 'shots')
-    const names = [t.firstName]
-    if (t.plan.shots.length > 1) {
-      const r = await follow(t, 'shots', job, () => localGraph(t, 'shots'))
-      for (let k = 1; k < t.plan.shots.length; k++) {
-        const f = fileOf(r, `s${k + 1}_save`)
-        if (!f) throw new Error(`Shot ${k + 1} did not come back.`)
-        t.stills[k] = await bring(t, job, f)
-        names.push(outputName(f))
-        drawPlan(t)
-      }
-    }
-    t.stillNames = names
-    await saveAd(t)
-    move(t, 'video')
-  }
-  move(t, 'video')
-  const r = await follow(t, 'video', job, () => localGraph(t, 'video'))
+  const step = older ? 'video' : 'film'
+  move(t, step)
+  const r = await follow(t, step, job, () => localFilm(t))
   const result = fileOf(r, 'save')
   if (!result) throw new Error('The run finished with no video.')
   move(t, 'fetch')
@@ -1318,13 +1367,6 @@ function viewOf(t) {
 }
 const stagesOf = (t) => viewOf(t).stages
 const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
-function nodeWords(t, node) {
-  const k = node?.match(/\d+$/)?.[0]
-  if (t.where !== 'local' || !k) return ''
-  if (/^s\d+$/.test(node)) return `Qwen Image: shot ${k}`
-  if (/^c\d+$/.test(node)) return `MiniMax H3: shot ${k} of ${t.plan?.shots.length ?? t.shots}`
-  return ''
-}
 function progressOf(t, now = Date.now()) {
   const { stages, label: labelOf, seconds } = viewOf(t)
   const since = (now - (t.times?.[t.stage] ?? now)) / 1000
@@ -1343,12 +1385,12 @@ function progressOf(t, now = Date.now()) {
       return { ...x, label, state: 'on', frac: Math.min(0.9, since / expect[x.id]), detail: 'Starting…' }
     }
     if (t.pending) return { ...x, label, state: 'on', frac: Math.min(0.1, since / 200), estimate: true, detail: `${t.note || copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud')} · ${mmss(since)} so far` }
-    if (['film', 'write', 'video', 'setup'].includes(x.id) && t.real != null) return { ...x, label, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
+    if (['film', 'write', 'setup'].includes(x.id) && t.real != null) return { ...x, label, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
     const e = expect[x.id]
     const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 60))
     const left = e - since
-    const doing = nodeWords(t, t.node) || t.note
-    const detail = x.id === 'film' || x.id === 'video'
+    const doing = t.note
+    const detail = x.id === 'film'
       ? [doing, left > 5 ? `about ${mmss(left)} left` : 'taking longer than usual, still going'].filter(Boolean).join(' · ')
       : [doing, left > 1 ? `usually ${mmss(e)}` : `${mmss(since)} so far`].filter(Boolean).join(' · ')
     return { ...x, label, state: 'on', frac, estimate: true, detail }
@@ -1378,11 +1420,9 @@ function liveCard(t) {
       h('p', { class: 'live-prompt' }, t.v === 3 ? t.direction || (t.own ? 'Your own prompt' : 'A studio ad from your photos') : titleOf(t)),
       h('div', { class: 'live-total' }, h('i')),
       h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.length} s`, `${t.shots} ${t.shots === 1 ? 'shot' : 'shots'}`, t.model].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
-      stageList(t),
-      h('ol', { class: 'plan', hidden: '' })))
+      stageList(t)))
   liveCards.set(t.id, card)
   drawWords(`live ${t.id}`, () => drawLiveWords(active.get(t.id) ?? t, card))
-  drawPlan(t)
   drawLive(t)
   return card
 }
@@ -1393,17 +1433,6 @@ function drawLiveWords(t, card) {
     const lb = card.querySelector(`[data-stage="${x.id}"] .lb`)
     if (lb) lb.textContent = view.label(t, x)
   }
-}
-function drawPlan(t) {
-  const card = liveCards.get(t.id)
-  if (!card || t.where !== 'local' || !t.plan?.shots.length) return
-  const list = card.querySelector('.plan')
-  list.hidden = false
-  const making = (i) => (i === 0 ? t.stage === 'first' : t.stage === 'shots')
-  list.replaceChildren(h('h4', {}, t.plan.title || 'The script'), ...t.plan.shots.map((s, i) => h('li', {},
-    h('div', { class: `thumb${t.stills?.[i] ? '' : making(i) ? ' making' : ''}`, style: `aspect-ratio: ${aspect(t.ratio)}` }, t.stills?.[i] ? h('img', { src: urlOf(`${t.id}s${i}`, t.stills[i]), alt: '' }) : null),
-    h('div', {}, h('small', {}, `Shot ${i + 1}${t.lineSeconds?.[i] ? ` · ${t.lineSeconds[i].toFixed(1)} s` : ''}`), h('p', {}, s.line)))))
-  if (t.stills?.[0]) card.querySelector('.live-pic img').src = urlOf(`${t.id}s0`, t.stills[0])
 }
 function drawLive(t) {
   const card = liveCards.get(t.id)
@@ -1436,8 +1465,9 @@ const tagOf = (t) => t.v === 3 ? 'Studio' : OLD_STYLES[t.style] ?? ''
 const titleOf = (t) => t.v === 3 ? (t.direction || 'Studio ad') : [t.name, t.plan?.title].filter(Boolean).join(': ') || t.direction || 'Product ad'
 
 function reusePrompt(t) {
-  if (state.where !== 'cloud') setWhere('cloud', true)
-  $('ownPrompt').value = t.prompt.replace(/@image(\d+)/g, 'image $1')
+  const where = t.where === 'local' ? 'local' : 'cloud'
+  if (state.where !== where) setWhere(where, true)
+  $('ownPrompt').value = t.prompt.replace(/@image(\d+)/g, 'image $1').replace(/<Picture (\d+)>/g, 'image $1')
   $('advBox').open = true
   drawPrice()
   say('The prompt is under Advanced. It names your photos by position, so keep the same photos in the same order.')
@@ -1505,14 +1535,17 @@ const openButton = (t) => lastGraph(t) ? h('comfy-button', { size: 'sm', onclick
 function priceItems() {
   const count = [state.product, ...state.more].filter(Boolean).length || 1
   const uploads = Array.from({ length: count }, (_, i) => `photo-${i + 1}.png`)
-  const film = { workflow: filmGraph({ uploads, prompt: 'Price check.', length: state.length, ratio: state.ratio, model: state.model }), gpu: 6 }
+  const ask = { uploads, shots: state.shots, length: state.length, ratio: state.ratio, direction: '', where: 'cloud' }
+  const film = isOpen(state.model)
+    ? { workflow: localFilm({ ...ask, prompt: 'Price check.' }), gpu: 8 + OPEN_GPU_PER_SECOND * state.length }
+    : { workflow: filmGraph({ uploads, prompt: 'Price check.', length: state.length, ratio: state.ratio, model: state.model }), gpu: 6 }
   if ($('ownPrompt').value.trim()) return [film]
-  return [{ workflow: writerGraph({ uploads, shots: state.shots, length: state.length, ratio: state.ratio, direction: '' }), gpu: WRITER_GPU }, film]
+  return [{ workflow: isOpen(state.model) ? localWriter(ask) : writerGraph(ask), gpu: WRITER_GPU }, film]
 }
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
-  $('where').dataset.partnerModel = state.where === 'cloud' ? state.model : ''
+  $('where').dataset.partnerModel = state.where === 'cloud' && !isOpen(state.model) ? state.model : ''
   if (state.where === 'local') { $('goPrice').textContent = `· ${copy('productAdsFree')}`; $('cost').replaceChildren(); return }
   const est = await priceWhole(priceItems(), PAID).catch(() => null)
   const why = est || bridge || (await signedInHere()) ? 'priceMissing' : 'priceSignIn'
