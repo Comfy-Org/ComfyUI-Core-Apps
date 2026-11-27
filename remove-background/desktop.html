@@ -193,6 +193,7 @@
 
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
+import { memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
@@ -763,6 +764,7 @@ async function choose(file, bg) {
   drawPicked()
   drawFilm()
   drawPrice()
+  return picked
 }
 const modelNow = () => state.method
 const limitsNow = () => limitsOf(modelNow(), state.where, picked?.fps)
@@ -1068,8 +1070,27 @@ function cloudTimes(t, s) {
   if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
   if (s.startedAt && order(t, t.stage) >= order(t, 'load')) t.times.load = s.startedAt
 }
-function fail(t, error, pay) {
-  Object.assign(t, { state: 'failed', error, pay, failedAt: t.stage })
+function retryOf(t) {
+  return {
+    method: t.kind === 'video' ? (t.method === 'bria' ? 'bria' : 'birefnet') : null,
+    picModel: t.picModel === 'bria' ? 'rmbg3' : PICTURE_MODELS[t.picModel] ? t.picModel : 'birefnet',
+    bg: t.bg,
+    from: t.from,
+    to: t.to
+  }
+}
+function cloudOffer(t) {
+  if (!t.source) return null
+  const ask = retryOf(t)
+  return { restore: () => again(t), run: (clip) => startRun('cloud', { ...ask, clip }), cloud }
+}
+function askNow() {
+  if (!picked) return null
+  const video = picked.kind === 'video'
+  return { clip: picked, method: video ? state.method : null, picModel: state.picModel, bg: state.bg, from: video ? state.start : 0, to: video ? state.end : 0 }
+}
+function fail(t, error, pay, cause) {
+  Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
 async function finish(t) {
@@ -1100,7 +1121,7 @@ function onLive(runId, e, running = [...active.values()]) {
     t.note = t.kind === 'video' ? copy('removeBackgroundFrameOf', { n: e.value, total: e.max }) : ''
   }
   if (e.kind === 'success') wakes.get(t.id)?.()
-  if (e.kind === 'error') fail(t, readable(e.text) || copy('removeBackgroundRunFailed'))
+  if (e.kind === 'error') fail(t, readable(e.text) || copy('removeBackgroundRunFailed'), undefined, e.cause)
   drawLive(t)
 }
 
@@ -1128,16 +1149,19 @@ function drawBusy() {
   const busy = active.size > 0
   const panel = document.querySelector('.panel')
   panel.classList.toggle('busy', busy)
+  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = `${copy(busy ? 'removeBackgroundGoing' : 'removeBackgroundGo')} `
 }
 
-$('go').addEventListener('click', async () => {
+$('go').addEventListener('click', () => startRun())
+async function startRun(where = state.where, retry = null) {
   if (active.size) return showTab('history')
-  if (!picked) return say(copy('removeBackgroundPickFirst'), true)
-  if (clipShort()) return say(shortText(), true)
-  const where = state.where
+  const ask = retry ?? askNow()
+  if (!ask) return say(copy('removeBackgroundPickFirst'), true)
+  if (!retry && clipShort()) return say(shortText(), true)
+  const { clip: p, method, picModel, from, to } = ask
   let plan = null
   if (where === 'local' && desk) {
     try {
@@ -1148,24 +1172,21 @@ $('go').addEventListener('click', async () => {
     }
   }
   if (where === 'local' && !desk && !localReady) { connect(); return say(copy(localOld ? 'removeBackgroundUpdateFirst' : 'removeBackgroundConnectFirst'), true) }
-  const method = picked.kind === 'video' ? state.method : null
-  const seeThrough = picked.kind === 'video' && (!VIDEO_MODELS[method].pickBackground || state.bg === 'transparent')
+  const seeThrough = p.kind === 'video' && (!VIDEO_MODELS[method].pickBackground || ask.bg === 'transparent')
   const tooOld = copy('removeBackgroundTooOldTransparent')
   if (where === 'local' && !plan?.boot && seeThrough && !localAlpha) return say(tooOld, true)
-  const needsFibo = picked.kind === 'image' && state.picModel === 'rmbg3'
+  const needsFibo = p.kind === 'image' && picModel === 'rmbg3'
   if (where === 'local' && !plan?.boot && needsFibo && !localFibo) return say(copy('removeBackgroundRmbg3TooOld'), true)
-  const needs = where !== 'local' || plan?.boot ? [] : missingModels(filesFor(picked.kind, state.picModel))
+  const needs = where !== 'local' || plan?.boot ? [] : missingModels(filesFor(p.kind, picModel))
   if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: needs.map((m) => m.name).join(', ') }), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
-  const p = picked
-  const from = p.kind === 'video' ? state.start : 0
-  const to = p.kind === 'video' ? state.end : 0
+  if (active.size) return showTab('history')
   const runner = where === 'cloud' ? cloud : here
-  const bg = p.kind !== 'video' ? 'transparent' : VIDEO_MODELS[method].pickBackground ? state.bg : VIDEO_MODELS[method].background
+  const bg = p.kind !== 'video' ? 'transparent' : VIDEO_MODELS[method].pickBackground ? ask.bg : VIDEO_MODELS[method].background
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: p.kind, bg, name: p.name, source: p.blob, sourceExt: p.ext,
-    method, picModel: p.kind === 'image' ? state.picModel : null, from, to, secs: p.kind === 'video' ? tenth(to - from) : 0, w: p.w, hgt: p.hgt, fps: p.fps ?? BASE_FPS, bytesIn: p.blob.size, model: modelNameOf(p.kind, method, state.picModel),
+    method, picModel: p.kind === 'image' ? picModel : null, from, to, secs: p.kind === 'video' ? tenth(to - from) : 0, w: p.w, hgt: p.hgt, fps: p.fps ?? BASE_FPS, bytesIn: p.blob.size, model: modelNameOf(p.kind, method, picModel),
     needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
@@ -1216,7 +1237,7 @@ $('go').addEventListener('click', async () => {
     say(err.message, true)
     if (!desk && (err.blocked || err.off)) showHelp(err)
   }
-})
+}
 
 async function keepRun(t, change) {
   await takeDb.update(t, (saved) => {
@@ -1250,7 +1271,7 @@ async function watch(take, job) {
       if (s) cloudTimes(take, s)
       const r = await job.hold(runner.poll(take.runId))
       if (r.state === 'waiting') misses = 0
-      if (r.state === 'failed') { fail(take, r.error); break }
+      if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
       if (r.state === 'done') {
         const f = r.files.find((x) => OUT_NODES[x.node] === 'main') ?? r.files[0]
         if (!f) { fail(take, copy('removeBackgroundNoFile')); break }
@@ -1627,7 +1648,7 @@ async function drawHistory() {
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     if (run.state === 'failed') {
       const where = stagesOf(t).find((x) => x.id === t.failedAt)
-      shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))), whereLabel(t, 'tag')),
+      shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))), whereLabel(t, 'tag')),
         h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('comfy-button', { class: 'push', size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), h('comfy-button', { size: 'sm', onclick: () => forget(t) }, copy('deleteResult')))))) })
       continue
     }
@@ -1672,9 +1693,13 @@ async function recreate(ex) {
 }
 async function again(t) {
   if (!t.source) return say(copy('removeBackgroundFileGone'), true)
-  if (t.kind === 'video') setMethod(t.method === 'bria' ? 'bria' : 'birefnet')
-  else setPicModel(t.picModel === 'bria' ? 'rmbg3' : PICTURE_MODELS[t.picModel] ? t.picModel : 'birefnet')
-  await choose(keepRef(t.source, new File([t.source], `${t.name.replace(/\.[^.]+$/, '')}.${t.sourceExt}`, { type: t.source.type })), t.bg)
+  const model = () => t.kind === 'video'
+    ? setMethod(t.method === 'bria' ? 'bria' : 'birefnet')
+    : setPicModel(t.picModel === 'bria' ? 'rmbg3' : PICTURE_MODELS[t.picModel] ? t.picModel : 'birefnet')
+  model()
+  const back = await choose(keepRef(t.source, new File([t.source], `${t.name.replace(/\.[^.]+$/, '')}.${t.sourceExt}`, { type: t.source.type })), t.bg)
+  if (!back) return false
+  model()
   if (hasClip() && t.to > t.from) {
     state.start = t.from
     state.end = t.to
@@ -1683,6 +1708,7 @@ async function again(t) {
   }
   say(copy('removeBackgroundFileBack'))
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+  return back
 }
 
 

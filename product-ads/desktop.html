@@ -163,6 +163,7 @@
 
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
+import { holdInputs, memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
@@ -1096,8 +1097,15 @@ function cloudTimes(t, stage, s) {
   if (s.startedAt) t.started[stage] = s.startedAt
   t.pending = s.status === 'pending' || (!s.startedAt && s.status !== 'in_progress')
 }
-function fail(t, error, pay) {
-  Object.assign(t, { state: 'failed', error, pay, failedAt: t.stage })
+const ownPromptNow = () => $('ownPrompt').value.trim()
+const cloudOffer = () => ({
+  inputs: () => [state.product, ...state.more, $('direction').value.trim(), ownPromptNow(), state.shots, state.length, state.model, state.ratio],
+  changes: () => (isOpen(state.model) ? '' : copy('productAdsCloudChanges', { model: state.model })),
+  run: (same) => startRun('cloud', same),
+  cloud
+})
+function fail(t, error, pay, cause) {
+  Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
 async function finish(t) {
@@ -1129,13 +1137,13 @@ function onLive(runId, e, running = [...active.values()]) {
   if (e.kind === 'progress' && e.max > 1 && ((e.node === 'film' && t.stage === 'film') || (e.node === 'write' && t.stage === 'write'))) t.real = e.value / e.max
   if (e.kind === 'text' && e.node === 'film' && e.text && t.stage === 'film') t.note = e.text.split('\n').filter(Boolean).pop()
   if (e.kind === 'success') wakes.get(t.id)?.()
-  if (e.kind === 'error') fail(t, readable(e.text) || (onThis ? copy('localRunFailed') : 'The run failed on Comfy Cloud.'))
+  if (e.kind === 'error') fail(t, readable(e.text) || (onThis ? copy('localRunFailed') : 'The run failed on Comfy Cloud.'), undefined, e.cause)
   drawLive(t)
 }
 
-$('go').addEventListener('click', async () => {
+$('go').addEventListener('click', () => startRun())
+async function startRun(where = state.where, same = () => true) {
   if (active.size) return showTab('history')
-  const where = state.where
   let plan = null
   if (where === 'local' && desk) {
     try {
@@ -1153,8 +1161,9 @@ $('go').addEventListener('click', async () => {
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   await adding
   if (active.size) return showTab('history')
+  if (!same()) return
   if (!state.product) return say('Add a photo of your product first.', true)
-  const own = $('ownPrompt').value.trim()
+  const own = ownPromptNow()
   if (own && own.length < 20) return say('Your prompt is very short. Say more, or clear it under Advanced to have it written for you.', true)
   say('')
   const stamp = Date.now().toString(36)
@@ -1168,6 +1177,7 @@ $('go').addEventListener('click', async () => {
   }
   ad.stage = stagesOf(ad)[0].id
   ad.times = { [ad.stage]: Date.now() }
+  if (where === 'local') holdInputs(ad.id, cloudOffer().inputs())
   active.set(ad.id, ad)
   await saveAd(ad)
   const job = runs.follow(ad)
@@ -1221,7 +1231,7 @@ $('go').addEventListener('click', async () => {
     say(err.message, true)
     if (!desk && (err.blocked || err.off)) showHelp(err)
   }
-})
+}
 
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
 async function follow(t, stage, job, makeGraph) {
@@ -1245,7 +1255,7 @@ async function follow(t, stage, job, makeGraph) {
       if (s) cloudTimes(t, t.stage, s)
       const r = await job.hold(runner.poll(t.runId))
       if (r.state === 'waiting') misses = 0
-      if (r.state === 'failed') throw Object.assign(new Error(r.error), { final: true })
+      if (r.state === 'failed') { fail(t, r.error, undefined, r.cause); throw Object.assign(new Error(r.error), { final: true }) }
       if (r.state === 'done') return r
     } catch (err) {
       if (!job.live || err.final || err.off || err.blocked || /Sign in/.test(err.message)) throw err
@@ -1348,6 +1358,8 @@ function drawBusy() {
   const busy = active.size > 0
   const panel = document.querySelector('.panel')
   panel.classList.toggle('busy', busy)
+  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
+  drawPartner()
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Generating ' : 'Generate '
@@ -1517,7 +1529,7 @@ function adCard(t) {
   } else {
     const view = viewOf(t)
     const where = view.stages.find((x) => x.id === t.failedAt)
-    shot = h('div', { class: 'shot', style: box }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${view.label(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
+    shot = h('div', { class: 'shot', style: box }, memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${view.label(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
   }
   const file = t.state === 'done' ? h('a', { href: urlOf(`${t.id}r`, t.result), download: fileName(t), hidden: '' }) : null
   const save = file ? h('comfy-button', { size: 'sm', 'data-track': 'download', onclick: () => file.click() }, 'Download') : null
@@ -1546,9 +1558,12 @@ function priceItems() {
   return [{ workflow: isOpen(state.model) ? localWriter(ask) : writerGraph(ask), gpu: WRITER_GPU }, film]
 }
 let priceTurn = 0
+function drawPartner() {
+  $('where').dataset.partnerModel = ($('where').dataset.runsOn || state.where) === 'cloud' && !isOpen(state.model) ? state.model : ''
+}
 async function drawPrice() {
   const turn = ++priceTurn
-  $('where').dataset.partnerModel = state.where === 'cloud' && !isOpen(state.model) ? state.model : ''
+  drawPartner()
   if (state.where === 'local') { $('goPrice').textContent = `· ${copy('productAdsFree')}`; $('cost').replaceChildren(); return }
   const est = await priceWhole(priceItems(), PAID).catch(() => null)
   const why = est || bridge || (await signedInHere()) ? 'priceMissing' : 'priceSignIn'

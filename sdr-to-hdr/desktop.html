@@ -237,6 +237,7 @@
 
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
+import { memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
@@ -628,6 +629,7 @@ async function takeFile(file) {
   stage.remember($('file'), [file])
   drawSource()
   drawPrice()
+  return true
 }
 function noteOf(src) {
   if (!src) return ''
@@ -893,8 +895,23 @@ function cloudTimes(t, s) {
   if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
   if (s.startedAt && order(t, t.stage) >= order(t, 'load')) t.times.load = s.startedAt
 }
-function fail(t, error, pay) {
-  Object.assign(t, { state: 'failed', error, pay, failedAt: t.stage })
+function retryOf(t) {
+  return { kind: t.kind, name: t.name, blob: t.source, w: t.w, h: t.h, duration: t.duration ?? null, start: t.start, secs: t.secs, bright: t.bright, seq: t.seq }
+}
+function cloudOffer(t) {
+  if (!t.source || t.seq) return null
+  const ask = retryOf(t)
+  return { restore: () => again(t), run: () => startRun('cloud', ask), cloud }
+}
+function askNow() {
+  if (!source) return null
+  return {
+    kind: source.kind, name: source.name, blob: source.blob, w: source.w, h: source.h, duration: source.duration ?? null,
+    start: trimmable() ? state.start : 0, secs: keptSeconds(), bright: state.bright, seq: wantsSeq()
+  }
+}
+function fail(t, error, pay, cause) {
+  Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
 async function finish(t) {
@@ -927,7 +944,7 @@ function onLive(runId, e, running = [...active.values()]) {
     t.note = e.node === 'sample' ? `step ${e.value} of ${e.max}` : `frame ${e.value} of ${e.max}`
   }
   if (e.kind === 'success') wakes.get(t.id)?.()
-  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.')
+  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.', undefined, e.cause)
   drawLive(t)
 }
 
@@ -955,6 +972,7 @@ function drawBusy() {
   const busy = active.size > 0
   const panel = document.querySelector('.panel')
   panel.classList.toggle('busy', busy)
+  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Making HDR ' : 'Make HDR '
@@ -970,11 +988,12 @@ async function pieceOf(t) {
   const cut = await cutPart(t.source, t.start, t.start + t.secs).catch(() => null)
   return cut && cut.blob.size < t.source.size * 0.9 ? { blob: cut.blob, ext: cut.ext, offset: Math.round(cut.offset * 1000) / 1000 } : whole
 }
-$('go').addEventListener('click', async () => {
+$('go').addEventListener('click', () => startRun())
+async function startRun(where = state.where, retry = null) {
   if (active.size) return showTab('history')
-  if (!source) return say('Pick a picture or a video first.', true)
-  if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
-  const where = state.where
+  const ask = retry ?? askNow()
+  if (!ask) return say('Pick a picture or a video first.', true)
+  if (!retry && clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
   let plan = null
   if (where === 'local' && desk) {
     try {
@@ -987,11 +1006,12 @@ $('go').addEventListener('click', async () => {
   if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Make HDR once it says Connected.', true) }
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
+  if (active.size) return showTab('history')
   const runner = where === 'cloud' ? cloud : here
   const take = {
-    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: source.kind, name: source.name,
-    source: source.blob, w: source.w, h: source.h, duration: source.duration ?? null, start: trimmable() ? state.start : 0, secs: keptSeconds(),
-    bright: state.bright, nits: NITS[state.bright], seq: wantsSeq(), engine: ENGINE, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: ask.kind, name: ask.name,
+    source: ask.blob, w: ask.w, h: ask.h, duration: ask.duration, start: ask.start, secs: ask.secs,
+    bright: ask.bright, nits: NITS[ask.bright], seq: ask.seq, engine: ENGINE, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -1032,7 +1052,7 @@ $('go').addEventListener('click', async () => {
     say(err.message, true)
     if (!desk && (err.blocked || err.off)) showHelp(err)
   }
-})
+}
 
 function roleOf(f, kind) {
   if (f.node === 'avif') return 'avif'
@@ -1073,7 +1093,7 @@ async function watch(take, job) {
       if (s) cloudTimes(take, s)
       const r = await job.hold(runner.poll(take.runId))
       if (r.state === 'waiting') misses = 0
-      if (r.state === 'failed') { fail(take, r.error); break }
+      if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
       if (r.state === 'done') {
         const files = (r.files ?? []).filter((f) => OUT.includes(f.node)).map((f) => ({ ...f, role: roleOf(f, take.kind) })).sort((a, b) => FETCH_ORDER.indexOf(a.role) - FETCH_ORDER.indexOf(b.role))
         if (!files.some((f) => f.role === 'video' || f.role === 'preview')) { fail(take, `The run finished with no ${noun(take)}.`); break }
@@ -1478,7 +1498,7 @@ async function drawHistory() {
     const tag = () => whereLabel(t, 'tag')
     if (t.state === 'failed') {
       const where = stagesOf(t).find((x) => x.id === t.failedAt)
-      shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${where.label}`) : null, t.error || 'It failed.', payLink(t.pay))), tag()),
+      shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${where.label}`) : null, t.error || 'It failed.', payLink(t.pay))), tag()),
         h('figcaption', { class: 'cap' }, h('p', {}, t.name), h('div', { class: 'acts' }, h('span', {}, ago(t.created)), t.source ? h('comfy-button', { size: 'sm', onclick: () => again(t) }, 'Try again') : null)))) })
       continue
     }
@@ -1530,10 +1550,15 @@ async function recreate(ex) {
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 async function again(t) {
-  if (t.bright && NITS[t.bright]) { state.bright = t.bright; $('bright').value = t.bright }
-  $('seq').checked = !!t.seq
-  if (t.seq) $('advBox').open = true
-  await takeFile(keepRef(t.source, new File([t.source], t.name, { type: t.source.type })))
+  const settings = () => {
+    if (t.bright && NITS[t.bright]) { state.bright = t.bright; $('bright').value = t.bright }
+    $('seq').checked = !!t.seq
+    if (t.seq) $('advBox').open = true
+  }
+  settings()
+  const back = await takeFile(keepRef(t.source, new File([t.source], t.name, { type: t.source.type })))
+  if (!back) return false
+  settings()
   if (trimmable() && t.secs) {
     state.start = t.start ?? 0
     state.length = t.secs
@@ -1544,6 +1569,7 @@ async function again(t) {
   }
   say(`Your ${noun(t)} is back. Change anything, then Make HDR.`)
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+  return true
 }
 
 const drawScreen = () => $('screen').replaceChildren(...(hdrScreen

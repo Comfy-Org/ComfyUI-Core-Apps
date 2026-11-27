@@ -184,6 +184,7 @@
 
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
+import { holdInputs, memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
@@ -1136,8 +1137,15 @@ function cloudTimes(t, s) {
   if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
   if (s.startedAt && order(t, t.stage) >= order(t, first)) t.times[first] = s.startedAt
 }
-function fail(t, error, pay) {
-  Object.assign(t, { state: 'failed', error, pay, failedAt: t.stage })
+const inputsOf = (model, quality, start, end, prompt, clip, refs) => [model, quality, start, end, prompt, clip, ...refs]
+const inputsNow = () => inputsOf(state.model, state.quality, tenth(state.start), tenth(state.end), $('prompt').value.trim(), state.clip, state.refs)
+const cloudOffer = () => ({
+  inputs: inputsNow,
+  run: () => startRun('cloud'),
+  cloud
+})
+function fail(t, error, pay, cause) {
+  Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
 async function finish(t) {
@@ -1176,7 +1184,7 @@ function onLive(runId, e, cloudRuns) {
   }
   if (e.kind === 'text' && e.node === 'gen' && e.text) t.note = e.text.split('\n').filter(Boolean).pop()
   if (e.kind === 'success') wakes.get(t.id)?.()
-  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.')
+  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.', undefined, e.cause)
   drawLive(t)
 }
 
@@ -1204,6 +1212,7 @@ function drawBusy() {
   const busy = active.size > 0
   const panel = document.querySelector('.panel')
   panel.classList.toggle('busy', busy)
+  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Generating ' : 'Generate '
@@ -1216,10 +1225,10 @@ async function openPlan(plan) {
 }
 const uploadSlot = (take) => uploadKey(take.owner, take.where, take.where === 'local' ? take.place || `once:${take.id}` : undefined)
 
-$('go').addEventListener('click', async () => {
+$('go').addEventListener('click', () => { settle(); startRun() })
+async function startRun(where = state.where) {
   if (active.size) return showTab('history')
-  settle()
-  const { where, model } = state
+  const { model } = state
   if (!state.clip) return say('Add a clip first.', true)
   if (clipShort()) return say(`${shortText()} Pick a longer clip.`, true)
   if (!state.refs.length) return say('Add a picture of your product.', true)
@@ -1247,6 +1256,7 @@ $('go').addEventListener('click', async () => {
   if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: new Intl.ListFormat(document.documentElement.lang || 'en').format(needs.map((m) => m.name)) }), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
+  if (active.size) return showTab('history')
   const stamp = Date.now().toString(36)
   const take = {
     id: `take-${stamp}`, created: Date.now(), where, model, prompt, secs, length: secs, start: from,
@@ -1255,6 +1265,7 @@ $('go').addEventListener('click', async () => {
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
+  if (where === 'local') holdInputs(take.id, inputsOf(model, quality, from, tenth(from + secs), prompt, clip, refs))
   active.set(take.id, take)
   await saveTake(take)
   const job = runs.follow(take)
@@ -1328,7 +1339,7 @@ $('go').addEventListener('click', async () => {
     say(err.message, true)
     if (!desk && (err.blocked || err.off)) showHelp(err)
   }
-})
+}
 
 async function keepRun(t, change) {
   await takeDb.update(t, (saved) => {
@@ -1364,7 +1375,7 @@ async function watch(take, job) {
       if (s) cloudTimes(take, s)
       const r = await job.hold(runner.poll(take.runId))
       if (r.state === 'waiting') misses = 0
-      if (r.state === 'failed') { fail(take, r.error); break }
+      if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
       if (r.state === 'done') {
         const result = r.files.find((f) => f.node === 'save')
         const source = r.files.find((f) => f.node === 'src_save')
@@ -1519,7 +1530,7 @@ async function drawHistory() {
         : h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '', ...comfyFileAttr(t.file) }))
     } else {
       const at = stagesOf(t).find((x) => x.id === t.failedAt)
-      shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))))
+      shot = h('div', { class: 'shot' }, memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))))
     }
     const file = t.state === 'done' ? h('a', { href: urlOf(`${t.id}r`, t.result), download: `product-swap-${t.id}.mp4`, hidden: '' }) : null
     const save = file ? h('comfy-button', { size: 'sm', style: 'margin-left:auto', 'data-track': 'download', onclick: () => file.click() }, 'Download') : null

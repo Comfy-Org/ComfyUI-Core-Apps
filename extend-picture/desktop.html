@@ -253,6 +253,7 @@
 
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
+import { memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
@@ -918,13 +919,13 @@ function paintEmpty(ctx, W, H, k) {
   for (let d = -H; d < W; d += 22 * k) { ctx.moveTo(d, H); ctx.lineTo(d + H, 0) }
   ctx.stroke()
 }
-function verdict(f) {
+function verdict(f, where = state.where, engine = engineFor(where)) {
   const fill = (f.ow * f.oh) / (f.w * f.h), pct = Math.round(fill * 100)
   if (f.w * f.h < MIN_GROW * f.ow * f.oh) return { level: 'bad', text: copy('extendFillsAlready') }
   if (f.w / f.h > MAX_RATIO || f.h / f.w > MAX_RATIO) return { level: 'bad', text: copy('extendTooThin', { ratio: MAX_RATIO }) }
   if (pct < MIN_FILL * 100) return { level: 'bad', text: copy('extendTooFar', { pct }) }
-  const z = modelNow() === 'ideogram' ? ideogramSize(f) : null
-  const w = z ? workAt(f, z.W, z.H) : workOf(f, RECIPE[state.where].pixels)
+  const z = engine === 'ideogram' ? ideogramSize(f) : null
+  const w = z ? workAt(f, z.W, z.H) : workOf(f, RECIPE[where].pixels)
   const open = { l: f.x > 0, t: f.y > 0, r: f.x + f.ow < f.w, b: f.y + f.oh < f.h }
   const thin = SIDES.find((s) => open[s] && w[s] < MIN_BAND)
   if (thin) return { level: 'bad', text: { l: copy('extendThinLeft'), t: copy('extendThinTop'), r: copy('extendThinRight'), b: copy('extendThinBottom') }[thin] }
@@ -1215,8 +1216,28 @@ function cloudTimes(t, s) {
   if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
   if (s.startedAt && order(t, t.stage) >= order(t, runStage(t))) t.times[runStage(t)] = s.startedAt
 }
-function fail(t, error, pay) {
-  Object.assign(t, { state: 'failed', error, pay, failedAt: t.stage })
+function retryOf(t) {
+  return {
+    settings: { shape: t.shape, fx: t.fx, fy: t.fy, chip: t.chip, scale: t.scale, pads: { ...t.pads }, prompt: t.prompt, frame: t.frame, count: t.count, grade: t.grade, src: t.src },
+    input: t.input,
+    inExt: t.inExt
+  }
+}
+function cloudOffer(t) {
+  if (!t.input) return null
+  const ask = retryOf(t)
+  return { restore: () => again({ ...t, engine: null, grade: null }), run: () => startRun('cloud', engineFor('local'), ask), cloud }
+}
+function askNow() {
+  if (!picture) return null
+  return {
+    settings: { ...legacyOf(), chip: state.chip, scale: scaleOf(pads), pads: { ...pads }, prompt: $('prompt').value.trim(), frame: frameNow(), count: state.count, grade: state.grade, src: { w: picture.w, h: picture.h } },
+    picture,
+    inExt: picture.ext
+  }
+}
+function fail(t, error, pay, cause) {
+  Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
 async function finish(t) {
@@ -1245,7 +1266,7 @@ function onLive(runId, e, running = [...active.values()]) {
     t.note = `step ${e.value} of ${e.max}`
   }
   if (e.kind === 'success') wakes.get(t.id)?.()
-  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.')
+  if (e.kind === 'error') fail(t, readable(e.text) || 'The run failed.', undefined, e.cause)
   drawLive(t)
 }
 
@@ -1273,6 +1294,7 @@ function drawBusy() {
   const busy = active.size > 0
   const panel = document.querySelector('.panel')
   panel.classList.toggle('busy', busy)
+  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
   for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
   $('go').classList.toggle('working', busy)
   $('go').firstChild.textContent = busy ? 'Extending ' : 'Extend '
@@ -1286,17 +1308,18 @@ const shapeText = (t) => {
   return t.scale > 1.01 ? copy('extendShapeAt', { name, scale: scaleText(t.scale) }) : name
 }
 const summaryOf = (t) => [shapeText(t), t.prompt || 'carry on the scene'].join(' · ')
-function checkInputs() {
-  if (!picture) return 'Pick a picture first.'
-  const v = verdict(frameNow())
+function checkInputs(ask, where, engine) {
+  if (!ask) return 'Pick a picture first.'
+  const v = verdict(ask.settings.frame, where, engine)
   return v.level === 'bad' ? v.text : null
 }
 
-$('go').addEventListener('click', async () => {
+$('go').addEventListener('click', () => startRun())
+async function startRun(where = state.where, engine = engineFor(where), retry = null) {
   if (active.size) return showTab('history')
-  const bad = checkInputs()
+  const ask = retry ?? askNow()
+  const bad = checkInputs(ask, where, engine)
   if (bad) return say(bad, true)
-  const where = state.where
   let plan = null
   if (where === 'local' && desk) {
     try {
@@ -1312,14 +1335,11 @@ $('go').addEventListener('click', async () => {
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
   const runner = where === 'cloud' ? cloud : here
-  const frame = frameNow()
-  const input = await sendable(picture, frame)
-  const engine = engineFor(where)
+  const input = ask.input ?? (await sendable(ask.picture, ask.settings.frame))
+  if (active.size) return showTab('history')
   const take = {
-    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, engine, grade: state.grade,
-    ...legacyOf(), chip: state.chip, scale: scaleOf(pads), pads: { ...pads }, prompt: $('prompt').value.trim(), frame,
-    count: state.count, seed: Math.floor(Math.random() * 2 ** 31),
-    model: engine === 'ideogram' ? IDEOGRAM_NAME : RECIPE[where].name, input, inExt: input.type === 'image/png' ? 'png' : picture.ext, src: { w: picture.w, h: picture.h },
+    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, engine, ...ask.settings, seed: Math.floor(Math.random() * 2 ** 31),
+    model: engine === 'ideogram' ? IDEOGRAM_NAME : RECIPE[where].name, input, inExt: input.type === 'image/png' ? 'png' : ask.inExt,
     needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
@@ -1370,7 +1390,7 @@ $('go').addEventListener('click', async () => {
     say(err.message, true)
     if (!desk && (err.blocked || err.off)) showHelp(err)
   }
-})
+}
 
 async function keepRun(t, change) {
   await takeDb.update(t, (saved) => {
@@ -1404,7 +1424,7 @@ async function watch(take, job) {
       if (s) cloudTimes(take, s)
       const r = await job.hold(runner.poll(take.runId))
       if (r.state === 'waiting') misses = 0
-      if (r.state === 'failed') { fail(take, r.error); break }
+      if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
       if (r.state === 'done') {
         if (!r.files.length) { fail(take, 'The run finished with no picture.'); break }
         if (take.stage !== 'fetch') misses = 0
@@ -1633,7 +1653,7 @@ async function drawHistory() {
     const meta = [h('span', {}, ago(t.created)), h('span', {}, t.model ?? '')]
     if (t.state === 'failed' || !t.pictures?.length) {
       const stage = stagesOf(t).find((x) => x.id === t.failedAt)
-      shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.', payLink(t.pay))), where ? h('span', { class: 'tag' }, where) : null),
+      shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.', payLink(t.pay))), where ? h('span', { class: 'tag' }, where) : null),
         h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input ? h('comfy-button', { class: 'first', size: 'sm', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
       continue
     }
@@ -1673,12 +1693,13 @@ function restore(t, lay) {
 async function again(t, run) {
   if (picture?.blob !== t.input) {
     const ok = await setPicture(keepRef(t.input, new File([t.input], `picture.${t.inExt ?? 'png'}`, { type: t.input.type || 'image/png' })))
-    if (!ok) return
+    if (!ok) return false
   }
   restore(t)
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
   if (run) $('go').click()
   else say('Your picture and settings are back. Change anything, then Extend.')
+  return true
 }
 
 let examples = []
