@@ -182,7 +182,7 @@
         <li data-copy="removeBackgroundDetailsIntro">You drop in an image or a short video. The app finds the person, animal or thing in front and makes everything else transparent.</li>
         <li><b data-copy="removeBackgroundDetailsPicturesName">Images</b> <span data-copy="removeBackgroundDetailsPictures">can use RMBG 3.0 or BiRefNet, under Image model. RMBG 3.0 is picked first: it keeps soft edges like hair, glass and veils partly see-through, and gives a transparent PNG. It runs the same steps on Comfy Cloud and on This computer. It is a much bigger model: on Comfy Cloud it uses more credits than BiRefNet, and on This computer the first run downloads about 13.6 GB. Its license allows non-commercial use only.</span></li>
         <li><b data-copy="removeBackgroundDetailsBirefnetPicturesName">BiRefNet images</b> <span data-copy="removeBackgroundDetailsBirefnetPictures">use the BiRefNet model built into ComfyUI, the same steps on Comfy Cloud and on This computer, so both give the same cut-out. On Comfy Cloud it takes a few seconds and uses a few credits. You get a transparent PNG, and you can put it on white, black or green before you download.</span></li>
-        <li><b data-copy="removeBackgroundDetailsVideosName">Videos</b> <span data-copy="removeBackgroundDetailsVideos">use BiRefNet by default, the same model built into ComfyUI that BiRefNet images use. It cuts out every frame of the part you pick, on Comfy Cloud or on This computer. Every BiRefNet run shows three results side by side, each with its own download: the subject on green (an MP4 with sound), the transparent subject (a WEBM) and the black and white mask (an MP4, for video editors). Under your video you pick the part to use: 1 to 15 seconds at up to 1920 pixels on Comfy Cloud, 1 to 10 seconds at up to 1280 pixels on This computer. A clip with more than 30 frames a second gets a shorter part, so the number of frames stays the same. On Comfy Cloud it uses a few credits for the machine time; on This computer it is free and uses the same 0.4 GB model as BiRefNet images.</span></li>
+        <li><b data-copy="removeBackgroundDetailsVideosName">Videos</b> <span data-copy="removeBackgroundDetailsVideos">use BiRefNet by default, the same model built into ComfyUI that BiRefNet images use. It cuts out every frame of the part you pick, on Comfy Cloud or on This computer. Every BiRefNet run shows three results side by side: the subject on green (an MP4 with sound), the transparent subject (a WEBM) and the black and white mask (an MP4, for video editors). Under your video you pick the part to use: 1 to 15 seconds at up to 1920 pixels on Comfy Cloud, 1 to 10 seconds at up to 1280 pixels on This computer. A clip with more than 30 frames a second gets a shorter part, so the number of frames stays the same. On Comfy Cloud it uses a few credits for the machine time; on This computer it is free and uses the same 0.4 GB model as BiRefNet images.</span></li>
         <li><b data-copy="removeBackgroundDetailsOtherVideoName">Other video models</b> <span data-copy="removeBackgroundDetailsOtherVideo">under Video model you can pick Bria, on Comfy Cloud only. It takes up to 60 seconds and costs 5 cents of credits per second. On Transparent it also gives you the mask; on a color it gives only the MP4. Only the part you pick is cut out and paid for. The app sends just that part when your browser can cut the file; otherwise it sends the whole file and ComfyUI cuts it.</span></li>
         <li><b data-copy="removeBackgroundDetailsLocalName">This computer</b> <span data-copy="removeBackgroundDetailsLocal">sends the same steps to the ComfyUI running on your computer. In Comfy Desktop, the first run of each model downloads it for you: 13.6 GB for RMBG 3.0, 0.4 GB for BiRefNet. It is free and nothing leaves your computer.</span></li>
         <li data-copy="removeBackgroundDetailsCors">Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
@@ -209,6 +209,7 @@ import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { exampleRatio } from '/apps/lib/card-media.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
+import { localFile, localResults } from '/apps/lib/local-results.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, examplesAsSamples, mediaField, sampleAsFile } from '/apps/lib/media-input.js'
@@ -1031,9 +1032,10 @@ async function drawPrice() {
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}${kind === 'video' ? ` ${copy('removeBackgroundPriceFor', { secs: keptSeconds().toFixed(1) })}` : ''}` : ''
 }
 
-const takeDb = takeStore(APP)
+const results = localResults([{ blob: 'result', file: 'file' }, { list: 'extras', blob: 'blob', file: 'file' }])
+const takeDb = takeStore(APP, { stored: results.stored })
 const saveTake = (t) => takeDb.save(t)
-const allTakes = () => takeDb.all()
+const allTakes = async () => results.fill(await takeDb.all())
 const dropTake = (t) => takeDb.drop(t)
 
 const STAGES = [
@@ -1261,8 +1263,11 @@ async function watch(take, job) {
           drawLive(take)
         }))
         const extras = []
-        for (const x of more) extras.push({ kind: OUT_NODES[x.node], name: x.filename, file: take.where === 'local' ? x : null, blob: await job.hold(runner.fetch(x)) })
-        Object.assign(take, { state: 'done', result, resultName: f.filename, extras, file: take.where === 'local' ? f : null, finished: Date.now() })
+        for (const x of more) {
+          const blob = await job.hold(runner.fetch(x))
+          extras.push({ kind: OUT_NODES[x.node], name: x.filename, file: take.where === 'local' ? localFile(x, blob) : null, blob })
+        }
+        Object.assign(take, { state: 'done', result, resultName: f.filename, extras, file: take.where === 'local' ? localFile(f, result) : null, finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
@@ -1409,6 +1414,8 @@ function media(kind, src, alt, ext, file) {
   return h('img', { src, alt, loading: 'lazy', ...comfyFileAttr(file) })
 }
 const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('removeBackgroundOpenInComfy')) : null
+const opensHere = (t) => t.where === 'local' && document.body.classList.contains('outputs-modal')
+const openHere = () => h('comfy-button', { variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle'), onclick: (e) => e.currentTarget.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen'))
 const versionLabel = (t, v) => (v.kind === 'color' ? BG[t.bg].label() : v.kind === 'mask' ? copy('removeBackgroundMask') : BG.transparent.label())
 function versionsOf(t) {
   const main = { kind: t.bg === 'transparent' ? 'layer' : 'color', blob: t.result, name: t.resultName, main: true }
@@ -1506,9 +1513,10 @@ function videoResult(t) {
   const cmp = t.source ? slider(after, before) : null
   if (cmp && main.kind === 'layer') cmp.classList.add('bg-transparent')
   const step = cmp ? inStep(after, before, t.from ?? 0) : null
-  const keep = h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download' })
+  const opens = opensHere(t)
+  const keep = opens ? openHere() : h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download' })
   const shown = () => versions.filter((v) => look.view === 'all' || v.kind === look.view || ((look.view === 'compare' || look.view === 'original') && v.main))
-  keep.addEventListener('click', () => {
+  if (!opens) keep.addEventListener('click', () => {
     for (const v of shown()) save(v.blob, `cutout-${t.id}-${v.kind === 'color' ? t.bg : v.kind}.${extOfVersion(v)}`)
   })
   const views = [...(versions.length > 1 ? [['all', copy('removeBackgroundAll')]] : []), ...versions.map((v) => [v.kind, versionLabel(t, v)]), ...(cmp ? [['compare', copy('extendViewCompare')], ['original', copy('extendViewOriginal')]] : [])]
@@ -1530,7 +1538,7 @@ function videoResult(t) {
       if (comparing) step.start()
       else step.stop()
     }
-    keep.textContent = copy(key === 'all' ? 'removeBackgroundDownloadAll' : 'extendDownload')
+    if (!opens) keep.textContent = copy(key === 'all' ? 'removeBackgroundDownloadAll' : 'extendDownload')
   }, [tryAgain(t), openButton(t), keep])
   return h('figure', { class: 'card' }, h('div', { class: 'shot' }, trio, cmp), dock, metaOf(t))
 }
@@ -1542,15 +1550,23 @@ function pictureResult(t) {
   const cut = media('image', cutUrl, copy('removeBackgroundCutOutAlt', { name: t.name }), 'png', t.file)
   const cmp = t.source ? slider(h('img', { src: cutUrl, alt: copy('removeBackgroundCutOutAlt', { name: t.name }) }), h('img', { src: urlOf(`${t.id}-src`, t.source), alt: copy('extendViewOriginal') })) : null
   const shot = h('div', { class: `shot bg-${look.bg}` }, cut, cmp)
+  const opens = opensHere(t) ? openHere() : null
   const keep = h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download' }, copy('extendDownload'))
   keep.addEventListener('click', async () => {
     const base = `cutout-${t.id}`
     if (look.bg !== 'transparent') return save(await flatten(t.result, BG[look.bg].css), `${base}-${look.bg}.png`)
     save(t.result, `${base}.png`)
   })
+  const opensFor = (bg) => {
+    if (!opens) return
+    opens.hidden = bg !== 'transparent'
+    keep.hidden = !opens.hidden
+  }
+  opensFor(look.bg)
   const squares = backgroundPicker(PICTURE_BACKGROUNDS, look.bg, 'icon', (bg) => {
     look.bg = bg
     shot.className = `shot bg-${bg}`
+    opensFor(bg)
   })
   const views = cmp ? [['new', copy('extendViewResult')], ['compare', copy('extendViewCompare')], ['original', copy('extendViewOriginal')]] : []
   const sourceUrl = t.source ? urlOf(`${t.id}-src`, t.source) : null
@@ -1564,7 +1580,7 @@ function pictureResult(t) {
       cmp.hidden = key !== 'compare'
       cmp.dataset.view = key === 'compare' ? 'compare' : 'new'
     }
-  }, [tryAgain(t), openButton(t), keep], squares)
+  }, [tryAgain(t), openButton(t), opens, keep], squares)
   return h('figure', { class: 'card' }, shot, dock, metaOf(t))
 }
 function resultCard(t) {
@@ -1607,7 +1623,7 @@ async function drawHistory() {
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: copy('removeBackgroundPageClosed'), failedAt: t.stage }); saveTake(t) }
     }
     if (!stage.shows(t)) continue
-    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'failed' ? 'failed' : 'done', title: whatOf(t) }
+    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'failed' ? 'failed' : 'done', title: whatOf(t), thumb: results.thumb(stored) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     if (run.state === 'failed') {
       const where = stagesOf(t).find((x) => x.id === t.failedAt)
@@ -1671,6 +1687,7 @@ async function again(t) {
 
 
 async function ownerChanged() {
+  results.forget()
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
   liveCards.clear()

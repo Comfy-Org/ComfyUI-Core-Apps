@@ -195,6 +195,8 @@ import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
+import { localFile, localResults } from '/apps/lib/local-results.js'
+import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
@@ -675,9 +677,10 @@ function drawMissing() {
   showModelHelp(missing, copy('productSwapDownloadThen'))
 }
 
-const takeDb = takeStore(APP)
+const results = localResults([{ blob: 'result', file: 'file' }, { blob: 'source', file: 'sourceFile', optional: true }])
+const takeDb = takeStore(APP, { stored: results.stored })
 const saveTake = (t) => takeDb.save(t)
-const allTakes = () => takeDb.all()
+const allTakes = async () => results.fill(await takeDb.all())
 const dropTake = (t) => takeDb.drop(t)
 
 const WHERE_KEY = `${APP}:where`
@@ -1373,7 +1376,7 @@ async function watch(take, job) {
         drawLive(take)
         const clip = await job.hold(runner.fetch(result, (done, total) => { take.bytes = { done, total: total || done }; drawLive(take) }))
         const part = source ? await job.hold(runner.fetch(source).catch(() => null)) : null
-        Object.assign(take, { state: 'done', result: clip, source: part, finished: Date.now() })
+        Object.assign(take, { state: 'done', result: clip, source: part, file: take.where === 'local' ? localFile(result, clip) : null, sourceFile: take.where === 'local' ? localFile(source, part) : null, finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
@@ -1446,9 +1449,9 @@ function drawLive(t) {
 setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
 
 
-function compare({ before, after, poster, follow = false }) {
+function compare({ before, after, poster, follow = false, file }) {
   const make = (src, cls) => {
-    const v = h('video', { class: cls, src, loop: '', playsinline: '', ...(follow ? { preload: 'none' } : { autoplay: '', preload: 'auto' }), ...(poster && cls === 'after' ? { poster } : {}) })
+    const v = h('video', { class: cls, src, loop: '', playsinline: '', ...(follow ? { preload: 'none' } : { autoplay: '', preload: 'auto' }), ...(poster && cls === 'after' ? { poster } : {}), ...(cls === 'after' ? comfyFileAttr(file) : {}) })
     v.muted = true
     return v
   }
@@ -1507,13 +1510,13 @@ async function drawHistory() {
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
     if (!stage.shows(t)) continue
-    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: t.prompt }
+    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: t.prompt, thumb: results.thumb(stored) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     let shot
     if (t.state === 'done') {
       shot = h('div', { class: 'shot' }, t.source
-        ? compare({ before: urlOf(`${t.id}s`, t.source), after: urlOf(`${t.id}r`, t.result) }).box
-        : h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }))
+        ? compare({ before: urlOf(`${t.id}s`, t.source), after: urlOf(`${t.id}r`, t.result), file: t.file }).box
+        : h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '', ...comfyFileAttr(t.file) }))
     } else {
       const at = stagesOf(t).find((x) => x.id === t.failedAt)
       shot = h('div', { class: 'shot' }, h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))))
@@ -1568,6 +1571,7 @@ async function recreate(ex) {
 
 
 async function ownerChanged() {
+  results.forget()
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
   liveCards.clear()

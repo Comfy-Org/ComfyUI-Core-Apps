@@ -264,6 +264,7 @@ import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereText } from '/apps/lib/where.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
+import { localFile, localResults } from '/apps/lib/local-results.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
@@ -1170,9 +1171,10 @@ async function drawPrice() {
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
 }
 
-const takeDb = takeStore(APP)
+const results = localResults([{ blob: 'pictures', file: 'files', many: true }])
+const takeDb = takeStore(APP, { stored: results.stored })
 const saveTake = (t) => takeDb.save(t)
-const allTakes = () => takeDb.all()
+const allTakes = async () => results.fill(await takeDb.all())
 
 function stagesOf(t) {
   const cloudRun = t.where === 'cloud'
@@ -1417,7 +1419,7 @@ async function watch(take, job) {
             drawLive(take)
           })))
         }
-        Object.assign(take, { state: 'done', pictures, files: take.where === 'local' ? r.files : [], finished: Date.now() })
+        Object.assign(take, { state: 'done', pictures, files: take.where === 'local' ? r.files.map((f, i) => localFile(f, pictures[i])) : [], finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
@@ -1625,7 +1627,7 @@ async function drawHistory() {
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
     if (!board.shows(t)) continue
-    const run = { id: t.id, created: t.created, title: summaryOf(t) }
+    const run = { id: t.id, created: t.created, title: summaryOf(t), thumb: results.thumb(t) }
     if (t.state === 'waiting') { shown.push({ ...run, state: 'waiting', live: liveCard(t) }); continue }
     const where = whereText(t)
     const meta = [h('span', {}, ago(t.created)), h('span', {}, t.model ?? '')]
@@ -1714,6 +1716,7 @@ async function recreate(ex) {
 
 
 async function ownerChanged() {
+  results.forget()
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
   for (const b of befores.values()) b.then((u) => URL.revokeObjectURL(u), () => {})

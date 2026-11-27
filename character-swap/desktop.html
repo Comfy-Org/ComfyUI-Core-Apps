@@ -211,6 +211,7 @@ import { drawWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
+import { localFile, localResults } from '/apps/lib/local-results.js'
 import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { byUser } from '/apps/lib/panel.js'
@@ -709,9 +710,10 @@ function drawMissing() {
   showModelHelp(missing, 'Download, then press Connect:')
 }
 
-const takeDb = takeStore(APP)
+const results = localResults([{ blob: 'result', file: 'file' }, { blob: 'source', file: 'sourceFile', optional: true }])
+const takeDb = takeStore(APP, { stored: results.stored })
 const saveTake = (t) => takeDb.save(t)
-const allTakes = async () => (await takeDb.all()).map((t) => ({ ...t, model: t.model ?? 'seedance', where: t.where ?? 'cloud', secs: t.secs ?? t.length }))
+const allTakes = async () => results.fill((await takeDb.all()).map((t) => ({ ...t, model: t.model ?? 'seedance', where: t.where ?? 'cloud', secs: t.secs ?? t.length })))
 const dropTake = (t) => takeDb.drop(t)
 
 const WHERE_KEY = `${APP}:where`
@@ -1410,7 +1412,7 @@ async function watch(take, job) {
         drawLive(take)
         const clip = await job.hold(runner.fetch(result, (done, total) => { take.bytes = { done, total: total || done }; drawLive(take) }))
         const part = source ? await job.hold(runner.fetch(source).catch(() => null)) : null
-        Object.assign(take, { state: 'done', result: clip, source: part, file: take.where === 'local' ? result : null, finished: Date.now() })
+        Object.assign(take, { state: 'done', result: clip, source: part, file: take.where === 'local' ? localFile(result, clip) : null, sourceFile: take.where === 'local' ? localFile(source, part) : null, finished: Date.now() })
         if (take.where === 'cloud') keepInAccount(take.runId)
       }
     } catch (err) {
@@ -1522,7 +1524,7 @@ async function drawHistory() {
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
     if (!stage.shows(t)) continue
-    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: captionOf(t) }
+    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: captionOf(t), thumb: results.thumb(stored) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t), wait: () => waitLines(t) }); continue }
     const tag = h('span', { class: 'tag' }, tagText(t))
     let shot
@@ -1594,12 +1596,17 @@ function resultDock(t, result, pair) {
   }
   const views = pair ? h('comfy-toggle-group', { value: look.view, role: 'group', 'aria-label': 'View', onchange: (e) => show(e.target.value) }, ...VIEWS.map(([view, label, title]) => h('option', { value: view, title }, label))) : null
   show(pair ? look.view : 'new')
-  const file = h('a', { href: urlOf(`${t.id}r`, t.result), download: `character-swap-${t.id}.mp4`, hidden: '' })
   return h('div', { class: 'ed-dock', role: 'group', 'aria-label': 'Result' },
     views ? h('div', { class: 'ed-views' }, views) : null,
     h('div', { class: 'ed-actions' },
       openButton(t),
-      h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download', onclick: () => file.click() }, 'Download'), file))
+      ...keepButton(t)))
+}
+function keepButton(t) {
+  if (t.where === 'local' && document.body.classList.contains('outputs-modal'))
+    return [h('comfy-button', { variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle', {}, 'Open it in Comfy Desktop'), onclick: (e) => e.currentTarget.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen', {}, 'Open'))]
+  const file = h('a', { href: urlOf(`${t.id}r`, t.result), download: `character-swap-${t.id}.mp4`, hidden: '' })
+  return [h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download', onclick: () => file.click() }, 'Download'), file]
 }
 
 async function keepInAccount(runId) {
@@ -1657,6 +1664,7 @@ async function recreate(ex) {
 
 
 async function ownerChanged() {
+  results.forget()
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
   liveCards.clear()

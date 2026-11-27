@@ -151,7 +151,7 @@
         <li data-copy="productAdsHowLocalPhotos">Your photos go to your ComfyUI on this computer. Nothing goes to Comfy's servers, and you need no sign-in or credits.</li>
         <li data-copy="productAdsHowLocalWriter">Qwen 3.5, an open-source model, looks at your photos and writes one prompt in the form MiniMax H3 reads best: what to keep from each photo, then each shot with its camera move and cut time, then the sound and the music. Direction, when you fill it in, steers it.</li>
         <li data-copy="productAdsHowLocalFilmer">MiniMax H3 with the Pika H3 Flex LoRA films the whole ad in one pass from that prompt and all of your photos, with its own sound, at 768p.</li>
-        <li data-copy="productAdsHowLocalLands">The ad lands here, newest first, marked This computer, with Download. It stays on this computer.</li>
+        <li data-copy="productAdsHowLocalLands">The ad lands here, newest first, marked This computer. It is saved in the output folder of your ComfyUI and stays on this computer. In Comfy Desktop, click the ad to open it from that folder.</li>
       </ol>
       <p data-copy="productAdsHowLocalOwn">To write the prompt yourself, open Advanced and fill in Prompt. Edit and reuse on a finished ad copies its prompt there.</p>
       <p data-copy="productAdsHowLocalSize">The open models take about 52 GB. In Comfy Desktop, the first run downloads them one time. With your own ComfyUI in a browser, you install them yourself: Connect lists each file and the models folder it goes in.</p>
@@ -174,6 +174,8 @@ import { queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
+import { localFile, localResults } from '/apps/lib/local-results.js'
+import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { drawWords, dropWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
@@ -470,9 +472,10 @@ function drawMissing() {
   showModelHelp(missing, () => copy('productAdsDownloadThenConnect'))
 }
 
-const adStore = adStores(APP, takeStore)
+const results = localResults([{ blob: 'result', file: 'file' }])
+const adStore = adStores(APP, (name) => takeStore(name, { stored: results.stored }))
 const saveAd = (a) => adStore.save(a)
-const allAds = () => adStore.all()
+const allAds = async () => results.fill(await adStore.all())
 
 const SAMPLES = {
   sonus: { photos: ['/apps/product-ads/sonus.jpg', '/apps/product-ads/sonus-scene.jpg'] },
@@ -1337,7 +1340,7 @@ async function makeLocalAd(t, job) {
   t.bytes = here.live ? { done: 0, total: 0 } : null
   drawLive(t)
   const video = await bring(t, job, result, (done, total) => { t.bytes = { done, total }; drawLive(t) })
-  Object.assign(t, { state: 'done', result: video, finished: Date.now() })
+  Object.assign(t, { state: 'done', result: video, file: localFile(result, video), finished: Date.now() })
   learnLocalSpeed(t)
 }
 
@@ -1499,7 +1502,7 @@ async function drawHistory() {
       else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: t.stage === 'upload' ? 'The page closed before the upload finished.' : 'The page closed before it finished.', failedAt: t.stage }); saveAd(t) }
     }
     if (!stage.shows(t)) continue
-    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: titleOf(t) }
+    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: titleOf(t), thumb: results.thumb(stored) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     shown.push({ ...run, view: h('div', {}, adCard(t)) })
   }
@@ -1510,7 +1513,7 @@ function adCard(t) {
   const box = `aspect-ratio: ${aspect(t.ratio)}`
   let shot
   if (t.state === 'done') {
-    shot = h('div', { class: 'shot', style: box }, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '' }), tag)
+    shot = h('div', { class: 'shot', style: box }, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', loop: '', playsinline: '', autoplay: '', controls: '', ...comfyFileAttr(t.file) }), tag)
   } else {
     const view = viewOf(t)
     const where = view.stages.find((x) => x.id === t.failedAt)
@@ -1590,6 +1593,7 @@ async function recreate(ex) {
 
 
 async function ownerChanged() {
+  results.forget()
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
   for (const id of liveCards.keys()) dropWords(`live ${id}`)
