@@ -18,12 +18,12 @@
   .card { overflow: hidden; margin: 0; }
   .shot { position: relative; }
   .shot > img, .shot > video { display: block; width: 100%; }
-  .shot.bg-transparent, .cs-view .shot.bg-transparent > :is(img, video):not(.inset) { background: repeating-conic-gradient(var(--muted-foreground) 0 25%, var(--foreground) 0 50%) 0 0 / 20px 20px; }
-  .shot.bg-white, .cs-view .shot.bg-white > :is(img, video):not(.inset) { background: var(--foreground); }
-  .shot.bg-black, .cs-view .shot.bg-black > :is(img, video):not(.inset) { background: #000000; }
-  .shot.bg-green, .cs-view .shot.bg-green > :is(img, video):not(.inset) { background: #00b140; }
+  .shot.bg-transparent, .cs-view .shot.bg-transparent > :is(img, video) { background: repeating-conic-gradient(var(--muted-foreground) 0 25%, var(--foreground) 0 50%) 0 0 / 20px 20px; }
+  .shot.bg-white, .cs-view .shot.bg-white > :is(img, video) { background: var(--foreground); }
+  .shot.bg-black, .cs-view .shot.bg-black > :is(img, video) { background: #000000; }
+  .shot.bg-green, .cs-view .shot.bg-green > :is(img, video) { background: #00b140; }
   .cs-view .shot[class*='bg-'] { background: none; }
-  .shot > .inset { position: absolute; right: 8px; bottom: 8px; width: 26%; max-height: 40%; object-fit: cover; border-radius: 8px; border: 2px solid var(--window); background: var(--window); }
+  #examples .shot { background: repeating-conic-gradient(var(--muted-foreground) 0 25%, var(--foreground) 0 50%) 0 0 / 20px 20px; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--subtle-foreground); font-size: 12px; }
   .row .push { margin-left: auto; }
   .swatches { display: flex; gap: 2px; }
@@ -208,7 +208,7 @@ import { comboOptions } from '/apps/lib/object-info.js'
 import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
-import { exampleRatio } from '/apps/lib/card-media.js'
+import { showExamples } from '/apps/lib/example-grid.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
 import { createStage } from '/apps/lib/create.js'
@@ -1424,7 +1424,6 @@ function backgroundPicker(keys, now, size, onPick) {
   }
   return h('div', { class: 'swatches', role: 'group', 'aria-label': copy('removeBackgroundBackground') }, ...buttons)
 }
-const swatches = (shot) => backgroundPicker(Object.keys(BG), 'transparent', 'icon-sm', (bg) => { shot.className = `shot bg-${bg}` })
 function media(kind, src, alt, ext, file) {
   if (kind === 'video') {
     const v = h('video', { src, muted: '', autoplay: '', loop: '', playsinline: '', 'aria-label': alt, ...comfyFileAttr(file) })
@@ -1665,16 +1664,7 @@ async function readExamples() {
     examples = apps.find((a) => a.id === APP)?.examples ?? []
   } catch {}
 }
-function drawExamples() {
-  if (!examples.length) { $('examples').replaceChildren(h('p', { style: 'color:#71717a' }, copy('removeBackgroundNoExamples'))); return }
-  $('examples').replaceChildren(h('div', { class: 'grid' }, ...examples.map((ex) => {
-    const kind = ex.kind === 'video' ? 'video' : 'image'
-    const shot = h('div', { class: 'shot bg-transparent' }, media(kind, ex.src, ex.title, extOf(ex.src, '')), h('span', { class: 'tag' }, ex.made ?? ''),
-      ex.remix?.file && kind === 'image' ? h('img', { class: 'inset', src: ex.remix.file, alt: copy('before'), loading: 'lazy' }) : null)
-    return h('figure', { class: 'card', style: exampleRatio(ex, { full: true }) }, shot,
-      h('figcaption', { class: 'cap' }, h('p', {}, ex.title), h('div', { class: 'row' }, swatches(shot), h('comfy-button', { class: 'push', size: 'sm', 'data-example-use': '', onclick: () => recreate(ex) }, copy('removeBackgroundRecreate')))))
-  })))
-}
+const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
 async function recreate(ex) {
   const r = ex.remix ?? {}
   if (!r.file) return
