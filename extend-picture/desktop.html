@@ -257,7 +257,7 @@ import { memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
-import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
+import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
@@ -1704,10 +1704,7 @@ async function again(t, run) {
 
 let examples = []
 async function readExamples() {
-  try {
-    const apps = await (await fetch('/apps/apps.json')).json()
-    examples = apps.find((a) => a.id === APP)?.examples ?? []
-  } catch {}
+  examples = (await pageApp())?.examples ?? []
 }
 function remixPads(w, hgt, r) {
   if (r.pads) return { l: Math.round(w * (r.pads.l ?? 0)), t: Math.round(hgt * (r.pads.t ?? 0)), r: Math.round(w * (r.pads.r ?? 0)), b: Math.round(hgt * (r.pads.b ?? 0)) }

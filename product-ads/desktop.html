@@ -167,7 +167,7 @@ import { holdInputs, memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
-import { cloudPrompt, deskRun, failStep, reportRunFailures, track } from '/apps/lib/track.js'
+import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
 import { downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
@@ -1584,8 +1584,7 @@ async function keepInAccount(runId) {
 }
 let examples = []
 async function readExamples() {
-  const all = await fetch('/apps/apps.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => [])
-  examples = (Array.isArray(all) ? all : []).find((a) => a.id === 'product-ads')?.examples ?? []
+  examples = (await pageApp())?.examples ?? []
 }
 const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
 async function recreate(ex) {
