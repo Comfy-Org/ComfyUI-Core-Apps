@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Text to Image · Comfy</title>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<script type="module" src="/apps/ui/ui.js"></script>
+<script type="module" src="/apps/lib/tabs.js"></script>
+<script type="module" src="/apps/lib/zoom.js"></script>
+<script type="module" src="/apps/lib/example-wait.js"></script>
+<script type="module" src="/apps/lib/outputs.js"></script>
+<script type="module" src="/apps/lib/examples.js"></script>
+<script type="module" src="/apps/lib/how.js"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
+<style>
+  .addr comfy-text-input { flex: 1; min-width: 0; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  #promptBox .media-actions { align-items: center; }
+  .adv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .adv-grid > .wide { grid-column: 1 / -1; }
+  .adv-grid .label { margin-bottom: 6px; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .adv-reset { margin: 12px 0 0; text-align: right; }
+  .model-face { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .model-face > svg { flex: none; margin-left: auto; color: var(--muted-foreground); }
+  .model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .model-logo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--foreground); font-size: 11px; font-weight: 600; }
+  .model-logo img { width: 14px; height: 14px; object-fit: contain; filter: brightness(0) invert(1); }
+  .model-pop { position: fixed; inset: auto; margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); color: var(--foreground); font-size: var(--text-body); }
+  .model-pop:popover-open { display: flex; flex-direction: column; gap: 2px; }
+  .model-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 10px; border-radius: var(--radius-control); color: var(--foreground); text-align: left; }
+  .model-item:hover, .model-item[aria-selected="true"] { background: var(--secondary); }
+  .model-maker { margin-left: auto; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+  .model-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; }
+  .ratio-pop { overflow-y: auto; scrollbar-width: thin; }
+  .ratio-pop .model-item { height: 34px; }
+  .ratio-shape { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--muted-foreground); }
+  .ratio-value { flex: none; min-width: 40px; font-weight: 600; }
+  .ratio-name { color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .layout-pop { position: fixed; inset: auto; margin: 0; width: 288px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); box-shadow: var(--shadow-popover); color: var(--foreground); font-size: var(--text-body); }
+  .layout-pop:popover-open { display: flex; flex-direction: column; gap: 14px; }
+  .layout-title { color: var(--muted-foreground); }
+  .layout-seg button { flex-direction: column; height: 62px; gap: 6px; font-weight: 500; }
+  .layout-size { display: flex; align-items: center; gap: 8px; }
+  .layout-size > span { flex: none; width: 44px; color: var(--muted-foreground); }
+  .layout-size comfy-slider { flex: 1; min-width: 0; }
+  .feed-month { margin: 4px 2px 0; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .feed { display: flex; flex-direction: column; gap: 12px; }
+  .gen { padding: 12px; border-radius: var(--radius-card); background: var(--secondary); }
+  .gen-head { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 10px; }
+  .gen-prompt { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-ui); text-overflow: ellipsis; white-space: nowrap; }
+  .gen-acts { display: flex; flex: none; gap: 2px; }
+  .gen-meta { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+  .gen-chip { padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--foreground); font-size: 11px; font-weight: 600; }
+  .gen-pics { display: flex; flex-wrap: wrap; gap: 10px; }
+  .gen-pics .card.pic { flex: 0 0 auto; height: var(--pic-height, 190px); max-width: 100%; aspect-ratio: var(--pic-ratio, 1); background: var(--window); }
+  .pic .shot { width: 100%; height: 100%; background: none; }
+  #history .feed .gen-pics .card.pic .shot > img { width: 100%; height: 100%; object-fit: cover; }
+  .gen-pics.flat { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--pic-height, 190px) * 1.15), 1fr)); gap: 8px; align-items: start; }
+  .gen-pics.flat .card.pic { width: 100%; height: auto; }
+  .pic-chip.logo { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; }
+  .pic-chip.logo img { width: 12px; height: 12px; object-fit: contain; filter: brightness(0) invert(1); }
+  .pic-info { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; pointer-events: none; }
+  .pic-chip { padding: 2px 7px; border-radius: 999px; background: var(--media-overlay); color: var(--foreground); font-size: 11px; font-weight: 600; line-height: 16px; backdrop-filter: blur(6px); }
+  .gen-pics .card.pic { container-type: inline-size; }
+  .pic-tools { position: absolute; display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 16px); gap: 2px; padding: 2px; border-radius: var(--radius-control); background: var(--media-overlay-strong); backdrop-filter: blur(6px); transition: opacity 0.15s; }
+  .pic-tools.top { top: 8px; right: 8px; }
+  .pic-tools.bottom { right: 8px; bottom: 8px; }
+  @media (hover: hover) {
+    .pic:not(:hover, :focus-within, :has(comfy-menu[open])) .pic-tools { opacity: 0; }
+    .gen:not(:hover, :focus-within) .gen-acts { opacity: 0; }
+  }
+  @container (max-width: 210px) { .pic-word { display: none; } }
+  @container (max-width: 112px) { .pic-info .pic-chip:not(.logo) { display: none; } }
+  .pic.ghost { display: grid; place-items: center; }
+  .pic.ghost .wait { position: absolute; inset: 0; }
+  .gen .fail { min-height: 120px; border-radius: var(--radius-card); }
+  .gen-foot { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+  .feed-more { display: flex; justify-content: center; }
+  .view { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+  .view .shot { border-radius: var(--radius-card); overflow: hidden; }
+  .view img { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: var(--window); }
+  .view-side { display: flex; flex-direction: column; gap: 10px; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .view-side p { margin: 0; color: var(--foreground); overflow-wrap: anywhere; }
+  .view-side dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+  .view-side dd { margin: 0; color: var(--foreground); text-align: right; }
+  .rename { display: flex; gap: 8px; }
+  .rename comfy-text-input { flex: 1; min-width: 0; }
+  @media (max-width: 720px) { .view { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="panel">
+    <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>Text to Image</b><span>Write what you want to see and get images. On Comfy Cloud or your own computer.</span></div></div>
+
+    <div>
+      <div class="label" data-copy="whereRunOn">Run on</div>
+      <div class="seg run-on" id="where">
+        <button class="on" data-where="cloud" data-track="where-cloud"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" data-track="where-local"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
+      </div>
+    </div>
+
+    <div class="local" id="localBox" hidden>
+      <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
+      <div class="addr"><comfy-text-input id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"></comfy-text-input><comfy-button id="connect"><span data-copy="productSwapConnect">Connect</span></comfy-button></div>
+      <p class="conn" id="conn"></p>
+      <div class="help" id="help" hidden></div>
+    </div>
+
+    <div>
+      <div class="label" data-copy="textToImageModel">Model</div>
+      <comfy-button id="modelOpen" wide aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="modelFace"></span></comfy-button>
+    </div>
+
+    <div id="promptBox">
+      <div class="field-head">
+        <div class="label" data-copy="textToImagePrompt">Prompt</div>
+        <div class="media-actions">
+          <comfy-button id="enhance" variant="textonly" size="icon-sm" tooltip="Enhance prompt" data-track="enhance"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></comfy-button>
+          <comfy-button id="describe" variant="textonly" size="icon-sm" tooltip="Upload image to describe" data-track="describe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg></comfy-button>
+          <comfy-button id="clearPrompt" variant="textonly" size="icon-sm" tooltip="Clear the prompt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></comfy-button>
+        </div>
+      </div>
+      <comfy-textarea id="prompt" rows="10" resize="vertical" aria-label="Prompt" data-copy-label="textToImagePrompt" placeholder="A lighthouse on a cliff at dawn, soft fog, film photo" data-copy-placeholder="textToImagePromptPlaceholder"></comfy-textarea>
+      <input type="file" id="describeFile" accept="image/*" hidden data-stage-skip>
+    </div>
+
+    <div class="pair">
+      <div>
+        <div class="label" data-copy="textToImageRatio">Ratio</div>
+        <comfy-button id="ratioOpen" wide aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="ratioFace"></span></comfy-button>
+      </div>
+      <div>
+        <div class="label" data-copy="textToImageImages">Images</div>
+        <comfy-toggle-group id="count" value="1">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </comfy-toggle-group>
+      </div>
+    </div>
+
+    <div>
+      <div class="label"><span data-copy="textToImageResolution">Resolution</span><span class="optional" id="sizeNote"></span></div>
+      <comfy-toggle-group id="size" value="1k"></comfy-toggle-group>
+    </div>
+
+    <div id="turboBox" hidden><comfy-checkbox id="turbo"><span data-copy="textToImageTurbo">Turbo</span></comfy-checkbox></div>
+
+    <details class="adv" id="advBox">
+      <summary data-copy="advanced">Advanced</summary>
+      <div class="adv-grid">
+        <div class="wide">
+          <div class="label" data-copy="textToImageSeed">Seed</div>
+          <comfy-text-input id="seed" spellcheck="false" aria-label="Seed" data-copy-label="textToImageSeed" placeholder="Random" data-copy-placeholder="textToImageRandom"></comfy-text-input>
+        </div>
+        <div id="stepsBox">
+          <div class="label" data-copy="textToImageSteps">Steps</div>
+          <comfy-text-input id="steps" spellcheck="false" aria-label="Steps" data-copy-label="textToImageSteps"></comfy-text-input>
+        </div>
+        <div id="cfgBox">
+          <div class="label" data-copy="textToImageCfg">CFG</div>
+          <comfy-text-input id="cfg" spellcheck="false" aria-label="CFG" data-copy-label="textToImageCfg"></comfy-text-input>
+        </div>
+        <div id="samplerBox">
+          <div class="label" data-copy="textToImageSampler">Sampler</div>
+          <comfy-select id="sampler" size="md" aria-label="Sampler" data-copy-label="textToImageSampler"></comfy-select>
+        </div>
+        <div id="schedulerBox">
+          <div class="label" data-copy="textToImageScheduler">Scheduler</div>
+          <comfy-select id="scheduler" size="md" aria-label="Scheduler" data-copy-label="textToImageScheduler"></comfy-select>
+        </div>
+      </div>
+      <div class="adv-reset"><comfy-button id="advReset" size="md"><span data-copy="reset">Reset</span></comfy-button></div>
+    </details>
+
+    <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
+    <p class="status" id="status"></p>
+  </aside>
+
+  <main class="main">
+    <div class="tab-row"></div>
+    <template id="how-short" data-models="minimax-h3,qwen-image-2.1,krea-2,flux-3-klein" data-title="How Text to Image works" data-title-line="textToImageHowTitle">
+      <ol class="how-steps">
+        <li data-icon="sparkles"><b data-line="textToImageHowWrite">Write a prompt</b><p data-line="textToImageHowWriteNote">Say what is in the image, its style and its light. Or upload an image and the app describes it.</p></li>
+        <li data-icon="frame"><b data-line="textToImageHowPick">Pick the model, ratio and resolution</b><p data-line="textToImageHowPickNote">Each model has its own sizes and settings.</p></li>
+        <li data-icon="cloud"><b data-line="howPickWhere">Pick where it runs</b><p data-line="howWhereFastFree">Comfy Cloud is fast. This computer is free.</p></li>
+      </ol>
+      <div class="how-good">
+        <b data-line="howGoodToKnow">Good to know</b>
+        <ul>
+          <li data-line="textToImageHowTurbo">Turbo makes an image in fewer steps. It is faster and a little less detailed.</li>
+          <li data-line="textToImageHowEnhance">Enhance rewrites your prompt into a full description in the box, so you can edit it before you generate.</li>
+          <li data-line="textToImageHowSeed">Leave Seed empty for new images each time. Put a number to make the same image again.</li>
+        </ul>
+      </div>
+    </template>
+    <section id="history">
+      <div class="feed" id="feed"></div>
+      <div id="stageRoot" hidden></div>
+    </section>
+    <section id="examples" hidden></section>
+  </main>
+</div>
+
+<script type="module">
+import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
+import { openLive, readMessage } from '/apps/lib/live.js'
+import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
+import { payLink } from '/apps/lib/credits.js'
+import { cloudClient } from '/apps/lib/cloud-client.js'
+import { memoryFail } from '/apps/lib/gpu-fit.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
+import { whereLabel } from '/apps/lib/where.js'
+import { fillCopy, t as copy } from '/apps/lib/copy.js'
+import { comboOptions } from '/apps/lib/object-info.js'
+import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js'
+import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { comfyFileAttr } from '/apps/lib/outputs.js'
+import { zoomable } from '/apps/lib/zoom.js'
+import { localFile, localResults } from '/apps/lib/local-results.js'
+import { createStage } from '/apps/lib/create.js'
+import { showTab } from '/apps/lib/tabs.js'
+import { showExamples } from '/apps/lib/example-grid.js'
+import { byUser } from '/apps/lib/panel.js'
+import { takeDrops } from '/apps/lib/media-input.js'
+import { attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
+import { MODELS, READER_FILES, SAMPLERS, SCHEDULERS, buildGraph, describeGraph, enhanceGraph, sizeOf } from '/apps/text-to-image/models.js'
+await copyReady()
+const runs = ownedRuns(ownerChanged)
+const $ = (id) => document.getElementById(id)
+const h = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
+  n.append(...kids.filter((k) => k != null))
+  return n
+}
+const words = (key, english, values = {}) => {
+  const line = copy(key, values)
+  return line === key || line.endsWith(`.${key}`) ? english.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '') : line
+}
+const say = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('err', bad) }
+const ICONS = {
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  again: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  use: '<path d="m9 10-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+  row: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  original: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  square: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  minus: '<path d="M5 12h14"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>'
+}
+const icon = (name, size = 14) => {
+  const box = document.createElement('template')
+  box.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`
+  return box.content.firstElementChild
+}
+
+const APP = 'text-to-image'
+const NAME = 'Text to Image'
+const bridge = window.comfyDesktopApps
+const desk = localDesk(bridge)
+if (bridge || inDesktop()) {
+  document.body.classList.add('in-desktop')
+}
+else if (inHubPage()) document.body.classList.add('in-hub')
+const stage = createStage({ root: $('stageRoot'), assets: null })
+
+const RATIOS = [
+  ['1:1', 'Square'], ['16:9', 'Widescreen'], ['9:16', 'Vertical'], ['4:3', 'Classic'], ['3:4', 'Traditional'], ['3:2', 'Standard'], ['2:3', 'Portrait'],
+  ['5:4', 'Landscape'], ['4:5', 'Portrait'], ['16:10', 'Landscape'], ['10:16', 'Portrait'], ['21:9', 'Ultrawide'], ['2:1', 'Horizontal'], ['1:2', 'Vertical']
+]
+const SIZE_NAMES = { '1k': '1K', '1.5k': '1.5K', '2k': '2K', '4k': '4K' }
+const SPEED = {
+  moss: { load: 2, mp: () => 7 },
+  h3: { load: 3, mp: () => 0.8 },
+  qwen: { load: 2, mp: (turbo) => (turbo ? 3 : 9) },
+  krea: { load: 1, mp: () => 3 },
+  flux: { load: 7, mp: (turbo) => (turbo ? 0.6 : 3.7) },
+  sensenova: { load: 8, mp: (turbo) => (turbo ? 1.7 : 4.75) },
+  zimage: { load: 6, mp: () => 2 }
+}
+const TEXT_SECONDS = { describe: 8.5, enhance: 4 }
+const TEXT_LOAD = 2
+const isText = (t) => t.kind in TEXT_SECONDS
+const DESCRIBE_PIXELS = 1024 * 1024
+const MAX_DESCRIBE_BYTES = 50_000_000
+const OUT_NODES = ['save1', 'save2', 'save3', 'save4']
+const CLOUD_ONLY = ['flux']
+const LOGOS = { h3: '/icons/ai-models/minimax.svg', qwen: '/icons/ai-models/qwen.svg', krea: '/icons/ai-models/krea.svg', moss: '/icons/ai-models/moss.svg', sensenova: '/icons/ai-models/sensenova.svg', flux: '/icons/ai-models/bfl.svg', zimage: '/icons/ai-models/qwen.svg' }
+const LAYOUTS = ['row', 'original', 'square']
+const LAYOUT_NAMES = { row: 'Row', original: 'Original', square: 'Square' }
+const layoutWord = (id) => words(`textToImageLayout${LAYOUT_NAMES[id]}`, LAYOUT_NAMES[id])
+const ratioWord = (name) => words(`textToImageRatio${name}`, name)
+const SIZES = [140, 200, 280]
+const VIEW_KEY = `${APP}:view`
+const look = { layout: 'row', size: 1 }
+const MODEL_ORDER = ['h3', 'krea', 'moss', 'qwen', 'sensenova', 'flux', 'zimage'].filter((id) => MODELS[id])
+const modelOf = (id) => MODELS[id] ?? MODELS[MODEL_ORDER[0]]
+const megapixels = (w, hgt) => (w * hgt) / (1024 * 1024)
+const drawSeconds = (t) => SPEED[t.model].mp(t.turbo) * megapixels(t.w, t.hgt) * t.count
+const gpuSeconds = (t) => (isText(t) ? TEXT_SECONDS[t.kind] : SPEED[t.model].load + drawSeconds(t))
+
+const readable = (text) => (text?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? text ?? '').trim()
+const filesOf = (outputs) => Object.entries(outputs ?? {}).filter(([id]) => OUT_NODES.includes(id)).flatMap(([id, out]) => Object.values(out ?? {}).filter(Array.isArray).flat().filter((f) => f?.filename && f.type !== 'temp').map((f) => ({ ...f, node: id })))
+function textsOf(outputs) {
+  const text = {}
+  for (const [node, out] of Object.entries(outputs ?? {})) if (Array.isArray(out?.text)) text[node] = out.text.filter((x) => typeof x === 'string')
+  return text
+}
+const cloudApi = cloudClient({
+  auth: () => runs.auth(),
+  signInFirst: () => copy('removeBackgroundSignInFirst'),
+  signInAgain: () => copy('removeBackgroundSignInAgain'),
+  failed: (status, body) => copy('removeBackgroundCloudAnswered', { status, body: body.slice(0, 200) }),
+  noName: () => copy('removeBackgroundCloudNoName')
+})
+
+const DESKTOP_SIGN_IN = /^Sign in to Comfy/
+const desktopText = (err) => String(err?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+const deskRunOf = (id) => bridge.getRun(id).catch((err) => {
+  const text = desktopText(err)
+  throw DESKTOP_SIGN_IN.test(text) ? failStep(new Error(text, { cause: err }), 'sign_in') : err
+})
+const cloud = bridge
+  ? {
+      live: false,
+      signedIn: async () => !!(await bridge.getAuthState()).signedIn,
+      signIn: () => bridge.signIn(),
+      upload: async (blob, name) => (await bridge.uploadFile(new Uint8Array(await blob.arrayBuffer()), name)).name,
+      run: async (g) => (await deskRun(bridge, g)).runId,
+      async status(id) {
+        const r = await deskRunOf(id)
+        if (r.state !== 'waiting' || r.createdAt == null) return null
+        return { status: r.running ? 'in_progress' : 'pending', createdAt: r.createdAt, startedAt: r.startedAt ?? null }
+      },
+      poll: async (id) => {
+        const r = await deskRunOf(id)
+        return { state: r.state, error: r.error, files: (r.outputs ?? []).filter((f) => OUT_NODES.includes(f.node)), text: r.text ?? {} }
+      },
+      fetch: async (f) => {
+        const got = await bridge.getOutput({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        return new Blob([got.bytes], { type: got.type })
+      }
+    }
+  : {
+      live: true,
+      signedIn: async () => (await webAuth()).kind !== 'none',
+      async signIn() {
+        const auth = await webAuth()
+        if (auth.kind === 'none' && auth.canSignIn) await goSignIn()
+      },
+      upload: (blob, name) => cloudApi.upload(blob, name),
+      async run(g, clientId) {
+        const res = await cloudApi.submit(cloudPrompt(g, clientId))
+        const body = await res.json()
+        const bad = Object.values(body.node_errors ?? {})[0]
+        if (bad) throw failStep(new Error(copy('removeBackgroundCloudRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
+        if (!body.prompt_id) throw new Error(copy('removeBackgroundCloudNoStart'))
+        return body.prompt_id
+      },
+      async status(id) {
+        const res = await cloudApi.request(`/jobs/${id}`)
+        if (!res.ok) return null
+        const j = await res.json()
+        return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
+      },
+      async poll(id) {
+        const r = await cloudRunState(cloudApi.request, id)
+        return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs), text: textsOf(r.outputs) } : r
+      },
+      fetch: (f, onProgress) => cloudOutput(cloudApi.request, f, onProgress)
+    }
+
+const filesFor = (t) => (isText(t) ? READER_FILES : modelOf(t.model).files({ turbo: !!t.turbo }))
+const LOADERS = [...new Map([...Object.values(MODELS).flatMap((m) => [m.files({ turbo: false }), m.files({ turbo: true })].flat()), ...READER_FILES].map((f) => [f.node, f.field])).entries()]
+const ADDR_KEY = `${APP}:comfyui`
+const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
+let localFiles = {}
+let localReady = false
+let localLive = null
+const localNodes = new Map()
+async function local(path, init = {}) {
+  if (desk) {
+    let got
+    try {
+      got = await desk.localFetch({ method: init.method ?? 'GET', path, body: init.body, fileName: init.fileName })
+    } catch {
+      throw Object.assign(new Error(copy('productSwapDesktopUnreachable')), { off: true })
+    }
+    const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
+    if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
+    return res
+  }
+  let res
+  try {
+    res = await fetch(`${localUrl()}${path}`, { ...init, credentials: 'omit' })
+  } catch {
+    const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
+    throw up
+      ? Object.assign(new Error(copy('productSwapLocalBlocks', { url: localUrl() })), { blocked: true })
+      : Object.assign(new Error(copy('productSwapNothingAt', { urls: localUrl() })), { off: true })
+  }
+  if (res.status === 403) throw failStep(Object.assign(new Error(copy('productSwapTurnedAway')), { blocked: true }), 403)
+  if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
+  return res
+}
+const here = {
+  live: true,
+  async upload(blob, name) {
+    let init
+    if (desk) init = { method: 'POST', body: new Uint8Array(await blob.arrayBuffer()), fileName: name }
+    else {
+      const form = new FormData()
+      form.append('image', blob, name)
+      form.append('overwrite', 'true')
+      init = { method: 'POST', body: form }
+    }
+    const got = await (await local('/upload/image', init)).json()
+    return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
+  },
+  async run(g, clientId, tag) {
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+    const body = await res.json()
+    const bad = Object.values(body.node_errors ?? {})[0]
+    if (bad) throw failStep(new Error(copy('productSwapLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
+    return body.prompt_id
+  },
+  status: async () => null,
+  async poll(id) {
+    const r = await localRunState(local, id)
+    return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs).map((f) => ({ ...f, runId: id })), text: textsOf(r.outputs) } : r
+  },
+  async fetch(f, onProgress) {
+    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output', prompt_id: f.runId })
+    return readBlob(await local(`/view?${q}`), onProgress)
+  }
+}
+reportRunFailures(cloud, 'cloud')
+reportRunFailures(here, 'local')
+
+function showHelp(err) {
+  const site = location.origin
+  $('help').hidden = false
+  $('help').replaceChildren(
+    h('b', {}, err.message), h('br'),
+    ...(err.off ? [copy('productSwapStartHelp', { comfyui: 'http://127.0.0.1:8188', desktop: 'http://127.0.0.1:8000' })] : []),
+    ...(err.blocked
+      ? [copy('productSwapAllowHelp'), h('code', {}, `--enable-cors-header ${site}`), h('p', { style: 'margin:8px 0 0' }, copy('productSwapDesktopCors', { site }))]
+      : [])
+  )
+}
+function showModelHelp(missing, lead) {
+  $('help').hidden = false
+  $('help').replaceChildren(h('b', {}, lead), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, h('a', { href: m.url, style: 'text-decoration:underline' }, copy('productSwapIntoFolder', { name: m.name, folder: m.folder })))))
+}
+const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+let connectedText = ''
+function drawMissing() {
+  if (desk || !localReady || state.where !== 'local') return
+  const missing = missingModels(filesFor({ kind: 'image', ...state }))
+  $('conn').className = missing.length ? 'conn bad' : 'conn ok'
+  $('conn').textContent = missing.length ? copy('removeBackgroundConnectedMissing', { names: missing.map((m) => m.name).join(', ') }) : connectedText
+  if (missing.length) showModelHelp(missing, copy('productSwapDownloadThen'))
+  else $('help').hidden = true
+}
+const missingModels = (files) => files.filter((m) => !(localFiles[m.node] ?? []).includes(m.name))
+async function readLocalFiles() {
+  localFiles = {}
+  localNodes.clear()
+  for (const [node, field] of LOADERS) {
+    const info = await (await local(`/object_info/${node}`)).json()
+    localNodes.set(node, !!info[node])
+    if (info[node]) localFiles[node] = comboOptions(info[node].input?.required?.[field])
+  }
+}
+async function missingNodes(graph) {
+  const missing = []
+  for (const type of new Set(Object.values(graph).map((n) => n.class_type))) {
+    if (!localNodes.has(type)) localNodes.set(type, !!(await (await local(`/object_info/${type}`)).json())[type])
+    if (!localNodes.get(type)) missing.push(type)
+  }
+  return missing
+}
+const tooOldText = (t) => t.kind === 'describe'
+  ? words('textToImageDescribeTooOld', 'Your ComfyUI is too old to describe an image. Update it, then try again.')
+  : t.kind === 'enhance'
+    ? words('textToImageEnhanceTooOld', 'Your ComfyUI is too old to enhance a prompt. Update it, then try again.')
+    : words('textToImageTooOld', 'Your ComfyUI is too old for {model}. Update it to {version} or newer.', { model: modelOf(t.model).name, version: modelOf(t.model).version })
+async function checkLocal(t) {
+  const probe = t.kind === 'describe' ? describeGraph({ file: '' }) : t.kind === 'enhance' ? enhanceGraph({ prompt: '' }) : graphOf(t)
+  if ((await missingNodes(probe)).length) throw new Error(tooOldText(t))
+  return missingModels(filesFor(t))
+}
+function onDownload(d) {
+  const t = [...active.values()].find((x) => x.stage === 'models' && x.needs?.some((m) => m.name === d.name))
+  if (!t) return
+  t.got ??= {}
+  t.got[d.name] = { done: d.done ?? 0, total: d.total || t.needs.find((m) => m.name === d.name).size }
+  const all = t.needs.map((m) => t.got[m.name] ?? { done: 0, total: m.size })
+  t.bytes = { done: all.reduce((n, x) => n + x.done, 0), total: all.reduce((n, x) => n + x.total, 0) }
+  const now = t.needs.find((m) => (t.got[m.name]?.done ?? 0) < (t.got[m.name]?.total ?? m.size))
+  t.note = now ? copy('removeBackgroundDownloading', { name: now.label }) : ''
+  drawLive(t)
+}
+async function getModels(t, alive) {
+  for (const m of t.needs) {
+    if (!alive()) return
+    const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
+    if (r?.state !== 'done') throw new Error(copy('productSwapDownloadYourself', { why: r?.error || copy('productSwapCouldNotDownload', { name: m.label }), file: m.name, folder: m.folder }))
+  }
+  await readLocalFiles()
+}
+function deskLive(clientId) {
+  const off = desk.onLocalEvent((msg) => (msg?.type === 'download' ? onDownload(msg.data ?? {}) : readMessage(msg, onLive)))
+  return { clientId, close: off }
+}
+async function openDesk(started) {
+  await readLocalFiles()
+  localReady = true
+  localLive?.close()
+  localLive = deskLive(started.clientId)
+  drawHistory()
+}
+async function connect(tried = []) {
+  localStorage.setItem(ADDR_KEY, localUrl())
+  $('conn').className = 'conn'
+  $('conn').textContent = copy('productSwapConnecting')
+  $('help').hidden = true
+  localFiles = {}
+  localReady = false
+  try {
+    const stats = await (await local('/system_stats')).json()
+    await readLocalFiles()
+    const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
+    connectedText = gpu ? copy('productSwapConnectedOn', { version: stats.system?.comfyui_version ?? '', gpu }) : copy('productSwapConnected', { version: stats.system?.comfyui_version ?? '' })
+    $('conn').className = 'conn ok'
+    $('conn').textContent = connectedText
+    localLive?.close()
+    localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
+    localReady = true
+    drawMissing()
+    drawHistory()
+  } catch (err) {
+    const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
+    if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
+    if (err.off && tried.length) { $('addr').value = tried[0]; err.message = copy('productSwapNothingAt', { urls: [...tried, KNOWN.find((u) => !tried.includes(u))].join(', ') }) }
+    $('conn').className = 'conn bad'
+    $('conn').textContent = copy('productSwapNotConnected')
+    showHelp(err)
+  } finally {
+    drawPrice()
+  }
+}
+
+const SETTINGS_KEY = `${APP}:settings`
+const WHERE_KEY = `${APP}:where`
+const state = { where: 'cloud', model: MODEL_ORDER[0], turbo: false, ratio: '1:1', size: '1k', count: 1, seed: '', steps: 0, cfg: 0, sampler: '', scheduler: '', prompt: '' }
+const SAVED = ['model', 'turbo', 'ratio', 'size', 'count']
+const promptKey = (owner) => `${APP}:prompt:${owner}`
+const PENDING_KEY = `${APP}:prompt:pending`
+let promptOwner = await takeOwner().catch(() => null)
+let undoText = null
+const keepPrompt = (edited) => {
+  try {
+    if (promptOwner) localStorage.setItem(promptKey(promptOwner), state.prompt)
+    else if (edited) sessionStorage.setItem(PENDING_KEY, state.prompt)
+  } catch {}
+}
+const keep = (edited = false) => {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ v: 3, ...Object.fromEntries(SAVED.map((k) => [k, state[k]])) }))
+  } catch {}
+  keepPrompt(edited)
+}
+const ownPrompt = () => {
+  try {
+    return promptOwner ? localStorage.getItem(promptKey(promptOwner)) || '' : sessionStorage.getItem(PENDING_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+function promptOwnerIs(now) {
+  if (!now || now === promptOwner) return
+  const recovering = promptOwner === null
+  let pending = null
+  try {
+    pending = sessionStorage.getItem(PENDING_KEY)
+    sessionStorage.removeItem(PENDING_KEY)
+  } catch {}
+  promptOwner = now
+  if (recovering && pending !== null) return keepPrompt()
+  state.prompt = ownPrompt()
+  $('prompt').value = state.prompt
+  undoText = null
+  say('')
+}
+runs.socket((owner) => { promptOwnerIs(owner); return null })
+const findOwner = async () => {
+  if (promptOwner) return
+  promptOwnerIs(await takeOwner().catch(() => null))
+  if (!promptOwner) setTimeout(findOwner, 3000)
+}
+if (!promptOwner) setTimeout(findOwner, 3000)
+const options = (tag, list) => tag.replaceChildren(...list.map(([value, label, title]) => h('option', title ? { value, title } : { value }, label)))
+function pick(seg, key, value) {
+  for (const b of $(seg).children) b.classList.toggle('on', b.dataset[key] === String(value))
+}
+const settingsNow = () => modelOf(state.model).settings(state.turbo)
+function resetAdvanced() {
+  Object.assign(state, settingsNow(), { seed: '' })
+  drawAdvanced()
+}
+function drawAdvanced() {
+  const shown = modelOf(state.model).advanced(state.turbo)
+  for (const key of ['steps', 'cfg', 'sampler', 'scheduler']) $(`${key}Box`).hidden = !shown.includes(key)
+  $('seed').value = state.seed
+  $('steps').value = String(state.steps)
+  $('cfg').value = String(state.cfg)
+  $('sampler').value = state.sampler
+  $('scheduler').value = state.scheduler
+}
+function drawSize() {
+  const m = modelOf(state.model)
+  if (!m.sizes.includes(state.size)) state.size = m.size
+  options($('size'), m.sizes.map((s) => [s, SIZE_NAMES[s]]))
+  $('size').value = state.size
+  const [w, hgt] = sizeOf(state.model, state.ratio, state.size)
+  $('sizeNote').textContent = `${w} × ${hgt}`
+}
+function setModel(id, { turbo, size } = {}) {
+  const m = modelOf(id)
+  state.model = m.id
+  state.size = m.sizes.includes(size) ? size : m.size
+  state.turbo = m.turbo ? (turbo ?? true) : false
+  drawModelMenu()
+  $('turboBox').hidden = !m.turbo
+  $('turbo').checked = state.turbo
+  drawSize()
+  resetAdvanced()
+  drawMissing()
+  drawPrice()
+  keep()
+}
+const whole = (text, lo, hi, fallback) => { const n = Math.round(Number(text)); return Number.isFinite(n) && String(text).trim() !== '' ? Math.min(hi, Math.max(lo, n)) : fallback }
+const decimal = (text, lo, hi, fallback) => { const n = Number(text); return Number.isFinite(n) && String(text).trim() !== '' ? Math.min(hi, Math.max(lo, Math.round(n * 100) / 100)) : fallback }
+
+$('where').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  state.where = b.dataset.where
+  if (byUser(e)) localStorage.setItem(WHERE_KEY, state.where)
+  pick('where', 'where', state.where)
+  $('localBox').hidden = state.where !== 'local' || !!desk
+  drawPrice()
+  if (state.where === 'local' && !localReady && !desk) connect()
+})
+$('prompt').addEventListener('input', (e) => { state.prompt = e.target.value; undoText = null; keep(true) })
+$('clearPrompt').addEventListener('click', () => { state.prompt = ''; $('prompt').value = ''; keep(true); say('') })
+$('count').addEventListener('change', (e) => { state.count = Number(e.target.value); drawPrice(); keep() })
+$('size').addEventListener('change', (e) => { state.size = e.target.value; drawSize(); drawPrice(); keep() })
+$('turbo').addEventListener('change', (e) => { state.turbo = e.target.checked; resetAdvanced(); drawMissing(); drawPrice(); keep() })
+$('seed').addEventListener('input', (e) => { state.seed = e.target.value.replace(/[^\d]/g, '').slice(0, 10) })
+$('seed').addEventListener('change', () => { $('seed').value = state.seed })
+$('steps').addEventListener('change', (e) => { state.steps = whole(e.target.value, 1, 100, settingsNow().steps); $('steps').value = String(state.steps); drawPrice() })
+$('cfg').addEventListener('change', (e) => { state.cfg = decimal(e.target.value, 1, 20, settingsNow().cfg); $('cfg').value = String(state.cfg) })
+$('sampler').addEventListener('change', (e) => { state.sampler = e.target.value })
+$('scheduler').addEventListener('change', (e) => { state.scheduler = e.target.value })
+$('advReset').addEventListener('click', resetAdvanced)
+$('connect').addEventListener('click', () => connect())
+try {
+  const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}')
+  if (LAYOUTS.includes(saved.layout)) look.layout = saved.layout
+  if ([0, 1, 2].includes(saved.size)) look.size = saved.size
+} catch {}
+const keepLook = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(look)) } catch {} }
+const layoutButtons = LAYOUTS.map((id) => h('button', { type: 'button', 'data-layout': id, onclick: () => setLayout(id) }, icon(id, 20), h('span', {}, layoutWord(id))))
+const sizeSlider = h('comfy-slider', { min: '0', max: '2', step: '1', value: String(look.size), 'aria-label': words('textToImageSize', 'Size') })
+const layoutPop = h('div', { class: 'layout-pop', id: 'layoutPop', popover: 'auto' },
+  h('div', { class: 'layout-title' }, words('textToImageLayout', 'Layout')),
+  h('div', { class: 'seg layout-seg', role: 'group', 'aria-label': words('textToImageLayout', 'Layout') }, ...layoutButtons),
+  h('div', { class: 'layout-size' }, h('span', {}, words('textToImageSize', 'Size')),
+    h('comfy-button', { variant: 'textonly', size: 'icon-sm', tooltip: words('textToImageSmaller', 'Smaller'), onclick: () => setSize(look.size - 1) }, icon('minus')),
+    sizeSlider,
+    h('comfy-button', { variant: 'textonly', size: 'icon-sm', tooltip: words('textToImageLarger', 'Larger'), onclick: () => setSize(look.size + 1) }, icon('plus'))))
+const layoutOpen = h('comfy-button', { id: 'layoutOpen', size: 'md', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', hidden: '' }, icon('square', 15), ` ${words('textToImageLayout', 'Layout')}`)
+document.body.append(layoutPop)
+document.querySelector('.tab-row .tab-actions')?.prepend(layoutOpen)
+function drawLook() {
+  for (const b of layoutButtons) b.classList.toggle('on', b.dataset.layout === look.layout)
+  $('feed').style.setProperty('--pic-height', `${SIZES[look.size]}px`)
+}
+function setLayout(id) {
+  look.layout = LAYOUTS.includes(id) ? id : 'row'
+  keepLook()
+  drawLook()
+  drawHistory()
+}
+function setSize(size, fromSlider = false) {
+  look.size = Math.min(2, Math.max(0, Math.round(Number(size)) || 0))
+  if (!fromSlider) sizeSlider.value = look.size
+  keepLook()
+  drawLook()
+}
+sizeSlider.addEventListener('input', (e) => setSize(e.detail?.[0] ?? e.target.value, true))
+function opens(button, pop, place) {
+  let wasOpen = false
+  button.addEventListener('pointerdown', () => { wasOpen = pop.matches(':popover-open') })
+  button.addEventListener('click', () => {
+    if (wasOpen) { wasOpen = false; return }
+    pop.showPopover()
+    place(button.getBoundingClientRect())
+  })
+  pop.addEventListener('toggle', (e) => button.setAttribute('aria-expanded', String(e.newState === 'open')))
+}
+opens(layoutOpen, layoutPop, (at) => {
+  layoutPop.style.top = `${at.bottom + 8}px`
+  layoutPop.style.left = `${Math.max(8, at.right - layoutPop.offsetWidth)}px`
+})
+const drawLayoutOpen = (has = !!$('feed').querySelector('.gen, .gen-pics')) => { layoutOpen.hidden = $('history').hidden || !has }
+new MutationObserver(() => drawLayoutOpen()).observe($('history'), { attributes: true, attributeFilter: ['hidden'] })
+drawLook()
+function modelLogo(m) {
+  const box = h('span', { class: 'model-logo', 'aria-hidden': 'true' }, LOGOS[m.id] ? h('img', { src: LOGOS[m.id], alt: '', onerror: () => box.replaceChildren(m.maker.slice(0, 1)) }) : m.maker.slice(0, 1))
+  return box
+}
+const modelPop = h('div', { class: 'model-pop', id: 'modelPop', popover: 'auto', role: 'listbox', 'aria-label': words('textToImageModel', 'Model') })
+document.body.append(modelPop)
+function pickModel(id) {
+  modelPop.hidePopover()
+  if (id !== state.model) setModel(id)
+}
+function drawModelMenu() {
+  const now = modelOf(state.model)
+  $('modelFace').replaceChildren(modelLogo(now), h('span', { class: 'model-name' }, now.name), icon('chevron', 16))
+  modelPop.replaceChildren(...MODEL_ORDER.map((id) => MODELS[id]).map((m) => h('button', { type: 'button', class: 'model-item', role: 'option', 'aria-selected': String(m.id === now.id), onclick: () => pickModel(m.id) },
+    modelLogo(m), h('span', { class: 'model-name' }, m.name), h('span', { class: 'model-maker' }, m.maker), h('span', { class: 'model-check' }, m.id === now.id ? icon('check', 16) : null))))
+}
+function ratioShape(value) {
+  const [a, b] = value.split(':').map(Number)
+  const scale = 14 / Math.max(a, b)
+  const w = Math.max(5, a * scale)
+  const tall = Math.max(5, b * scale)
+  const box = document.createElement('template')
+  box.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="${((18 - w) / 2).toFixed(2)}" y="${((18 - tall) / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${tall.toFixed(2)}" rx="1.5"/></svg>`
+  return h('span', { class: 'ratio-shape' }, box.content.firstElementChild)
+}
+const ratioPop = h('div', { class: 'model-pop ratio-pop', id: 'ratioPop', popover: 'auto', role: 'listbox', 'aria-label': words('textToImageRatio', 'Ratio') })
+document.body.append(ratioPop)
+function pickRatio(value) {
+  ratioPop.hidePopover()
+  if (value === state.ratio) return
+  state.ratio = value
+  drawRatioMenu()
+  drawSize()
+  drawPrice()
+  keep()
+}
+function drawRatioMenu() {
+  const nameOf = (value) => { const name = RATIOS.find(([r]) => r === value)?.[1]; return name ? ratioWord(name) : '' }
+  $('ratioFace').replaceChildren(ratioShape(state.ratio), h('span', { class: 'model-name' }, `${state.ratio} ${nameOf(state.ratio)}`), icon('chevron', 16))
+  ratioPop.replaceChildren(...RATIOS.map(([value, name]) => h('button', { type: 'button', class: 'model-item', role: 'option', 'aria-selected': String(value === state.ratio), onclick: () => pickRatio(value) },
+    ratioShape(value), h('span', { class: 'ratio-value' }, value), h('span', { class: 'ratio-name' }, ratioWord(name)), h('span', { class: 'model-check', style: 'margin-left:auto' }, value === state.ratio ? icon('check', 16) : null))))
+}
+opens($('ratioOpen'), ratioPop, (at) => {
+  const top = at.bottom + 6
+  ratioPop.style.top = `${top}px`
+  ratioPop.style.left = `${at.left}px`
+  ratioPop.style.width = `${Math.max(at.width, 230)}px`
+  ratioPop.style.maxHeight = `${Math.max(160, innerHeight - top - 12)}px`
+})
+opens($('modelOpen'), modelPop, (at) => {
+  modelPop.style.top = `${at.bottom + 6}px`
+  modelPop.style.left = `${at.left}px`
+  modelPop.style.width = `${at.width}px`
+})
+$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
+
+const graphOf = (t) => buildGraph({ model: t.model, turbo: !!t.turbo, prompt: t.prompt, width: t.w, height: t.hgt, seeds: t.seeds, steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler })
+const MAX_SEED = 2 ** 31
+function seedsFor(seed, count) {
+  const first = seed === '' ? null : Number(seed) % MAX_SEED
+  return Array.from({ length: count }, (_, i) => (first == null ? Math.floor(Math.random() * MAX_SEED) : (first + i) % MAX_SEED))
+}
+function planNow() {
+  const [w, hgt] = sizeOf(state.model, state.ratio, state.size)
+  return {
+    kind: 'image', prompt: state.prompt.trim(), model: state.model, turbo: state.turbo, ratio: state.ratio, size: state.size, w, hgt, count: state.count,
+    seed: state.seed, seeds: seedsFor(state.seed, state.count), steps: state.steps, cfg: state.cfg, sampler: state.sampler, scheduler: state.scheduler
+  }
+}
+
+let priceTurn = 0
+async function drawPrice() {
+  const turn = ++priceTurn
+  $('where').dataset.partnerModel = ''
+  if (state.where === 'local') { $('goPrice').textContent = '· free'; $('goPrice').title = ''; return }
+  const plan = planNow()
+  const est = await priceRun([{ workflow: {}, gpu: gpuSeconds(plan) }]).catch(() => null)
+  if (turn !== priceTurn) return
+  $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
+  $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)} ${words('textToImageRoughPrice', 'A rough estimate.')}` : ''
+}
+
+const results = localResults([{ list: 'images', blob: 'blob', file: 'file' }])
+const takeDb = takeStore(APP, { stored: results.stored })
+const saveTake = (t) => takeDb.save(t)
+const allTakes = async () => results.fill(await takeDb.all())
+const dropTake = (t) => takeDb.drop(t)
+
+const STAGES = [
+  { id: 'models', label: () => copy('removeBackgroundGettingModel') },
+  { id: 'send', label: () => words('textToImageSending', 'Sending your image') },
+  { id: 'queue', label: (t) => copy(t.where === 'cloud' ? 'stageWaitingCloud' : 'productSwapWaitingLocal') },
+  { id: 'load', label: (t) => (isText(t) ? copy('removeBackgroundLoadingModel') : words('textToImageLoading', 'Loading {model}', { model: modelOf(t.model).name })) },
+  { id: 'draw', label: (t) => (t.kind === 'describe' ? words('textToImageDescribing', 'Describing your image') : t.kind === 'enhance' ? words('textToImageEnhancing', 'Enhancing your prompt') : t.count > 1 ? words('textToImageDrawingMany', 'Making your images') : words('textToImageDrawing', 'Making your image')) },
+  { id: 'fetch', label: () => copy('stageGettingResult') }
+]
+const labelOf = (x, t) => (typeof x.label === 'function' ? x.label(t) : x.label)
+const stagesOf = (t) => [...startStages(t), ...STAGES.filter((x) => (x.id !== 'models' || t.needs?.length) && (x.id !== 'send' || t.kind === 'describe'))]
+const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
+const active = runs.active
+const wakes = new Map()
+function move(t, stage, at = Date.now()) {
+  if (order(t, stage) <= order(t, t.stage)) return
+  t.times ??= {}
+  for (const x of stagesOf(t).slice(order(t, t.stage) + 1, order(t, stage))) t.times[x.id] ??= at
+  t.times[stage] = at
+  t.stage = stage
+  t.note = ''
+  t.real = null
+  if (stage !== 'fetch' && stage !== 'models') t.bytes = null
+  saveTake(t)
+}
+function cloudTimes(t, s) {
+  t.times ??= {}
+  if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
+  if (s.startedAt && order(t, t.stage) >= order(t, 'load')) t.times.load = s.startedAt
+}
+function planOf(t) {
+  return {
+    kind: 'image', prompt: t.prompt, model: t.model, turbo: !!t.turbo, ratio: t.ratio, size: t.size, w: t.w, hgt: t.hgt, count: t.count ?? 1,
+    seed: t.seed ?? '', seeds: seedsFor(t.seed ?? '', t.count ?? 1), steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler
+  }
+}
+function cloudOffer(t) {
+  if (isText(t) || !t.prompt || !MODELS[t.model]) return null
+  return { restore: () => { again(t); return planOf(t) }, run: (plan) => startRun('cloud', plan), cloud }
+}
+function fail(t, error, pay, cause) {
+  Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
+  finish(t)
+}
+async function finish(t) {
+  runs.end(t)
+  wakes.get(t.id)?.()
+  if (isText(t)) {
+    await dropTake(t)
+    liveCards.delete(t.id)
+    if (t.state === 'failed') say(t.error || copy('removeBackgroundItFailed'), true)
+  } else await saveTake(t)
+  drawBusy()
+  drawHistory()
+}
+
+const cloudLive = cloud.live
+  ? runs.socket((owner, mine) => openLive(async () => {
+      const auth = await runs.auth()
+      return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
+    }, (runId, e) => onLive(runId, e, mine())))
+  : null
+const branchOf = (node) => { const found = /^ks(\d)$/.exec(node ?? ''); return found ? Number(found[1]) : 0 }
+function onLive(runId, e, running = [...active.values()]) {
+  const t = running.find((x) => x.runId === runId)
+  if (!t || t.state !== 'waiting') return
+  if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
+  if (e.kind === 'start') move(t, 'load')
+  if (e.kind === 'node' && e.node) move(t, branchOf(e.node) || /^save\d$/.test(e.node) || e.node === 'describe' || e.node === 'enhance' ? 'draw' : 'load')
+  if (e.kind === 'progress' && branchOf(e.node) && e.max > 1) {
+    move(t, 'draw')
+    const n = branchOf(e.node)
+    t.real = (n - 1 + e.value / e.max) / (t.count || 1)
+    t.note = t.count > 1 ? words('textToImageImageOf', 'image {n} of {total}', { n, total: t.count }) : ''
+  }
+  if (e.kind === 'success') wakes.get(t.id)?.()
+  if (e.kind === 'error') fail(t, readable(e.text) || copy('removeBackgroundRunFailed'), undefined, e.cause)
+  drawLive(t)
+}
+
+async function stopRun(t) {
+  if (!t.runId) return
+  try {
+    if (t.where === 'cloud') {
+      if (bridge) await bridge.cancelRun?.(t.runId)
+      else await cloudApi.request(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    } else {
+      await local('/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [t.runId] }) })
+      await local('/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: t.runId }) })
+    }
+  } catch {}
+}
+async function stopTake(t) {
+  if (t.state !== 'waiting') return
+  t.stopping = true
+  cancelStart(desk, t)
+  await stopRun(t)
+  if (t.state === 'waiting') fail(t, copy('removeBackgroundStopped'))
+}
+
+function drawBusy() {
+  const busy = active.size > 0
+  const panel = document.querySelector('.panel')
+  panel.classList.toggle('busy', busy)
+  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
+  for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
+  $('go').classList.toggle('working', busy)
+  $('go').firstChild.textContent = `${busy ? words('textToImageGoing', 'Generating') : words('textToImageGo', 'Generate')} `
+}
+
+let starting = null
+async function start(plan, where, input = null) {
+  if (active.size || starting) return showTab('history')
+  const mine = {}
+  starting = mine
+  const release = () => { if (starting === mine) starting = null }
+  try {
+    await begin(plan, where, input, release)
+  } finally {
+    release()
+  }
+}
+async function begin(plan, where, input, release) {
+  let boot = null
+  if (where === 'local' && desk) {
+    try {
+      boot = await startPlan(desk)
+      if (!boot.boot) await openDesk(boot.local)
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (where === 'local' && !desk && !localReady) { connect(); return say(words('textToImageConnectFirst', 'Connecting to your ComfyUI. Press Generate once it says Connected.'), true) }
+  let needs = []
+  if (where === 'local' && !boot?.boot) {
+    try {
+      needs = await checkLocal(plan)
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: needs.map((m) => m.name).join(', ') }), true)
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  say('')
+  const runner = where === 'cloud' ? cloud : here
+  const take = {
+    ...plan, id: `take-${Date.now().toString(36)}`, created: Date.now(), where,
+    needs, boot: !!boot?.boot, setup: !!boot?.setup, installing: !!boot?.installing, setupBytes: boot?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+  }
+  take.stage = stagesOf(take)[0].id
+  take.times = { [take.stage]: Date.now() }
+  active.set(take.id, take)
+  release()
+  await saveTake(take)
+  const job = runs.follow(take)
+  drawBusy()
+  showTab('history')
+  await drawHistory()
+  try {
+    if (take.boot) {
+      const stopEarly = take.installing ? downloadWhileInstalling(desk, filesFor(take), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
+      const started = await startDesk(desk, {
+        onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
+        onStart: () => { if (take.state === 'waiting') move(take, 'start') }
+      }).finally(stopEarly)
+      if (take.stopping || !job.live) return
+      await openDesk(started)
+      if (take.stopping || !job.live) return
+      take.needs = await checkLocal(take)
+      move(take, take.needs.length ? 'models' : take.kind === 'describe' ? 'send' : 'queue')
+    }
+    if (take.needs.length) {
+      if (typeof desk.localDownload !== 'function') throw new Error(copy('removeBackgroundUpdateDesktopModel'))
+      await getModels(take, () => !take.stopping && job.live)
+      if (take.stopping || !job.live) return
+      move(take, take.kind === 'describe' ? 'send' : 'queue')
+    }
+    if (!job.live) return
+    if (take.kind === 'describe') {
+      const name = await job.hold(inputValue(input, where, () => runner.upload(input, `${APP}-${take.id}.jpg`)))
+      if (take.stopping) return
+      take.graph = describeGraph({ file: name })
+    } else if (take.kind === 'enhance') take.graph = enhanceGraph({ prompt: take.prompt, seed: Math.floor(Math.random() * MAX_SEED) })
+    else take.graph = graphOf(take)
+    move(take, 'queue')
+    const live = where === 'cloud' ? cloudLive?.() : localLive
+    track('run_started', { where: take.where, model: isText(take) ? take.kind : take.model })
+    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(NAME, comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
+    if (take.stopping) return stopRun(take)
+    await saveTake(take)
+    if (await job.mine()) watch(take, job)
+  } catch (err) {
+    if (take.stopping || !(await job.mine())) return
+    fail(take, err.message, err.pay)
+    say(err.message, true)
+    if (!desk && (err.blocked || err.off)) showHelp(err)
+  }
+}
+
+$('go').addEventListener('click', () => startRun())
+async function startRun(where = state.where, retry = null) {
+  if (active.size) return showTab('history')
+  const plan = retry ?? planNow()
+  if (!plan.prompt) return say(words('textToImageWriteFirst', 'Write a prompt first.'), true)
+  if (where === 'local' && CLOUD_ONLY.includes(plan.model)) return say(words('textToImageCloudOnly', '{model} runs on Comfy Cloud only for now. Pick Comfy Cloud or another model.', { model: modelOf(plan.model).name }), true)
+  await start(plan, where)
+}
+
+async function shrink(file) {
+  const bmp = await createImageBitmap(file)
+  const scale = Math.min(1, Math.sqrt(DESCRIBE_PIXELS / (bmp.width * bmp.height)))
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(bmp.width * scale))
+  c.height = Math.max(1, Math.round(bmp.height * scale))
+  const ctx = c.getContext('2d')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, c.width, c.height)
+  ctx.drawImage(bmp, 0, 0, c.width, c.height)
+  bmp.close?.()
+  return new Promise((ok, no) => c.toBlob((blob) => (blob ? ok(blob) : no(new Error('empty'))), 'image/jpeg', 0.9))
+}
+const describeChoice = latestChoice()
+async function describe(file) {
+  if (!file || active.size) return
+  if (!/^image\//.test(file.type)) return say(words('textToImageDescribeUnreadable', 'That file could not be read as an image.'), true)
+  if (file.size > MAX_DESCRIBE_BYTES) return say(words('textToImageDescribeTooBig', 'That image is over 50 MB. Pick a smaller one.'), true)
+  const where = state.where
+  const chosen = describeChoice.choose()
+  const refused = await attachRef(file, ['image'])
+  if (!chosen()) return
+  if (refused) return say(refused, true)
+  let small
+  try {
+    small = await shrink(file)
+  } catch {
+    return say(words('textToImageDescribeUnreadable', 'That file could not be read as an image.'), true)
+  }
+  if (!chosen()) return
+  await start({ kind: 'describe', name: file.name, count: 1 }, where, small)
+}
+$('describe').addEventListener('click', () => { if (!active.size) $('describeFile').click() })
+$('describeFile').addEventListener('change', (e) => {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  describe(file)
+})
+takeDrops($('promptBox'), (files) => describe(files[0]))
+function sayUndo(text, before) {
+  undoText = before
+  const undo = h('comfy-button', { variant: 'textonly', size: 'sm', onclick: () => {
+    if (undoText == null) return say('')
+    state.prompt = undoText
+    $('prompt').value = undoText
+    undoText = null
+    keep(true)
+    say('')
+  } }, words('textToImageUndo', 'Undo'))
+  $('status').classList.remove('err')
+  $('status').replaceChildren(text, ' ', undo)
+}
+$('enhance').addEventListener('click', async () => {
+  if (active.size) return showTab('history')
+  const prompt = state.prompt.trim()
+  if (!prompt) return say(words('textToImageWriteFirst', 'Write a prompt first.'), true)
+  await start({ kind: 'enhance', prompt, count: 1 }, state.where)
+})
+
+async function keepRun(t, change) {
+  await takeDb.update(t, (saved) => {
+    if (saved.state !== 'waiting' || saved.runId) return false
+    Object.assign(saved, change)
+    return true
+  })
+  await drawHistory()
+}
+const lateRun = (t) => ({
+  keep: (runId) => keepRun(t, { runId, graph: t.graph }),
+  fail: (err) => keepRun(t, { state: 'failed', error: err.message, pay: err.pay, failedAt: t.stage }),
+  stop: (runId) => stopRun({ ...t, runId })
+})
+const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
+const writtenOf = (text, node) => (text?.[node] ?? []).find((x) => typeof x === 'string' && x.trim())?.trim() ?? ''
+async function watch(take, job) {
+  if (!take.runId) return
+  job ??= runs.follow(take)
+  if (!job) return
+  drawBusy()
+  const runner = take.where === 'cloud' ? cloud : here
+  let misses = 0
+  while (job.live && take.state === 'waiting') {
+    if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, 'image')
+    await nap(take, 2500)
+    if (!job.live || take.state !== 'waiting') break
+    let fetching = false
+    try {
+      const s = await job.hold(runner.status(take.runId))
+      if (s?.startedAt && order(take, take.stage) < order(take, 'load')) move(take, 'load', s.startedAt)
+      if (s) cloudTimes(take, s)
+      const r = await job.hold(runner.poll(take.runId))
+      if (r.state === 'waiting') misses = 0
+      if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
+      if (r.state === 'done') {
+        if (isText(take)) {
+          const text = writtenOf(r.text, 'answer')
+          const enhanced = take.kind === 'enhance'
+          if (!text) { fail(take, enhanced ? words('textToImageNoEnhanced', 'The run finished with no new prompt.') : words('textToImageNoDescription', 'The run finished with no description.')); break }
+          const before = state.prompt
+          state.prompt = text
+          $('prompt').value = text
+          keep(true)
+          if (enhanced) sayUndo(words('textToImageEnhancedNote', 'Your prompt is enhanced.'), before)
+          else say(words('textToImageDescribed', 'Your image is described in the prompt.'))
+          Object.assign(take, { state: 'done', finished: Date.now() })
+          continue
+        }
+        const files = OUT_NODES.map((node) => r.files.find((f) => f.node === node)).filter(Boolean)
+        if (!files.length) { fail(take, copy('removeBackgroundNoFile')); break }
+        if (take.stage !== 'fetch') misses = 0
+        move(take, 'fetch')
+        fetching = true
+        const images = []
+        for (const f of files) {
+          const at = images.length
+          const blob = await job.hold(runner.fetch(f, (done, total) => {
+            take.bytes = { done: at * (total || done) + done, total: files.length * (total || done) }
+            drawLive(take)
+          }))
+          images.push({ blob, name: f.filename, file: take.where === 'local' ? localFile(f, blob) : null, seed: take.seeds[Number(f.node.slice(4)) - 1] })
+        }
+        Object.assign(take, { state: 'done', images, finished: Date.now() })
+        if (take.where === 'cloud') keepInAccount(take.runId)
+      }
+    } catch (err) {
+      if (!job.live) return
+      if (err.step === 'sign_in' || err.blocked || err.off) { fail(take, err.message); break }
+      if ((fetching || take.where === 'local') && ++misses >= FETCH_TRIES) { fail(take, fetching ? fetchFailed(take.where) : localRunLost()); break }
+    }
+  }
+  if (job.live && take.state !== 'waiting' && active.has(take.id)) await finish(take)
+}
+
+async function keepInAccount(runId) {
+  if (bridge) return
+  try {
+    const res = await cloudApi.request(`/jobs/${runId}/assets?limit=10`)
+    for (const a of (await res.json()).assets ?? [])
+      await cloudApi.request(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: [`app:${APP}`] }) })
+  } catch {}
+}
+
+const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
+const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`
+const LOCAL_SLOWER = 4
+function expectOf(t) {
+  const text = isText(t)
+  const load = text ? TEXT_LOAD : SPEED[t.model].load
+  const draw = text ? TEXT_SECONDS[t.kind] - TEXT_LOAD : drawSeconds(t)
+  if (t.where === 'cloud') return { send: 2, queue: 5, load, draw, fetch: 2 + (t.count ?? 1) }
+  return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1, queue: 2, load: load * 2, draw: draw * LOCAL_SLOWER, fetch: 1 }
+}
+function progressOf(t, now = Date.now()) {
+  const stages = stagesOf(t)
+  const since = (now - (t.times?.[t.stage] ?? now)) / 1000
+  const expect = expectOf(t)
+  expect.queue = queueExpect(t, expect.queue, now)
+  const rows = stages.map((x, i) => {
+    const cur = order(t, t.stage)
+    if (i < cur) {
+      const from = t.times?.[x.id], to = t.times?.[stages[i + 1].id]
+      return { ...x, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
+    }
+    if (i > cur) return { ...x, state: 'todo', frac: 0 }
+    if ((x.id === 'fetch' || x.id === 'models') && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, detail: [t.note, copy('removeBackgroundBytesOf', { done: kb(t.bytes.done), total: kb(t.bytes.total) })].filter(Boolean).join(' · ') }
+    if ((x.id === 'draw' || x.id === 'setup') && t.real != null) return { ...x, state: 'on', frac: t.real, detail: t.note }
+    const q = x.id === 'queue' && queueRow(t, expect.queue, now)
+    if (q) return { ...x, ...q }
+    const e = expect[x.id]
+    const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 30))
+    const detail = [t.note, since < e ? copy('removeBackgroundUsually', { time: mmss(e) }) : copy('removeBackgroundSoFar', { time: mmss(since) })].filter(Boolean).join(' · ')
+    return { ...x, state: 'on', frac, estimate: true, detail }
+  })
+  const weights = stages.map((x) => expect[x.id])
+  const all = weights.reduce((a, b) => a + b, 0)
+  return {
+    rows,
+    frac: rows.reduce((n, r, i) => n + r.frac * weights[i], 0) / all,
+    left: rows.reduce((n, r, i) => n + (1 - r.frac) * weights[i], 0),
+    elapsed: (now - t.created) / 1000
+  }
+}
+const whatOf = (t) => (t.kind === 'describe' ? t.name : t.prompt)
+const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
+const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
+  h('span', { class: 'dot' }), h('span', {}, labelOf(x, t)), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
+const liveCards = new Map()
+function liveCard(t) {
+  let card = liveCards.get(t.id)
+  if (card) return card
+  const title = t.kind === 'describe'
+    ? words('textToImageLiveDescribe', 'Describing your image')
+    : t.kind === 'enhance'
+      ? words('textToImageLiveEnhance', 'Enhancing your prompt')
+      : t.where === 'cloud' ? words('textToImageLiveCloud', 'Generating on Comfy Cloud') : words('textToImageLiveLocal', 'Generating on your computer')
+  card = h('figure', { class: 'card live' },
+    h('div', { class: 'live-head' }, h('b', {}, title), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); stopTake(t) } }, copy('stageCancel'))),
+    h('p', { class: 'live-prompt' }, whatOf(t)),
+    h('div', { class: 'live-total' }, h('i')),
+    h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, isText(t) ? '' : modelOf(t.model).name), h('span', { class: 'live-elapsed' })),
+    stageList(t))
+  liveCards.set(t.id, card)
+  drawLive(t)
+  return card
+}
+function drawLive(t) {
+  const card = liveCards.get(t.id)
+  if (!card || t.state !== 'waiting') return
+  const list = card.querySelector('.stages')
+  if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
+  const p = progressOf(t)
+  drawQueueLine(card, t)
+  card.querySelector('.live-total i').style.width = `${(p.frac * 100).toFixed(1)}%`
+  card.querySelector('.live-pct').textContent = `${Math.floor(p.frac * 100)}%`
+  card.querySelector('.live-left').textContent = p.left > 3 ? copy('removeBackgroundAboutLeft', { time: mmss(p.left) }) : copy('removeBackgroundAlmostDone')
+  card.querySelector('.live-elapsed').textContent = copy('removeBackgroundSoFar', { time: mmss(p.elapsed) })
+  for (const r of p.rows) {
+    const li = card.querySelector(`[data-stage="${r.id}"]`)
+    li.className = [r.state, r.estimate ? 'est' : ''].join(' ')
+    li.querySelector('.bar i').style.width = `${(r.frac * 100).toFixed(1)}%`
+    li.querySelector('.dt').textContent = r.state === 'done' ? (r.took == null ? '✓' : `✓ ${mmss(r.took)}`) : r.state === 'on' ? r.detail ?? '' : ''
+  }
+}
+setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
+
+const urls = new Map()
+const picKey = (t, i) => `${t.id}:${t.images[i].name ?? i}`
+const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
+const ago = (at) => {
+  const s = Math.round((Date.now() - at) / 1000)
+  return s < 60 ? copy('removeBackgroundJustNow') : s < 3600 ? copy('removeBackgroundMinutesAgo', { n: Math.floor(s / 60) }) : s < 86400 ? copy('removeBackgroundHoursAgo', { n: Math.floor(s / 3600) }) : new Date(at).toLocaleDateString()
+}
+function save(blob, name) {
+  const a = h('a', { href: URL.createObjectURL(blob), download: name })
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
+}
+const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48)
+const titleOf = (t, i) => t.images[i].title || t.prompt
+const fileNameOf = (t, i) => `${slug(titleOf(t, i)) || 'image'}-${t.images[i].seed ?? i + 1}.png`
+const tool = (name, label, onclick, attrs = {}) => h('comfy-button', { variant: 'textonly', size: 'icon-sm', tooltip: label, 'aria-label': label, onclick, ...attrs }, icon(name))
+
+async function asPng(blob) {
+  if (blob.type === 'image/png') return blob
+  const bmp = await createImageBitmap(blob)
+  const c = document.createElement('canvas')
+  c.width = bmp.width
+  c.height = bmp.height
+  c.getContext('2d').drawImage(bmp, 0, 0)
+  return new Promise((ok) => c.toBlob(ok, 'image/png'))
+}
+async function copyImage(t, i) {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': await asPng(t.images[i].blob) })])
+    say(words('textToImageImageCopied', 'Image copied.'))
+  } catch {
+    say(words('textToImageCopyFailed', 'Could not copy it here. Download it instead.'), true)
+  }
+}
+async function copyPrompt(t, text = t.prompt) {
+  try {
+    await navigator.clipboard.writeText(text)
+    say(words('textToImagePromptCopied', 'Prompt copied.'))
+  } catch {
+    say(words('textToImageCopyFailed', 'Could not copy it here. Download it instead.'), true)
+  }
+}
+function usePrompt(t) {
+  state.prompt = t.prompt
+  $('prompt').value = t.prompt
+  keep(true)
+  say(words('textToImagePromptUsed', 'The prompt is in the box.'))
+}
+let renaming = null
+function rename(t, i) {
+  renaming?.remove()
+  const input = h('comfy-text-input', { value: t.images[i].title || '', placeholder: t.prompt.slice(0, 60), 'aria-label': words('textToImageName', 'Name'), maxlength: '80' })
+  const done = async () => {
+    t.images[i].title = String(input.value ?? '').trim()
+    await saveTake(t)
+    dialog.open = false
+    drawHistory()
+  }
+  const dialog = h('comfy-dialog', { heading: words('textToImageRename', 'Rename'), size: 'sm' }, h('div', { class: 'rename' }, input, h('comfy-button', { variant: 'primary', onclick: done }, words('textToImageSave', 'Save'))))
+  dialog.addEventListener('close', () => { dialog.remove(); if (renaming === dialog) renaming = null })
+  renaming = dialog
+  document.body.append(dialog)
+  dialog.open = true
+}
+async function removeImage(t, i) {
+  for (const key of [...urls.keys()]) if (key.startsWith(`${t.id}:`)) { URL.revokeObjectURL(urls.get(key)); urls.delete(key) }
+  t.images.splice(i, 1)
+  if (t.images.length) await saveTake(t)
+  else await dropTake(t)
+  drawHistory()
+}
+const deleteWord = () => copy('deleteResult')
+function deleteTool(act) {
+  let armed = 0
+  const disarm = () => { clearTimeout(armed); armed = 0; b.setAttribute('variant', 'textonly'); b.setAttribute('tooltip', deleteWord()) }
+  const b = tool('trash', deleteWord(), () => {
+    if (armed) return act()
+    b.setAttribute('variant', 'destructive')
+    b.setAttribute('tooltip', copy('deleteResultConfirm'))
+    armed = setTimeout(disarm, 4000)
+  })
+  b.addEventListener('focusout', disarm)
+  return b
+}
+function again(t) {
+  setModel(t.model, { turbo: !!t.turbo, size: t.size })
+  Object.assign(state, { prompt: t.prompt, ratio: RATIOS.some(([r]) => r === t.ratio) ? t.ratio : state.ratio, count: t.count ?? 1, steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler, seed: '' })
+  $('prompt').value = state.prompt
+  drawRatioMenu()
+  $('count').value = String(state.count)
+  drawSize()
+  drawAdvanced()
+  drawPrice()
+  keep(true)
+  say(words('textToImageRecreateReady', 'The settings are back. Press Generate.'))
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+}
+let viewing = null
+function view(t, i) {
+  viewing?.remove()
+  const img = t.images[i]
+  const rows = [
+    [words('textToImageModel', 'Model'), `${modelOf(t.model).name}${t.turbo ? ' Turbo' : ''}`],
+    [words('textToImageRatio', 'Ratio'), t.ratio],
+    [words('textToImageSize', 'Size'), `${t.w} × ${t.hgt}`],
+    [words('textToImageSeed', 'Seed'), img.seed == null ? '' : String(img.seed)],
+    [words('textToImageRanOn', 'Ran on'), copy(t.where === 'cloud' ? 'whereCloud' : 'whereLocal')]
+  ]
+  const shot = h('div', { class: 'shot' }, h('img', { src: urlOf(picKey(t, i), img.blob), alt: titleOf(t, i), draggable: 'false' }))
+  const dialog = h('comfy-dialog', { heading: titleOf(t, i).slice(0, 80), size: 'lg' },
+    h('div', { class: 'view' },
+      shot,
+      h('div', { class: 'view-side' },
+        h('p', {}, t.prompt),
+        t.enhanced ? h('div', {}, words('textToImageEnhanced', 'Enhanced prompt'), h('p', {}, t.enhanced)) : null,
+        h('dl', {}, ...rows.flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, value)])),
+        h('comfy-button', { wide: '', 'data-track': 'download', onclick: () => save(img.blob, fileNameOf(t, i)) }, copy('download')))))
+  dialog.addEventListener('close', () => { dialog.remove(); if (viewing === dialog) viewing = null })
+  viewing = dialog
+  document.body.append(dialog)
+  dialog.open = true
+  zoomable(shot)
+}
+
+function makerChip(m) {
+  if (!LOGOS[m.id]) return h('span', { class: 'pic-chip' }, m.maker)
+  const chip = h('span', { class: 'pic-chip logo', title: m.maker }, h('img', { src: LOGOS[m.id], alt: m.maker, onerror: () => { chip.className = 'pic-chip'; chip.replaceChildren(m.maker) } }))
+  return chip
+}
+const ratioOf = (t) => (look.layout === 'square' ? '1' : `${t.w} / ${t.hgt}`)
+function picCard(t, i) {
+  const img = t.images[i]
+  const { file } = img
+  const m = modelOf(t.model)
+  const menu = h('comfy-menu', { variant: 'textonly', size: 'sm', 'aria-label': words('textToImageMore', 'More') }, icon('more'),
+    h('option', { value: 'copy-image' }, words('textToImageCopyImage', 'Copy image')),
+    h('option', { value: 'copy-prompt' }, words('textToImageCopyPrompt', 'Copy prompt')),
+    t.enhanced ? h('option', { value: 'copy-enhanced' }, words('textToImageCopyEnhanced', 'Copy enhanced prompt')) : null,
+    h('option', { value: 'rename' }, words('textToImageRename', 'Rename')))
+  menu.addEventListener('change', (e) => {
+    const pickd = e.target.value
+    menu.value = ''
+    if (pickd === 'copy-image') copyImage(t, i)
+    if (pickd === 'copy-prompt') copyPrompt(t)
+    if (pickd === 'copy-enhanced') copyPrompt(t, t.enhanced)
+    if (pickd === 'rename') rename(t, i)
+  })
+  const card = h('figure', { class: 'card pic', tabindex: '0', style: `--pic-ratio:${ratioOf(t)}`, title: img.title || (look.layout === 'row' ? '' : t.prompt) },
+    h('div', { class: 'shot' }, h('img', { src: urlOf(picKey(t, i), img.blob), alt: titleOf(t, i), loading: 'lazy', decoding: 'async', draggable: 'false', ...comfyFileAttr(file) })),
+    h('div', { class: 'pic-info' }, makerChip(m), h('span', { class: 'pic-chip' }, SIZE_NAMES[t.size] ?? `${t.w} × ${t.hgt}`)),
+    h('div', { class: 'pic-tools top' }, menu, deleteTool(() => removeImage(t, i)), tool('download', copy('download'), () => save(img.blob, fileNameOf(t, i)), { 'data-track': 'download' })),
+    h('div', { class: 'pic-tools bottom' }, h('comfy-button', { variant: 'textonly', size: 'sm', tooltip: copy('removeBackgroundRecreate'), onclick: () => again(t) }, icon('again'), h('span', { class: 'pic-word' }, ` ${copy('removeBackgroundRecreate')}`))))
+  const inViewer = () => document.body.classList.contains('outputs-modal')
+  card.addEventListener('click', (e) => { if (!inViewer() && !e.target.closest('comfy-button, comfy-menu')) view(t, i) })
+  card.addEventListener('keydown', (e) => { if (!inViewer() && e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); view(t, i) } })
+  return card
+}
+const ghost = (t) => h('figure', { class: 'card pic ghost', style: `--pic-ratio:${ratioOf(t)}`, 'aria-hidden': 'true' }, h('div', { class: 'wait' }))
+function genHead(t) {
+  const m = modelOf(t.model)
+  return h('div', { class: 'gen-head' },
+    h('p', { class: 'gen-prompt', title: t.prompt }, t.prompt),
+    h('div', { class: 'gen-acts' }, tool('copy', words('textToImageCopyPrompt', 'Copy prompt'), () => copyPrompt(t)), tool('use', words('textToImageUsePrompt', 'Use this prompt'), () => usePrompt(t))),
+    h('div', { class: 'gen-meta' }, h('span', { class: 'gen-chip' }, t.ratio), h('span', { class: 'gen-chip' }, `${m.name}${t.turbo ? ' Turbo' : ''}`), whereLabel(t), h('span', {}, ago(t.created))))
+}
+function genRow(t) {
+  if (t.state === 'waiting') return h('section', { class: 'gen', 'data-take': t.id }, genHead(t), h('div', { class: 'gen-pics' }, ...Array.from({ length: t.count ?? 1 }, () => ghost(t))))
+  if (t.state === 'failed') {
+    const where = stagesOf(t).find((x) => x.id === t.failedAt)
+    return h('section', { class: 'gen', 'data-take': t.id }, genHead(t),
+      memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))),
+      h('div', { class: 'gen-foot' }, h('comfy-button', { size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), h('comfy-button', { size: 'sm', onclick: () => forget(t) }, deleteWord())))
+  }
+  return h('section', { class: 'gen', 'data-take': t.id }, genHead(t), h('div', { class: 'gen-pics' }, ...(t.images ?? []).map((_, i) => picCard(t, i))))
+}
+async function forget(t) {
+  await dropTake(t)
+  drawHistory()
+}
+let broughtBack = false
+function bringLocalBack() {
+  if (broughtBack || localReady || (!desk && state.where === 'local')) return
+  broughtBack = true
+  ;(desk ? startPlan(desk).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
+}
+const PAGE = 30
+let shownRows = PAGE
+async function drawHistory() {
+  const takes = (await allTakes()).sort((a, b) => b.created - a.created)
+  stage.unfinished(takes)
+  const waiting = []
+  const rows = []
+  for (const stored of takes) {
+    const t = active.get(stored.id) ?? stored
+    if (t.state === 'waiting') {
+      const next = reopenAs(t, localReady)
+      if (next === 'watch') watch(t)
+      else if (next === 'connect') bringLocalBack()
+      else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: copy('removeBackgroundPageClosed'), failedAt: t.stage }); isText(t) ? dropTake(t) : saveTake(t) }
+    }
+    if (!stage.shows(t)) continue
+    if (t.state === 'waiting') waiting.push({ id: t.id, created: t.created, state: 'waiting', title: whatOf(t), thumb: results.thumb(stored), live: liveCard(t) })
+    if (isText(t)) continue
+    if (t.state === 'done' && t.images?.some((x) => !x.blob)) t.images = t.images.filter((x) => x.blob)
+    if (t.state === 'done' && !t.images?.length) continue
+    rows.push(t)
+  }
+  stage.draw(waiting)
+  const feed = $('feed')
+  drawLayoutOpen(rows.length > 0)
+  if (!rows.length) {
+    feed.replaceChildren(h('div', { class: 'empty' }, h('h1', {}, words('textToImageEmptyTitle', 'Your images show up here')), h('p', {}, words('textToImageEmptyNote', 'Write a prompt, pick a model and press Generate.'))))
+    return
+  }
+  const more = rows.length > shownRows
+    ? h('div', { class: 'feed-more' }, h('comfy-button', { size: 'md', onclick: () => { shownRows += PAGE; drawHistory() } }, words('textToImageShowMore', 'Show more')))
+    : null
+  const shown = rows.slice(0, shownRows)
+  if (look.layout === 'row') {
+    feed.replaceChildren(...shown.map(genRow), ...(more ? [more] : []))
+    return
+  }
+  const failed = shown.filter((t) => t.state === 'failed')
+  const months = new Map()
+  for (const t of shown.filter((x) => x.state !== 'failed')) {
+    const month = new Date(t.created).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    const tiles = t.state === 'waiting' ? Array.from({ length: t.count ?? 1 }, () => ghost(t)) : t.images.map((_, i) => picCard(t, i))
+    months.set(month, [...(months.get(month) ?? []), ...tiles])
+  }
+  feed.replaceChildren(...failed.map(genRow), ...[...months].flatMap(([month, tiles]) => [h('div', { class: 'feed-month' }, month), h('div', { class: 'gen-pics flat' }, ...tiles)]), ...(more ? [more] : []))
+}
+
+let examples = []
+async function readExamples() {
+  examples = (await pageApp())?.examples ?? []
+}
+async function recreate(ex) {
+  const r = ex.remix ?? {}
+  if (MODELS[r.model]) setModel(r.model, { turbo: typeof r.turbo === 'boolean' ? r.turbo : undefined, size: r.size })
+  if (typeof r.prompt === 'string') { state.prompt = r.prompt; $('prompt').value = r.prompt }
+  if (RATIOS.some(([x]) => x === r.ratio)) { state.ratio = r.ratio; drawRatioMenu() }
+  drawSize()
+  drawPrice()
+  keep(typeof r.prompt === 'string')
+  showTab('history')
+  say(words('textToImageRecreateReady', 'The settings are back. Press Generate.'))
+}
+const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
+
+async function ownerChanged() {
+  results.forget()
+  undoText = null
+  say('')
+  if (viewing) viewing.open = false
+  if (renaming) renaming.open = false
+  for (const u of urls.values()) URL.revokeObjectURL(u)
+  urls.clear()
+  liveCards.clear()
+  drawBusy()
+  await drawHistory()
+}
+const TIPS = { enhance: ['textToImageEnhanceTip', 'Enhance prompt'], describe: ['textToImageDescribeTip', 'Upload image to describe'], clearPrompt: ['textToImageClearTip', 'Clear the prompt'] }
+function drawCopy() {
+  fillCopy()
+  fillCopy($('how-short').content)
+  for (const [id, [key, english]] of Object.entries(TIPS)) $(id).setAttribute('tooltip', words(key, english))
+  for (const b of layoutButtons) b.querySelector('span').textContent = layoutWord(b.dataset.layout)
+  drawRatioMenu()
+  drawBusy()
+}
+addEventListener('comfyappscopy', () => { drawCopy(); drawHistory(); drawPrice() })
+drawCopy()
+
+options($('sampler'), SAMPLERS.map((s) => [s, s]))
+options($('scheduler'), SCHEDULERS.map((s) => [s, s]))
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')
+  if (RATIOS.some(([r]) => r === saved.ratio)) state.ratio = saved.ratio
+  if ([1, 2, 3, 4].includes(saved.count)) state.count = saved.count
+  state.prompt = ownPrompt()
+  setModel(MODELS[saved.model] ? saved.model : MODEL_ORDER[0], { turbo: typeof saved.turbo === 'boolean' ? saved.turbo : undefined, size: saved.size })
+} catch {
+  setModel(MODEL_ORDER[0])
+}
+drawRatioMenu()
+$('count').value = String(state.count)
+$('prompt').value = state.prompt
+
+startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
+markLocalOff(desk)
+mountBuildPicker(desk)
+drawPrice()
+await drawHistory()
+await readExamples()
+drawExamples()
+const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
+if (asked) recreate(asked)
+</script>
+</body>
+</html>
