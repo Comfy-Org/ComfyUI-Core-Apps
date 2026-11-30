@@ -448,14 +448,15 @@ body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: 
 }
 
 .outputs-modal #history .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.outputs-modal #history .card.output { cursor: pointer; background: none; transition: filter 0.15s; }
-.outputs-modal #history .card.output:hover { filter: brightness(1.08); }
-.outputs-modal #history .card.output[aria-busy='true'] { cursor: progress; opacity: 0.6; }
+.outputs-modal #history .card.output { background: none; }
+.outputs-modal #history .card.output :is(.cmp, .output-media:not(.cmp *)) { cursor: pointer; transition: filter 0.15s; }
+.outputs-modal #history .card.output :is(.cmp, .output-media:not(.cmp *)):hover { filter: brightness(1.08); }
+.outputs-modal #history .card.output[aria-busy='true'] { opacity: 0.6; }
+.outputs-modal #history .card.output[aria-busy='true'] :is(.cmp, .output-media) { cursor: progress; }
 .outputs-modal #history .card.output:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
 .outputs-modal #history .card.output > .cap,
 .outputs-modal #history .card.output .tag,
 .outputs-modal #history .card.output .cmp:not([data-view]) > :not(.output-media) { display: none; }
-.outputs-modal #history .card.output .cmp { cursor: pointer; }
 .outputs-modal #history .card.output .output-media { position: static; display: block; width: 100%; height: auto; clip-path: none; }
 
 .fail {

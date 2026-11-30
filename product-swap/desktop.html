@@ -147,7 +147,7 @@
 
     <div id="modelBox">
       <div class="label" data-copy="productSwapModel">Model</div>
-      <comfy-select id="model" aria-label="Model" data-copy-label="productSwapModel" value="seedance"><option value="seedance">Seedance 2.5</option><option value="flash">Seedance 2.5 Flash</option><option value="h3pika">MiniMax H3 + Pika H3 Flex</option></comfy-select>
+      <comfy-select id="model" aria-label="Model" data-copy-label="productSwapModel" value="seedance"><option value="seedance" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5</option><option value="flash" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5 Flash</option><option value="h3pika" data-logo="/icons/ai-models/minimax.svg">MiniMax H3 + Pika H3 Flex</option></comfy-select>
     </div>
 
     <div id="opts">
@@ -1542,7 +1542,7 @@ async function drawHistory() {
   stage.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'sm', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => t.graph ? h('comfy-button', { size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 async function keepInAccount(runId) {
   if (bridge || !(await signedInHere())) return

@@ -147,8 +147,8 @@
     <div>
       <div class="label" data-copy="extendModel">Model</div>
       <comfy-select id="model" value="qwen" aria-label="Model" data-copy-label="extendModel">
-        <option value="qwen">Qwen Image 2.1</option>
-        <option value="ideogram">Ideogram 4.5 Precise Edit</option>
+        <option value="qwen" data-logo="/icons/ai-models/qwen.svg">Qwen Image 2.1</option>
+        <option value="ideogram" data-logo="/icons/ai-models/ideogram.svg">Ideogram 4.5 Precise Edit</option>
       </comfy-select>
     </div>
 
@@ -1669,7 +1669,7 @@ async function drawHistory() {
   board.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 async function useResult(t, i) {
   const blob = t.pictures[i]

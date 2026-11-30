@@ -255,9 +255,9 @@ const LOCAL_NODES = {
 const KEEP = ' Keep the exact moves, timing and camera of @video1.'
 
 const MODELS = [
-  { id: 'seedance', name: 'Seedance 2.5', cloud: true, local: true, partner: true },
-  { id: 'wan3', name: 'Wan 3.0', cloud: true, local: true, partner: true },
-  { id: 'h3pika', name: 'MiniMax H3 - Pika H3 Flex', cloud: true, local: true }
+  { id: 'seedance', name: 'Seedance 2.5', logo: '/icons/ai-models/bytedance.svg', cloud: true, local: true, partner: true },
+  { id: 'wan3', name: 'Wan 3.0', logo: '/icons/ai-models/wan.svg', cloud: true, local: true, partner: true },
+  { id: 'h3pika', name: 'MiniMax H3 - Pika H3 Flex', logo: '/icons/ai-models/minimax.svg', cloud: true, local: true }
 ]
 const DEFAULT_MODEL = { cloud: 'seedance', local: 'h3pika' }
 const RETIRED = { scail2: 'SCAIL-2', h3: 'MiniMax H3' }
@@ -741,7 +741,7 @@ function settle() {
 
 function drawModels() {
   const where = state.where
-  $('models').replaceChildren(...MODELS.map((m) => h('option', { value: m.id, ...(canRun(m.id, where) ? {} : { disabled: '' }) }, m.name)))
+  $('models').replaceChildren(...MODELS.map((m) => h('option', { value: m.id, 'data-logo': m.logo, ...(canRun(m.id, where) ? {} : { disabled: '' }) }, m.name)))
   $('models').value = state.model
 }
 function drawHow() {
@@ -1559,7 +1559,7 @@ async function drawHistory() {
   stage.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 const VIEWS = [['new', 'Result', 'The new clip'], ['compare', 'Compare', 'Slide between your clip and the new one'], ['original', 'Original', 'The part of your clip']]
 const looks = new Map()

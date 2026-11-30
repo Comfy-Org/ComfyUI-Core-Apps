@@ -1433,7 +1433,7 @@ function media(kind, src, alt, ext, file) {
   }
   return h('img', { src, alt, loading: 'lazy', ...comfyFileAttr(file) })
 }
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('removeBackgroundOpenInComfy')) : null
+const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 const opensHere = (t) => t.where === 'local' && document.body.classList.contains('outputs-modal')
 const openHere = () => h('comfy-button', { variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle'), onclick: (e) => e.currentTarget.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen'))
 const versionLabel = (t, v) => (v.kind === 'color' ? BG[t.bg].label() : v.kind === 'mask' ? copy('removeBackgroundMask') : BG.transparent.label())

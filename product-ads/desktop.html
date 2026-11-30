@@ -87,7 +87,7 @@
 
     <div id="modelBox">
       <div class="label" data-copy="productAdsModel">Model</div>
-      <comfy-select id="model" value="Seedance 2.5" aria-label="Model" data-copy-label="productAdsModel"><option value="Seedance 2.5">Seedance 2.5</option><option value="Seedance 2.5 Flash">Seedance 2.5 Flash</option><option value="MiniMax H3 + Pika H3 Flex">MiniMax H3 + Pika H3 Flex</option></comfy-select>
+      <comfy-select id="model" value="Seedance 2.5" aria-label="Model" data-copy-label="productAdsModel"><option value="Seedance 2.5" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5</option><option value="Seedance 2.5 Flash" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5 Flash</option><option value="MiniMax H3 + Pika H3 Flex" data-logo="/icons/ai-models/minimax.svg">MiniMax H3 + Pika H3 Flex</option></comfy-select>
     </div>
 
     <div>
@@ -1545,7 +1545,7 @@ function adCard(t) {
 }
 
 const lastGraph = (t) => t.graphs?.film ?? t.graphs?.video ?? Object.values(t.graphs ?? {}).at(-1)
-const openButton = (t) => lastGraph(t) ? h('comfy-button', { size: 'sm', onclick: openInComfyClick({ graph: lastGraph(t), where: t.where ?? 'cloud', when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => lastGraph(t) ? h('comfy-button', { size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: lastGraph(t), where: t.where ?? 'cloud', when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 function priceItems() {
   const count = [state.product, ...state.more].filter(Boolean).length || 1
