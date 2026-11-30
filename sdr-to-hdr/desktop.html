@@ -45,7 +45,8 @@
   .cmp.follow img, .cmp.follow video { pointer-events: none; }
   .cmp .play { position: absolute; right: 8px; top: 8px; z-index: 4; width: 30px; height: 30px; border-radius: 8px; background: var(--media-overlay); color: var(--foreground); font-size: 12px; }
   .tick { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--foreground); font-size: var(--text-body); cursor: pointer; }
-  .adv-reset { margin: 12px 0 0; text-align: right; }
+  .ticks:not(:has(.tick:not([hidden]))) { display: none; }
+  .ticks .tick:first-child:not([hidden]), .ticks .tick[hidden] + .tick { margin-top: 0; }
   .ed-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
   .ed-ev { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
   .ed-ev label { display: flex; align-items: center; gap: 10px; color: var(--muted-foreground); font-size: var(--text-ui); }
@@ -90,9 +91,8 @@
   .hs-ev { display: grid; gap: 10px; font-size: var(--text-ui); }
   .hs-ev input, .hs-tick input { margin: 0; accent-color: var(--foreground); }
   .hs-ev input { width: 100%; }
-  .hs-wide, .hs-foot button, .hs-save { display: flex; align-items: center; justify-content: center; height: 36px; padding: 0 12px; white-space: nowrap; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; text-decoration: none; }
-  .hs-wide:hover, .hs-foot button:hover, .hs-save:hover { background: var(--accent); }
-  .hs-save[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+  .hs-wide { display: flex; align-items: center; justify-content: center; height: 36px; padding: 0 12px; white-space: nowrap; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-body); font-weight: 500; text-decoration: none; }
+  .hs-wide:hover { background: var(--accent); }
   .hs-field { display: grid; gap: 8px; font-size: var(--text-ui); }
   .hs-field select { height: var(--control-height, 32px); min-width: 0; padding: 0 10px; border: 0; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font: inherit; font-size: var(--text-body); }
   .hs-ticks { gap: 14px; }
@@ -102,7 +102,7 @@
   .hs-stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: var(--text-body); }
   .hs-stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   .hs-note { margin: 0; color: var(--muted-foreground); font-size: 12px; }
-  .hs-foot { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; padding: 12px 0 0; background: var(--window); }
+  .hs-foot { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: auto; padding: 12px 0 0; background: var(--window); }
   @media (max-width: 900px) { .hs-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 45vh; padding: 0; } .hs-side { padding: 16px; } }
   .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
   .trim-rail { position: relative; height: 100%; }
@@ -179,11 +179,10 @@
       </comfy-toggle-group>
     </div>
 
-    <details class="adv" id="advBox" hidden>
-      <summary data-copy="advanced">Advanced</summary>
+    <div class="ticks">
+      <div class="tick" id="proresBox" hidden><comfy-checkbox id="prores"><span data-copy="sdrToHdrProres">Save in ProRes</span></comfy-checkbox></div>
       <div class="tick" id="seqBox" hidden><comfy-checkbox id="seq"><span data-copy="sdrToHdrSequence">EXR sequence</span></comfy-checkbox></div>
-      <div class="adv-reset"><comfy-button id="advReset" size="md"><span data-copy="reset">Reset</span></comfy-button></div>
-    </details>
+    </div>
 
     <button class="go" id="go" data-track="run">Make HDR<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
@@ -223,12 +222,13 @@
       <p data-copy="sdrToHdrEngine">It uses Convert SDR to HDR, a node that comes with ComfyUI. It works on pictures and on up to 10 seconds of video, up to 1920 pixels on the long side. You pick the brightness: Gentle, Normal or Strong. It needs no model files.</p>
       <h2>The files you get</h2>
       <ul>
-        <li><b>HDR picture:</b> AVIF, 10-bit, Rec.2020 color with the HLG curve (BT.2100). Chrome and Edge show it as HDR on an HDR screen.</li>
-        <li><b>HDR master:</b> OpenEXR, 16-bit float, linear light with Rec.709 colors. 1.0 is normal white and the brightest parts go above it, up to about 3 to 5. For editing and compositing apps.</li>
-        <li><b>HDR video:</b> <span data-copy="sdrToHdrFileVideo">MP4, AV1 10-bit, Rec.2020 HLG, with the sound kept. It uses the part you pick, up to 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920. One frame also comes back as an EXR, for the HDR Viewer.</span></li>
-        <li><b>EXR sequence:</b> on This computer only. For a video, tick EXR sequence under Advanced before you press Make HDR. Every frame is then also saved as an OpenEXR file (16-bit float, linear Rec.709), and the result gets an EXR sequence button that saves them all as one ZIP. It is big, about 3 MB a frame at 1280 × 720, and the run takes much longer.</li>
-        <li><b>Exposure:</b> <span data-copy="sdrToHdrHelpExposure">A finished picture shows its HDR file at Auto exposure, which brings the brightest half percent to normal white. Move Exposure under the picture to make it brighter or darker, or press Auto to go back. Download saves the picture as you see it, as a PNG. Exposure changes only what you see, not the HDR files.</span></li>
-        <li><b>HDR Viewer:</b> <span data-copy="sdrToHdrHelpViewer">Open in HDR Viewer shows the EXR full screen. Zoom in and point at any spot to read its real values, in nits and stops. Compare slides between your original and the HDR file. Exposure, Channel, Source gamut, Clip warnings and False color change only this view. The side panel shows a histogram, waveform or parade and how bright the brightest point is. Download image saves the EXR.</span></li>
+        <li><b>HDR picture:</b> <span data-copy="sdrToHdrFilePicture">AVIF, 10-bit, Rec.2020 color, twice: with the HLG curve and with the PQ curve (BT.2100). Chrome and Edge show it as HDR on an HDR screen.</span></li>
+        <li><b>HDR master:</b> <span data-copy="sdrToHdrFileMaster">OpenEXR, 16-bit float, linear light, twice: with Rec.709 colors and with ACEScg colors for VFX and color pipelines. 1.0 is normal white and the brightest parts go above it, up to about 3 to 5. For editing and compositing apps.</span></li>
+        <li><b>HDR video:</b> <span data-copy="sdrToHdrFileVideo">An MP4 (AV1 10-bit, Rec.2020 HLG) and a normal-range MP4 (H.264), both with the sound kept. Tick Save in ProRes to also get a ProRes 4444 MOV (Rec.2020 PQ) for editing apps: it is big, about 17 MB a second at 1080p, and the run costs more. It uses the part you pick, up to 10 seconds, and anything bigger than 1920 pixels on the long side is made at 1920. One frame also comes back as an EXR, for the HDR Viewer.</span></li>
+        <li><b>EXR sequence:</b> <span data-copy="sdrToHdrFileSequence">On This computer only. For a video, tick EXR sequence before you press Make HDR. Every frame is then also saved as an OpenEXR file (16-bit float, linear Rec.709), and Every frame in the Download menu saves them all as one ZIP. It is big, about 3 MB a frame at 1280 × 720, and the run takes much longer.</span></li>
+        <li><b>Download:</b> <span data-copy="sdrToHdrHelpDownload">Pick a file from the Download menu, under the result or in the HDR Viewer. The PQ, ACEScg, ProRes and normal MP4 files are fetched when you pick them. ProRes is there only when Save in ProRes was ticked. On This computer they need a ComfyUI that can make them; older ones make only the HLG and Rec.709 files.</span></li>
+        <li><b>Exposure:</b> <span data-copy="sdrToHdrHelpExposure">A finished picture shows its HDR file at Auto exposure, which brings the brightest half percent to normal white. Move Exposure under the picture to make it brighter or darker, or press Auto to go back. As you see it, in the Download menu, saves the picture at that exposure as a PNG. Exposure changes only what you see, not the HDR files.</span></li>
+        <li><b>HDR Viewer:</b> <span data-copy="sdrToHdrHelpViewer">Open in HDR Viewer shows the EXR full screen. Zoom in and point at any spot to read its real values, in nits and stops; press F or double-click to fit it back. Compare slides between your original and the HDR file. Exposure, Channel, Source gamut, Clip warnings and False color change only this view. The side panel shows a histogram, waveform or parade and how bright the brightest point is, and its Download menu saves any of the files.</span></li>
         <li>On a normal (SDR) screen, your browser tones the HDR side down to fit, so the two sides look much alike. Look at it on an HDR screen to see the difference.</li>
       </ul>
     </section>
@@ -297,13 +297,14 @@ const FORMAT = {
   exr: 'EXR · 16-bit float · linear Rec.709',
   video: 'MP4 · AV1 10-bit · Rec.2020 HLG'
 }
-const OUT = ['avif', 'exr', 'ref', 'save']
+const OUT = ['avif', 'exr', 'ref', 'save', 'avifpq', 'acesexr', 'prores', 'sdrmp4']
+const LATER = ['avifpq', 'acesexr', 'prores', 'sdrmp4']
 const TYPES = { avif: 'image/avif', exr: 'image/x-exr', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' }
 const extOf = (name) => (name.split('.').pop() ?? '').toLowerCase()
 const typed = (blob, name) => (TYPES[extOf(name)] && blob.type !== TYPES[extOf(name)] ? new Blob([blob], { type: TYPES[extOf(name)] }) : blob)
 const hdrScreen = matchMedia('(dynamic-range: high)').matches
 
-function graph({ kind, file, nits, fit, start = 0, secs = null, seq, id }) {
+function graph({ kind, file, nits, fit, start = 0, secs = null, seq, id, pro = true, prores = false }) {
   const g = {}
   let frames
   if (kind === 'video') {
@@ -329,6 +330,16 @@ function graph({ kind, file, nits, fit, start = 0, secs = null, seq, id }) {
     g.was = { class_type: 'ImageFromBatch', inputs: { image: frames, batch_index: at, length: 1 } }
     g.ref = { class_type: 'SaveImage', inputs: { images: ['was', 0], filename_prefix: `apps/${APP}/sdr-frame` } }
     still = ['pick', 0]
+    if (pro && prores) {
+      g.pqv = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'HDR PQ' } }
+      g.mkpq = { class_type: 'CreateVideo', inputs: { images: ['pqv', 0], fps: ['parts', 2], audio: ['parts', 1], bit_depth: 10, color_space: 'HDR PQ', chroma_subsampling: '444' } }
+      g.prores = { class_type: 'SaveVideo', inputs: { video: ['mkpq', 0], filename_prefix: `apps/${APP}/${id ?? 'take'}/hdr-prores`, format: 'mov', 'format.codec': 'prores' } }
+    }
+    if (pro) {
+      g.sdrv = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'sRGB' } }
+      g.mksdr = { class_type: 'CreateVideo', inputs: { images: ['sdrv', 0], fps: ['parts', 2], audio: ['parts', 1], bit_depth: 8, color_space: 'sRGB' } }
+      g.sdrmp4 = { class_type: 'SaveVideo', inputs: { video: ['mksdr', 0], filename_prefix: `apps/${APP}/${id ?? 'take'}/sdr-video`, format: 'mp4', 'format.codec': 'h264', 'format.codec.encoding': 're-encode', 'format.codec.encoding.crf': 18 } }
+    }
     if (seq) {
       g.all = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'linear' } }
       g.seq = { class_type: 'SaveImageAdvanced', inputs: { images: ['all', 0], filename_prefix: `apps/${APP}/${id ?? 'seq'}/frame`, format: 'exr', 'format.bit_depth': '16-bit float', 'format.input_color_space': 'linear' } }
@@ -337,6 +348,12 @@ function graph({ kind, file, nits, fit, start = 0, secs = null, seq, id }) {
     g.avif = { class_type: 'SaveImageAdvanced', inputs: { images: ['hdr', 0], filename_prefix: `apps/${APP}/hdr`, format: 'avif', 'format.bit_depth': '10-bit YUV420', 'format.input_color_space': 'HDR', 'format.crf': 20, 'format.save_mode': 'still images' } }
     g.tm = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'sRGB' } }
     g.save = { class_type: 'SaveImage', inputs: { images: ['tm', 0], filename_prefix: `apps/${APP}/preview` } }
+    if (pro) {
+      g.pq = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'HDR PQ' } }
+      g.avifpq = { class_type: 'SaveImageAdvanced', inputs: { images: ['pq', 0], filename_prefix: `apps/${APP}/${id ?? 'take'}/hdr-pq`, format: 'avif', 'format.bit_depth': '10-bit YUV420', 'format.input_color_space': 'HDR PQ', 'format.crf': 20, 'format.save_mode': 'still images' } }
+      g.aces = { class_type: 'ImageColorSpace', inputs: { image: ['hdr', 0], source: 'HDR', destination: 'linear ACEScg' } }
+      g.acesexr = { class_type: 'SaveImageAdvanced', inputs: { images: ['aces', 0], filename_prefix: `apps/${APP}/${id ?? 'take'}/hdr-acescg`, format: 'exr', 'format.bit_depth': '16-bit float', 'format.input_color_space': 'linear ACEScg' } }
+    }
   }
   g.lin = { class_type: 'ImageColorSpace', inputs: { image: still, source: 'HDR', destination: 'linear' } }
   g.exr = { class_type: 'SaveImageAdvanced', inputs: { images: ['lin', 0], filename_prefix: `apps/${APP}/${kind === 'video' ? 'hdr-frame' : 'hdr'}`, format: 'exr', 'format.bit_depth': '16-bit float', 'format.input_color_space': 'linear' } }
@@ -424,7 +441,7 @@ async function local(path, init = {}) {
       throw Object.assign(new Error('Comfy Desktop could not reach your ComfyUI.'), { off: true })
     }
     const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
-    if (!res.ok) throw failStep(new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
+    if (!res.ok) throw failStep(Object.assign(new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`), { status: res.status }), res.status)
     return res
   }
   let res
@@ -437,7 +454,7 @@ async function local(path, init = {}) {
       : Object.assign(new Error(`Nothing answered at ${localUrl()}.`), { off: true })
   }
   if (res.status === 403) throw failStep(Object.assign(new Error('Your ComfyUI turned this website away.'), { blocked: true }), 403)
-  if (!res.ok) throw failStep(new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`), res.status)
+  if (!res.ok) throw failStep(Object.assign(new Error(`Your ComfyUI answered ${res.status}: ${(await res.text()).slice(0, 200)}`), { status: res.status }), res.status)
   return res
 }
 const here = {
@@ -457,7 +474,7 @@ const here = {
   async run(g, clientId, tag) {
     const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
     const body = await res.json()
-    const bad = Object.values(body.node_errors ?? {})[0]
+    const bad = body.prompt_id ? null : Object.values(body.node_errors ?? {})[0]
     if (bad) throw failStep(new Error(`Your ComfyUI would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`), 'rejected')
     return body.prompt_id
   },
@@ -489,10 +506,14 @@ function showHelp(err) {
   )
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+let localPro = false
 async function checkNodes() {
-  const names = ['ImageSDRToHDR', 'ImageColorSpace', 'SaveImageAdvanced', 'CreateVideo']
+  const names = ['ImageSDRToHDR', 'ImageColorSpace', 'SaveImageAdvanced', 'CreateVideo', 'SaveVideo']
   const got = Object.fromEntries(await Promise.all(names.map(async (node) => [node, (await (await local(`/object_info/${node}`)).json())[node]])))
   const formats = comboOptions(got.SaveImageAdvanced?.input?.required?.format).map((o) => o?.key ?? o)
+  const spaces = comboOptions(got.ImageColorSpace?.input?.required?.destination)
+  localPro = spaces.includes('HDR PQ') && spaces.includes('linear ACEScg') && comboOptions(got.CreateVideo?.input?.optional?.color_space).includes('HDR PQ') && comboOptions(got.SaveVideo?.input?.required?.format).map((o) => o?.key ?? o).includes('mov')
+  drawSeq()
   return !!got.ImageSDRToHDR && !!got.ImageColorSpace && formats.includes('avif') && formats.includes('exr') && comboOptions(got.CreateVideo?.input?.optional?.color_space).includes('HDR')
 }
 function deskLive(clientId) {
@@ -560,15 +581,13 @@ $('where').addEventListener('click', (e) => {
   if (state.where === 'local' && !localReady && !desk) connect()
 })
 $('bright').addEventListener('change', (e) => { state.bright = e.target.value })
-const ADV_KEY = `${APP}:advanced`
-$('advBox').open = localStorage.getItem(ADV_KEY) === '1'
-$('advBox').addEventListener('toggle', () => localStorage.setItem(ADV_KEY, $('advBox').open ? '1' : '0'))
-$('advReset').addEventListener('click', () => { $('seq').checked = false })
 function drawSeq() {
   $('seqBox').hidden = source?.kind !== 'video' || state.where !== 'local'
-  $('advBox').hidden = $('seqBox').hidden
+  $('proresBox').hidden = source?.kind !== 'video' || (state.where === 'local' && !localPro)
 }
 const wantsSeq = () => !$('seqBox').hidden && $('seq').checked
+const wantsProres = () => !$('proresBox').hidden && $('prores').checked
+$('prores').addEventListener('change', () => drawPrice())
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
@@ -844,14 +863,15 @@ $('drop').addEventListener('drop', (e) => {
   if (f) takeFile(f)
 })
 
-const gpuOf = (kind, seconds) => (kind === 'video' ? 3 + 0.9 * Math.min(VIDEO.secs, seconds ?? VIDEO.secs) : 4)
+const gpuOf = (kind, seconds, prores = false) => (kind === 'video' ? 3 + (prores ? 4.4 : 0.9) * Math.min(VIDEO.secs, seconds ?? VIDEO.secs) : 4)
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
   if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
   const kind = source?.kind ?? 'image'
   const secs = keptSeconds()
-  const est = await priceRun([{ workflow: graph({ kind, file: '', nits: NITS[state.bright], fit: false, secs }), gpu: gpuOf(kind, secs ?? source?.duration) }]).catch(() => null)
+  const prores = kind === 'video' && wantsProres()
+  const est = await priceRun([{ workflow: graph({ kind, file: '', nits: NITS[state.bright], fit: false, secs, prores }), gpu: gpuOf(kind, secs ?? source?.duration, prores) }]).catch(() => null)
   if (turn !== priceTurn) return
   $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
@@ -896,7 +916,7 @@ function cloudTimes(t, s) {
   if (s.startedAt && order(t, t.stage) >= order(t, 'load')) t.times.load = s.startedAt
 }
 function retryOf(t) {
-  return { kind: t.kind, name: t.name, blob: t.source, w: t.w, h: t.h, duration: t.duration ?? null, start: t.start, secs: t.secs, bright: t.bright, seq: t.seq }
+  return { kind: t.kind, name: t.name, blob: t.source, w: t.w, h: t.h, duration: t.duration ?? null, start: t.start, secs: t.secs, bright: t.bright, seq: t.seq, prores: t.prores }
 }
 function cloudOffer(t) {
   if (!t.source || t.seq) return null
@@ -907,7 +927,7 @@ function askNow() {
   if (!source) return null
   return {
     kind: source.kind, name: source.name, blob: source.blob, w: source.w, h: source.h, duration: source.duration ?? null,
-    start: trimmable() ? state.start : 0, secs: keptSeconds(), bright: state.bright, seq: wantsSeq()
+    start: trimmable() ? state.start : 0, secs: keptSeconds(), bright: state.bright, seq: wantsSeq(), prores: wantsProres()
   }
 }
 function fail(t, error, pay, cause) {
@@ -928,7 +948,7 @@ const cloudLive = cloud.live
       return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
     }, (runId, e) => onLive(runId, e, mine())))
   : null
-const STAGE_OF = { load: 'load', cut: 'load', parts: 'load', fit: 'load', hdr: 'hdr', mk: 'save', pick: 'save', was: 'save', ref: 'save', all: 'save', seq: 'save', avif: 'save', lin: 'save', exr: 'save', tm: 'save', save: 'save' }
+const STAGE_OF = { load: 'load', cut: 'load', parts: 'load', fit: 'load', hdr: 'hdr', mk: 'save', pick: 'save', was: 'save', ref: 'save', all: 'save', seq: 'save', avif: 'save', lin: 'save', exr: 'save', tm: 'save', save: 'save', pq: 'save', avifpq: 'save', aces: 'save', acesexr: 'save', pqv: 'save', mkpq: 'save', prores: 'save', sdrv: 'save', mksdr: 'save', sdrmp4: 'save' }
 const LTX_STAGE_OF = { step: 'load', rate: 'load', groups: 'load', firsts: 'load', even: 'load', aces: 'load', snap: 'load', size: 'load', avae: 'model', vvae: 'model', vae32: 'model', unet: 'model', lora: 'model', emb: 'model', cond: 'model', blank: 'model', empty: 'model', i2v: 'model', guide: 'hdr', quiet: 'hdr', av: 'hdr', noise: 'hdr', guider: 'hdr', sampler: 'hdr', sigmas: 'hdr', sample: 'hdr', split: 'hdr', crop: 'hdr', dec: 'hdr', back: 'hdr' }
 function onLive(runId, e, running = [...active.values()]) {
   const t = running.find((x) => x.runId === runId)
@@ -1011,7 +1031,7 @@ async function startRun(where = state.where, retry = null) {
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind: ask.kind, name: ask.name,
     source: ask.blob, w: ask.w, h: ask.h, duration: ask.duration, start: ask.start, secs: ask.secs,
-    bright: ask.bright, nits: NITS[ask.bright], seq: ask.seq, engine: ENGINE, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    bright: ask.bright, nits: NITS[ask.bright], seq: ask.seq, prores: ask.prores, engine: ENGINE, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -1038,9 +1058,11 @@ async function startRun(where = state.where, retry = null) {
     if (take.stopping || !job.live) return
     const name = await job.hold(piece.blob ? runner.upload(piece.blob, uploadName(take, piece.ext)) : inputValue(take.source, take.where, () => runner.upload(take.source, uploadName(take))))
     if (take.stopping) return
+    if (take.where === 'local' && !(await job.hold(checkNodes()))) throw new Error(copy('sdrToHdrTooOld'))
+    if (take.stopping) return
     move(take, 'queue')
     const live = take.where === 'cloud' ? cloudLive?.() : localLive
-    take.graph = graph({ kind: take.kind, file: name, nits: take.nits, fit, start: piece.offset, secs: take.secs, seq: take.seq, id: take.id })
+    take.graph = graph({ kind: take.kind, file: name, nits: take.nits, fit, start: piece.offset, secs: take.secs, seq: take.seq, id: take.id, pro: take.where === 'cloud' || localPro, prores: !!take.prores })
     track('run_started', { where: take.where, seconds: take.secs ?? take.duration })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag('SDR to HDR', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
     if (take.stopping) return stopRun(take)
@@ -1055,6 +1077,7 @@ async function startRun(where = state.where, retry = null) {
 }
 
 function roleOf(f, kind) {
+  if (LATER.includes(f.node)) return f.node
   if (f.node === 'avif') return 'avif'
   if (f.node === 'exr') return 'exr'
   if (f.node === 'ref') return 'ref'
@@ -1095,7 +1118,10 @@ async function watch(take, job) {
       if (r.state === 'waiting') misses = 0
       if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
       if (r.state === 'done') {
-        const files = (r.files ?? []).filter((f) => OUT.includes(f.node)).map((f) => ({ ...f, role: roleOf(f, take.kind) })).sort((a, b) => FETCH_ORDER.indexOf(a.role) - FETCH_ORDER.indexOf(b.role))
+        const all = (r.files ?? []).filter((f) => OUT.includes(f.node)).map((f) => ({ ...f, role: roleOf(f, take.kind) }))
+        const files = all.filter((f) => !LATER.includes(f.role)).sort((a, b) => FETCH_ORDER.indexOf(a.role) - FETCH_ORDER.indexOf(b.role))
+        const later = all.filter((f) => LATER.includes(f.role)).map(({ filename, subfolder, type, runId, role }) => ({ filename, subfolder, type, runId, role }))
+        if (later.length) take.later = later
         if (!files.some((f) => f.role === 'video' || f.role === 'preview')) { fail(take, `The run finished with no ${noun(take)}.`); break }
         const frames = (r.files ?? []).filter((f) => f.node === 'seq').map(({ filename, subfolder, type, runId }) => ({ filename, subfolder, type, runId }))
         if (frames.length) take.frames = frames
@@ -1313,10 +1339,9 @@ function zipEntry(name, crc, size, at) {
   return { local: pack(0x04034b50, fields, label), central: pack(0x02014b50, [20, ...fields, 0, 0, 0, [0, 4], [at, 4]], label) }
 }
 const saving = new Set()
-async function saveSequence(t, button) {
+async function saveSequence(t, note) {
   if (saving.has(t.id)) return
   saving.add(t.id)
-  const label = button.textContent
   const base = baseName(t.name)
   try {
     if (desk) await local(`/history/${t.runId}`)
@@ -1324,7 +1349,7 @@ async function saveSequence(t, button) {
     const central = []
     let at = 0
     for (let i = 0; i < t.frames.length; i += 4) {
-      button.textContent = `${i} / ${t.frames.length}`
+      note(`${i} / ${t.frames.length}`)
       const blobs = await Promise.all(t.frames.slice(i, i + 4).map((f) => here.fetch(f)))
       for (const [k, blob] of blobs.entries()) {
         const entry = zipEntry(`${base}-hdr/${base}_${String(i + k + 1).padStart(5, '0')}.exr`, crc32(new Uint8Array(await blob.arrayBuffer())), blob.size, at)
@@ -1348,22 +1373,88 @@ async function saveSequence(t, button) {
   } catch (err) {
     say(copy('sdrToHdrSequenceFailed', { why: err.message }), true)
   } finally {
-    button.textContent = label
     saving.delete(t.id)
   }
 }
-function downloadsOf(t) {
+const GET = {
+  video: 'sdrToHdrGetVideo',
+  prores: 'sdrToHdrGetProres',
+  sdrmp4: 'sdrToHdrGetSdrVideo',
+  frame: 'sdrToHdrGetFrame',
+  sequence: 'sdrToHdrGetSequence',
+  avif: 'sdrToHdrGetAvif',
+  avifpq: 'sdrToHdrGetAvifPq',
+  exr: 'sdrToHdrGetExr',
+  acesexr: 'sdrToHdrGetAces',
+  png: 'sdrToHdrGetPng',
+  preview: 'sdrToHdrGetPreview'
+}
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob)
+  h('a', { href: url, download: name }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+async function saveLater(t, f, name, note) {
+  const turn = owner
+  note(copy('sdrToHdrSaving'))
+  const from = t.where === 'cloud' ? cloud : here
+  const known = from === here && desk ? !!(await (await local(`/history/${f.runId}`)).json())[f.runId] : true
+  const blob = await from.fetch(f, (done, total) => { if (total) note(`${Math.round((done / total) * 100)} %`) }, f.role).catch((err) => {
+    throw from === here && (err.status === 404 || (!known && err.status === 403)) ? new Error(copy('sdrToHdrFileGone')) : err
+  })
+  if (turn === owner) saveBlob(typed(blob, f.filename), name)
+}
+function formatsOf(t) {
   const base = baseName(t.name)
-  if (t.kind === 'video') return [
-    h('a', { class: 'main-dl', href: urlOf(`${t.id}-video`, t.video), download: `${base}-hdr.mp4`, 'data-track': 'download' }, 'HDR video'),
-    t.frames?.length ? h('comfy-button', { size: 'sm', tooltip: copy('sdrToHdrSequenceTitle', { count: t.frames.length }), 'data-track': 'download', onclick: (e) => saveSequence(t, e.currentTarget) }, copy('sdrToHdrSequence')) : null
-  ]
-  return [
-    t.avif ? h('a', { class: 'main-dl', href: urlOf(`${t.id}-avif`, t.avif), download: `${base}-hdr.avif`, 'data-track': 'download' }, 'HDR picture') : null,
-    t.exr
-      ? h('button', { type: 'button', title: copy('sdrToHdrDownloadTitle'), 'data-track': 'download', onclick: (e) => saveLook(t, e.currentTarget) }, copy('sdrToHdrDownload'))
-      : t.preview ? h('a', { href: urlOf(`${t.id}-prev`, t.preview), download: `${base}-preview.png`, 'data-track': 'download' }, copy('sdrToHdrDownload')) : null
-  ]
+  const kept = (role, blob, end) => (blob ? { role, save: () => saveBlob(blob, `${base}${end}`) } : null)
+  const later = (role, end) => {
+    const f = t.later?.find((x) => x.role === role)
+    return f ? { role, save: (note) => saveLater(t, f, `${base}${end}`, note) } : null
+  }
+  const list = t.kind === 'video'
+    ? [
+        kept('video', t.video, '-hdr.mp4'),
+        later('prores', '-hdr-pq.mov'),
+        later('sdrmp4', '-sdr.mp4'),
+        kept('frame', t.exr, '-hdr-frame.exr'),
+        t.frames?.length ? { role: 'sequence', values: { count: t.frames.length }, save: (note) => saveSequence(t, note) } : null
+      ]
+    : [
+        kept('avif', t.avif, '-hdr.avif'),
+        later('avifpq', '-hdr-pq.avif'),
+        kept('exr', t.exr, '-hdr.exr'),
+        later('acesexr', '-hdr-acescg.exr'),
+        t.exr ? { role: 'png', save: (note, ev) => saveLook(t, ev) } : kept('preview', t.preview, '-preview.png')
+      ]
+  return list.filter(Boolean)
+}
+function downloadMenu(t, { ev, wide = false } = {}) {
+  const items = formatsOf(t)
+  if (!items.length) return null
+  const label = h('span', {}, copy('sdrToHdrDownload'))
+  const note = (text) => { label.textContent = text ?? copy('sdrToHdrDownload') }
+  const menu = h('comfy-menu', { size: 'sm', class: 'dl-menu', 'data-track': 'download', ...(wide ? { wide: '', side: 'top', size: 'lg' } : {}) }, label,
+    ...items.map((x) => h('option', { value: x.role, 'data-description': copy(`${GET[x.role]}Note`, x.values ?? {}) }, copy(GET[x.role]))))
+  menu.addEventListener('change', async () => {
+    const item = items.find((x) => x.role === menu.value)
+    menu.value = ''
+    if (!item || menu.disabled) return
+    menu.disabled = true
+    try {
+      await item.save(note, ev)
+    } catch (err) {
+      say(copy('sdrToHdrSaveFailed', { why: err.message }), true)
+    } finally {
+      note(null)
+      menu.disabled = false
+    }
+  })
+  return menu
+}
+function mainLink(t) {
+  const [blob, end] = t.kind === 'video' ? [t.video, '-hdr.mp4'] : t.avif ? [t.avif, '-hdr.avif'] : [t.preview, '-preview.png']
+  const id = t.kind === 'video' ? 'video' : t.avif ? 'avif' : 'prev'
+  return blob ? h('a', { class: 'main-dl', hidden: '', tabindex: '-1', 'aria-hidden': 'true', href: urlOf(`${t.id}-${id}`, blob), download: `${baseName(t.name)}${end}` }) : null
 }
 const looker = hdrLook()
 const decoded = new Map()
@@ -1422,21 +1513,11 @@ function exposureControl(t, card) {
   card.addEventListener('hdrexposure', (e) => apply(e.detail))
   return h('div', { class: 'ed-views ed-ev' }, h('label', {}, h('span', {}, copy('hdrExposure')), input, out), auto)
 }
-async function saveLook(t, button) {
-  const label = button.textContent
-  button.textContent = copy('sdrToHdrSaving')
-  try {
-    const data = await readExr(t.exr, 16384)
-    const blob = await looker.render(data, await evOf(t), 'image/png')
-    if (!blob) throw new Error(copy('sdrToHdrCannotDraw'))
-    const url = URL.createObjectURL(blob)
-    h('a', { href: url, download: `${baseName(t.name)}-hdr-view.png` }).click()
-    setTimeout(() => URL.revokeObjectURL(url), 60000)
-  } catch (err) {
-    say(copy('sdrToHdrSaveFailed', { why: err.message }), true)
-  } finally {
-    button.textContent = label
-  }
+async function saveLook(t, ev) {
+  const data = await readExr(t.exr, 16384)
+  const blob = await looker.render(data, ev?.() ?? (await evOf(t)), 'image/png')
+  if (!blob) throw new Error(copy('sdrToHdrCannotDraw'))
+  saveBlob(blob, `${baseName(t.name)}-hdr-view.png`)
 }
 function sunIcon() {
   const tpl = document.createElement('template')
@@ -1472,7 +1553,7 @@ async function inspect(t, card, button) {
   const ev = lookable(t) ? await evOf(t) : undefined
   const data = current() ? await readExr(t.exr, 4096).catch(() => null) : null
   if (!current()) return
-  await viewer.show({ data, original: t.kind === 'video' ? t.ref : t.source, what: () => whatOf(t), file: { blob: t.exr, name: `${baseName(t.name)}-hdr.exr` }, ev })
+  await viewer.show({ data, original: t.kind === 'video' ? t.ref : t.source, what: () => whatOf(t), download: downloadMenu(t, { ev: () => viewer.ev?.(), wide: true }), ev })
 }
 let broughtBack = false
 function bringLocalBack() {
@@ -1516,14 +1597,14 @@ async function drawHistory() {
         formats ? h('div', { class: 'fmt' }, formats) : null,
         t.missing ? h('div', { class: 'warn' }, 'This shows a toned-down preview. Update Comfy Desktop to bring the HDR picture and EXR into the app.') : null,
         h('div', { class: 'acts' }, h('span', {}, [ago(t.created), ...madeWith(t)].join(' · ')))))
-    card.insertBefore(h('div', { class: 'ed-dock', role: 'group', 'aria-label': copy('sdrToHdrResultBar') }, lookable(t) ? exposureControl(t, card) : null, h('div', { class: 'ed-actions' }, viewerButton, openButton(t), ...downloadsOf(t))), card.querySelector('.cap'))
+    card.insertBefore(h('div', { class: 'ed-dock', role: 'group', 'aria-label': copy('sdrToHdrResultBar') }, lookable(t) ? exposureControl(t, card) : null, h('div', { class: 'ed-actions' }, viewerButton, openButton(t), downloadMenu(t), mainLink(t))), card.querySelector('.cap'))
     if (lookable(t)) drawLook(t, card)
     shown.push({ ...run, state: 'done', view: h('div', {}, card) })
   }
   stage.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'sm', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, 'Open in ComfyUI') : null
+const openButton = (t) => t.graph ? h('comfy-button', { size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 let examples = []
 async function readExamples() {
@@ -1550,7 +1631,7 @@ async function again(t) {
   const settings = () => {
     if (t.bright && NITS[t.bright]) { state.bright = t.bright; $('bright').value = t.bright }
     $('seq').checked = !!t.seq
-    if (t.seq) $('advBox').open = true
+    $('prores').checked = !!t.prores
   }
   settings()
   const back = await takeFile(keepRef(t.source, new File([t.source], t.name, { type: t.source.type })))

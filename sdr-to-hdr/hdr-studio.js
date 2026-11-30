@@ -89,9 +89,9 @@ const CHANNELS = [
   ['l', 'hdrStudioLuminance']
 ]
 const VIEWS = [
-  ['result', 'hdrStudioResult', 'hdrStudioResultTitle'],
+  ['original', 'hdrOriginal', 'hdrStudioOriginalTitle'],
   ['compare', 'hdrStudioCompare', 'hdrStudioCompareTitle'],
-  ['original', 'hdrOriginal', 'hdrStudioOriginalTitle']
+  ['result', 'hdrStudioResult', 'hdrStudioResultTitle']
 ]
 const SCOPES = [
   ['histogram', 'hdrHistogram'],
@@ -219,7 +219,7 @@ function statsOf(rgb) {
   return { min, max, mean, std: Math.sqrt(Math.max(0, squares / rgb.length - mean * mean)), high: lums[Math.floor(lums.length * 0.995)] ?? 1 }
 }
 
-/** Builds the full-size HDR viewer: `view` is the whole screen, `open` and `close` show and hide it, `show` loads a decoded EXR, `clear` drops it, `busy` says what is loading. */
+/** Builds the full-size HDR viewer: `view` is the whole screen, `open` and `close` show and hide it, `show` loads a decoded EXR with an optional `download` element for the side panel's foot, `clear` drops it, `busy` says what is loading, `ev` reads the exposure shown. */
 export function hdrStudio() {
   const relabels = []
   const named = (node, key, attr) => {
@@ -287,8 +287,7 @@ export function hdrStudio() {
   const scope = named(el('canvas', { class: 'hs-scope' }), 'hdrScope', 'aria-label')
   const stats = el('dl', { class: 'hs-stats' })
   const note = el('p', { class: 'hs-note' })
-  const fitButton = named(el('button', { type: 'button' }), 'hdrStudioFit')
-  const saveLink = named(el('a', { class: 'hs-save', download: 'hdr.exr' }), 'hdrStudioDownload')
+  const foot = el('div', { class: 'hs-foot' })
   const side = el(
     'aside',
     { class: 'hs-side' },
@@ -298,7 +297,7 @@ export function hdrStudio() {
     el('div', { class: 'hs-group' }, scopeSelect.row, scope),
     stats,
     note,
-    el('div', { class: 'hs-foot' }, fitButton, saveLink)
+    foot
   )
   const view = named(el('div', { class: 'hs', role: 'dialog', 'aria-modal': 'true', hidden: '' }, head, el('div', { class: 'hs-body' }, stage, side)), 'hdrStudioName', 'aria-label')
 
@@ -312,7 +311,6 @@ export function hdrStudio() {
   let message = () => ''
   let onClose = null
   let drag = null
-  let saveUrl = null
 
   const drawEv = () => {
     evLabel.textContent = t('hdrStudioExposureAt', { ev: `${state.ev > 0 ? '+' : ''}${state.ev.toFixed(1)}` })
@@ -437,7 +435,6 @@ export function hdrStudio() {
     else fitView()
   })
   closeButton.addEventListener('click', () => close())
-  fitButton.addEventListener('click', fitView)
   evInput.addEventListener('input', () => setEv(Number(evInput.value)))
   autoButton.addEventListener('click', () => loaded && setEv(autoEv(loaded)))
   for (const control of [channel.select, gamut.select, ditherBox, clipBox, scopeSelect.select]) control.addEventListener('change', render)
@@ -630,10 +627,7 @@ export function hdrStudio() {
     message = () => ''
     loading.hidden = true
     probe.hidden = true
-    if (saveUrl) URL.revokeObjectURL(saveUrl)
-    saveUrl = null
-    saveLink.removeAttribute('href')
-    saveLink.setAttribute('aria-disabled', 'true')
+    foot.replaceChildren()
     drawViews()
     drawStats()
     scope.getContext('2d').clearRect(0, 0, scope.width, scope.height)
@@ -651,16 +645,11 @@ export function hdrStudio() {
     gl.clear(gl.COLOR_BUFFER_BIT)
   }
 
-  async function show({ data, original, what, file, ev }) {
+  async function show({ data, original, what, download, ev }) {
     clear()
     reset()
     if (Number.isFinite(ev)) setEv(ev)
-    if (file?.blob) {
-      saveUrl = URL.createObjectURL(file.blob)
-      saveLink.href = saveUrl
-      saveLink.download = file.name ?? 'hdr.exr'
-      saveLink.removeAttribute('aria-disabled')
-    }
+    if (download) foot.append(download)
     if (!data || !start()) {
       message = () => (data ? t('hdrCannotDraw') : t('hdrCannotRead'))
       drawStats()
@@ -720,6 +709,7 @@ export function hdrStudio() {
     open,
     close,
     exposure: (ev) => setEv(ev),
+    ev: () => state.ev,
     busy: (text) => {
       clear()
       message = () => said(text)
