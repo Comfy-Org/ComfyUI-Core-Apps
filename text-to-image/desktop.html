@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Text to Image · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
-<script type="module" src="/apps/ui/ui.js"></script>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/ui/controls.css">
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
 <script type="module" src="/apps/lib/example-wait.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .addr comfy-text-input { flex: 1; min-width: 0; }
+  .addr .ds-input { flex: 1; min-width: 0; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   #promptBox .media-actions { align-items: center; }
   .adv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
@@ -44,7 +44,7 @@
   .layout-seg button { flex-direction: column; height: 62px; gap: 6px; font-weight: 500; }
   .layout-size { display: flex; align-items: center; gap: 8px; }
   .layout-size > span { flex: none; width: 44px; color: var(--muted-foreground); }
-  .layout-size comfy-slider { flex: 1; min-width: 0; }
+  .layout-size .ds-slider { flex: 1; min-width: 0; }
   .feed-month { margin: 4px 2px 0; color: var(--muted-foreground); font-size: var(--text-ui); }
   .feed { display: flex; flex-direction: column; gap: 12px; }
   .feed:focus { outline: none; }
@@ -69,7 +69,7 @@
   .pic-tools.top { top: 8px; right: 8px; }
   .pic-tools.bottom { right: 8px; bottom: 8px; }
   @media (hover: hover) {
-    .pic:not(:hover, :focus-within, :has(comfy-menu[open])) .pic-tools { opacity: 0; }
+    .pic:not(:hover, :focus-within, :has(.ds-menu:popover-open)) .pic-tools { opacity: 0; }
     .gen:not(:hover, :focus-within) .gen-acts { opacity: 0; }
   }
   @container (max-width: 210px) { .pic-word { display: none; } }
@@ -89,7 +89,7 @@
   .view-side dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
   .view-side dd { margin: 0; color: var(--foreground); text-align: right; }
   .rename { display: flex; gap: 8px; }
-  .rename comfy-text-input { flex: 1; min-width: 0; }
+  .rename .ds-input { flex: 1; min-width: 0; }
   @media (max-width: 720px) { .view { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
@@ -108,77 +108,77 @@
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
-      <div class="addr"><comfy-text-input id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"></comfy-text-input><comfy-button id="connect"><span data-copy="productSwapConnect">Connect</span></comfy-button></div>
+      <div class="addr"><input type="text" class="ds-input" id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"><button type="button" class="ds-button" data-size="lg" id="connect"><span data-copy="productSwapConnect">Connect</span></button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
 
     <div>
       <div class="label" data-copy="textToImageModel">Model</div>
-      <comfy-button id="modelOpen" wide aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="modelFace"></span></comfy-button>
+      <button type="button" class="ds-button" data-size="lg" data-wide id="modelOpen" aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="modelFace"></span></button>
     </div>
 
     <div id="promptBox">
       <div class="field-head">
         <div class="label" data-copy="textToImagePrompt">Prompt</div>
         <div class="media-actions">
-          <comfy-button id="enhance" variant="textonly" size="icon-sm" tooltip="Enhance prompt" data-track="enhance"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></comfy-button>
-          <comfy-button id="describe" variant="textonly" size="icon-sm" tooltip="Upload image to describe" data-track="describe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg></comfy-button>
-          <comfy-button id="clearPrompt" variant="textonly" size="icon-sm" tooltip="Clear the prompt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></comfy-button>
+          <button type="button" class="ds-button" data-variant="textonly" data-size="icon-sm" id="enhance" title="Enhance prompt" data-track="enhance"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></button>
+          <button type="button" class="ds-button" data-variant="textonly" data-size="icon-sm" id="describe" title="Upload image to describe" data-track="describe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10l-3.1-3.1a2 2 0 0 0-2.814.014L6 21"/><path d="m14 19.5 3-3 3 3"/><path d="M17 22v-5.5"/><circle cx="9" cy="9" r="2"/></svg></button>
+          <button type="button" class="ds-button" data-variant="textonly" data-size="icon-sm" id="clearPrompt" title="Clear the prompt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
       </div>
-      <comfy-textarea id="prompt" rows="10" resize="vertical" aria-label="Prompt" data-copy-label="textToImagePrompt" placeholder="A lighthouse on a cliff at dawn, soft fog, film photo" data-copy-placeholder="textToImagePromptPlaceholder"></comfy-textarea>
+      <textarea class="ds-textarea" id="prompt" rows="10" data-resize="vertical" aria-label="Prompt" data-copy-label="textToImagePrompt" placeholder="A lighthouse on a cliff at dawn, soft fog, film photo" data-copy-placeholder="textToImagePromptPlaceholder"></textarea>
       <input type="file" id="describeFile" accept="image/*" hidden data-stage-skip>
     </div>
 
     <div class="pair">
       <div>
         <div class="label" data-copy="textToImageRatio">Ratio</div>
-        <comfy-button id="ratioOpen" wide aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="ratioFace"></span></comfy-button>
+        <button type="button" class="ds-button" data-size="lg" data-wide id="ratioOpen" aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="ratioFace"></span></button>
       </div>
-      <div>
-        <div class="label" data-copy="textToImageImages">Images</div>
-        <comfy-toggle-group id="count" value="1">
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-        </comfy-toggle-group>
-      </div>
+      <fieldset>
+        <legend class="label" data-copy="textToImageImages">Images</legend>
+        <div class="ds-segmented" id="count">
+          <label class="ds-segment"><input type="radio" name="count" id="count-1" value="1" checked>1</label>
+          <label class="ds-segment"><input type="radio" name="count" id="count-2" value="2">2</label>
+          <label class="ds-segment"><input type="radio" name="count" id="count-3" value="3">3</label>
+          <label class="ds-segment"><input type="radio" name="count" id="count-4" value="4">4</label>
+        </div>
+      </fieldset>
     </div>
 
-    <div>
-      <div class="label"><span data-copy="textToImageResolution">Resolution</span><span class="optional" id="sizeNote"></span></div>
-      <comfy-toggle-group id="size" value="1k"></comfy-toggle-group>
-    </div>
+    <fieldset>
+      <legend class="label"><span data-copy="textToImageResolution">Resolution</span><span class="optional" id="sizeNote"></span></legend>
+      <div class="ds-segmented" id="size"></div>
+    </fieldset>
 
-    <div id="turboBox" hidden><comfy-checkbox id="turbo"><span data-copy="textToImageTurbo">Turbo</span></comfy-checkbox></div>
+    <div id="turboBox" hidden><label class="ds-check-label"><input type="checkbox" class="ds-checkbox" id="turbo"><span data-copy="textToImageTurbo">Turbo</span></label></div>
 
     <details class="adv" id="advBox">
       <summary data-copy="advanced">Advanced</summary>
       <div class="adv-grid">
         <div class="wide">
           <div class="label" data-copy="textToImageSeed">Seed</div>
-          <comfy-text-input id="seed" spellcheck="false" aria-label="Seed" data-copy-label="textToImageSeed" placeholder="Random" data-copy-placeholder="textToImageRandom"></comfy-text-input>
+          <input type="text" class="ds-input" id="seed" spellcheck="false" aria-label="Seed" data-copy-label="textToImageSeed" placeholder="Random" data-copy-placeholder="textToImageRandom">
         </div>
         <div id="stepsBox">
           <div class="label" data-copy="textToImageSteps">Steps</div>
-          <comfy-text-input id="steps" spellcheck="false" aria-label="Steps" data-copy-label="textToImageSteps"></comfy-text-input>
+          <input type="text" class="ds-input" id="steps" spellcheck="false" aria-label="Steps" data-copy-label="textToImageSteps">
         </div>
         <div id="cfgBox">
           <div class="label" data-copy="textToImageCfg">CFG</div>
-          <comfy-text-input id="cfg" spellcheck="false" aria-label="CFG" data-copy-label="textToImageCfg"></comfy-text-input>
+          <input type="text" class="ds-input" id="cfg" spellcheck="false" aria-label="CFG" data-copy-label="textToImageCfg">
         </div>
         <div id="samplerBox">
           <div class="label" data-copy="textToImageSampler">Sampler</div>
-          <comfy-select id="sampler" size="md" aria-label="Sampler" data-copy-label="textToImageSampler"></comfy-select>
+          <select class="ds-select" data-size="md" id="sampler" aria-label="Sampler" data-copy-label="textToImageSampler"></select>
         </div>
         <div id="schedulerBox">
           <div class="label" data-copy="textToImageScheduler">Scheduler</div>
-          <comfy-select id="scheduler" size="md" aria-label="Scheduler" data-copy-label="textToImageScheduler"></comfy-select>
+          <select class="ds-select" data-size="md" id="scheduler" aria-label="Scheduler" data-copy-label="textToImageScheduler"></select>
         </div>
       </div>
-      <div class="adv-reset"><comfy-button id="advReset" size="md"><span data-copy="reset">Reset</span></comfy-button></div>
+      <div class="adv-reset"><button type="button" class="ds-button" data-size="md" id="advReset"><span data-copy="reset">Reset</span></button></div>
     </details>
 
     <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
@@ -219,21 +219,23 @@ import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
 import { memoryFail } from '/apps/lib/gpu-fit.js'
 import { stoppedCard } from '/apps/lib/stopped.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
 import { comboOptions } from '/apps/lib/object-info.js'
-import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js?v=2026-11-30'
+import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { zoomable } from '/apps/lib/zoom.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
-import { createStage } from '/apps/lib/create.js?v=2026-11-30'
+import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { showExamples } from '/apps/lib/example-grid.js'
-import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
+import { byUser } from '/apps/lib/panel.js'
+import { nativeMenu } from '/apps/lib/menu.js'
+import { openDialog } from '/apps/lib/dialog.js'
 import { takeDrops } from '/apps/lib/media-input.js'
 import { attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { MODELS, READER_FILES, SAMPLERS, SCHEDULERS, buildGraph, describeGraph, enhanceGraph, sizeOf } from '/apps/text-to-image/models.js'
@@ -246,6 +248,7 @@ const h = (tag, attrs = {}, ...kids) => {
   n.append(...kids.filter((k) => k != null))
   return n
 }
+const dsButton = ({ variant, size = 'lg', tooltip, class: extra, ...attrs } = {}, ...kids) => h('button', { type: 'button', class: extra ? `ds-button ${extra}` : 'ds-button', ...(variant ? { 'data-variant': variant } : {}), 'data-size': size, ...(tooltip ? { title: tooltip } : {}), ...attrs }, ...kids)
 const words = (key, english, values = {}) => {
   const line = copy(key, values)
   return line === key || line.endsWith(`.${key}`) ? english.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '') : line
@@ -639,8 +642,9 @@ function drawAdvanced() {
 function drawSize() {
   const m = modelOf(state.model)
   if (!m.sizes.includes(state.size)) state.size = m.size
-  options($('size'), m.sizes.map((s) => [s, SIZE_NAMES[s]]))
-  $('size').value = state.size
+  const group = $('size')
+  if ([...group.querySelectorAll('input')].map((r) => r.value).join() !== m.sizes.join()) group.replaceChildren(...m.sizes.map((s) => h('label', { class: 'ds-segment' }, h('input', { type: 'radio', name: 'size', id: `size-${s}`, value: s }), SIZE_NAMES[s])))
+  $(`size-${state.size}`).checked = true
   const [w, hgt] = sizeOf(state.model, state.ratio, state.size)
   $('sizeNote').textContent = `${w} × ${hgt}`
 }
@@ -691,15 +695,15 @@ try {
 } catch {}
 const keepLook = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(look)) } catch {} }
 const layoutButtons = LAYOUTS.map((id) => h('button', { type: 'button', 'data-layout': id, onclick: () => setLayout(id) }, icon(id, 20), h('span', {}, layoutWord(id))))
-const sizeSlider = h('comfy-slider', { min: '0', max: '2', step: '1', value: String(look.size), 'aria-label': words('textToImageSize', 'Size') })
+const sizeSlider = h('input', { type: 'range', class: 'ds-slider', min: '0', max: '2', step: '1', value: String(look.size), 'aria-label': words('textToImageSize', 'Size') })
 const layoutPop = h('div', { class: 'layout-pop', id: 'layoutPop', popover: 'auto' },
   h('div', { class: 'layout-title' }, words('textToImageLayout', 'Layout')),
   h('div', { class: 'seg layout-seg', role: 'group', 'aria-label': words('textToImageLayout', 'Layout') }, ...layoutButtons),
   h('div', { class: 'layout-size' }, h('span', {}, words('textToImageSize', 'Size')),
-    h('comfy-button', { variant: 'textonly', size: 'icon-sm', tooltip: words('textToImageSmaller', 'Smaller'), onclick: () => setSize(look.size - 1) }, icon('minus')),
+    dsButton({ variant: 'textonly', size: 'icon-sm', tooltip: words('textToImageSmaller', 'Smaller'), onclick: () => setSize(look.size - 1) }, icon('minus')),
     sizeSlider,
-    h('comfy-button', { variant: 'textonly', size: 'icon-sm', tooltip: words('textToImageLarger', 'Larger'), onclick: () => setSize(look.size + 1) }, icon('plus'))))
-const layoutOpen = h('comfy-button', { id: 'layoutOpen', size: 'md', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', hidden: '' }, icon('square', 15), ` ${words('textToImageLayout', 'Layout')}`)
+    dsButton({ variant: 'textonly', size: 'icon-sm', tooltip: words('textToImageLarger', 'Larger'), onclick: () => setSize(look.size + 1) }, icon('plus'))))
+const layoutOpen = dsButton({ id: 'layoutOpen', size: 'md', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', hidden: '' }, icon('square', 15), ` ${words('textToImageLayout', 'Layout')}`)
 document.body.append(layoutPop)
 document.querySelector('.tab-row .tab-actions')?.prepend(layoutOpen)
 function drawLook() {
@@ -718,7 +722,7 @@ function setSize(size, fromSlider = false) {
   keepLook()
   drawLook()
 }
-sizeSlider.addEventListener('input', (e) => setSize(e.detail?.[0] ?? e.target.value, true))
+sizeSlider.addEventListener('input', (e) => setSize(e.target.value, true))
 function opens(button, pop, place) {
   let wasOpen = false
   button.addEventListener('pointerdown', () => { wasOpen = pop.matches(':popover-open') })
@@ -1082,7 +1086,7 @@ $('describeFile').addEventListener('change', (e) => {
 takeDrops($('promptBox'), (files) => describe(files[0]))
 function sayUndo(text, before) {
   undoText = before
-  const undo = h('comfy-button', { variant: 'textonly', size: 'sm', onclick: () => {
+  const undo = dsButton({ variant: 'textonly', size: 'sm', onclick: () => {
     if (undoText == null) return say('')
     state.prompt = undoText
     $('prompt').value = undoText
@@ -1237,7 +1241,7 @@ function liveCard(t) {
       ? words('textToImageLiveEnhance', 'Enhancing your prompt')
       : t.where === 'cloud' ? words('textToImageLiveCloud', 'Generating on Comfy Cloud') : words('textToImageLiveLocal', 'Generating on your computer')
   card = h('figure', { class: 'card live' },
-    h('div', { class: 'live-head' }, h('b', {}, title), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); stopTake(t) } }, copy('stageCancel'))),
+    h('div', { class: 'live-head' }, h('b', {}, title), h('span', { class: 'live-left' }), dsButton({ class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); stopTake(t) } }, copy('stageCancel'))),
     h('p', { class: 'live-prompt' }, whatOf(t)),
     h('div', { class: 'live-total' }, h('i')),
     h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, isText(t) ? '' : modelOf(t.model).name), h('span', { class: 'live-elapsed' })),
@@ -1283,7 +1287,7 @@ function save(blob, name) {
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48)
 const titleOf = (t, i) => t.images[i].title || t.prompt
 const fileNameOf = (t, i) => `${slug(titleOf(t, i)) || 'image'}-${t.images[i].seed ?? i + 1}.png`
-const tool = (name, label, onclick, attrs = {}) => h('comfy-button', { variant: 'textonly', size: 'icon-sm', tooltip: label, 'aria-label': label, onclick, ...attrs }, icon(name))
+const tool = (name, label, onclick, attrs = {}) => dsButton({ variant: 'textonly', size: 'icon-sm', tooltip: label, 'aria-label': label, onclick, ...attrs }, icon(name))
 
 async function asPng(blob) {
   if (blob.type === 'image/png') return blob
@@ -1318,19 +1322,17 @@ function usePrompt(t) {
 }
 let renaming = null
 function rename(t, i) {
-  renaming?.remove()
-  const input = h('comfy-text-input', { value: t.images[i].title || '', placeholder: t.prompt.slice(0, 60), 'aria-label': words('textToImageName', 'Name'), maxlength: '80' })
+  renaming?.close()
+  const input = h('input', { type: 'text', class: 'ds-input', value: t.images[i].title || '', placeholder: t.prompt.slice(0, 60), 'aria-label': words('textToImageName', 'Name'), maxlength: '80' })
   const done = async () => {
     t.images[i].title = String(input.value ?? '').trim()
     await saveTake(t)
-    dialog.open = false
+    dialog.close()
     drawHistory()
   }
-  const dialog = h('comfy-dialog', { heading: words('textToImageRename', 'Rename'), size: 'sm' }, h('div', { class: 'rename' }, input, h('comfy-button', { variant: 'primary', onclick: done }, words('textToImageSave', 'Save'))))
-  dialog.addEventListener('close', () => { dialog.remove(); if (renaming === dialog) renaming = null })
+  const dialog = openDialog({ heading: words('textToImageRename', 'Rename'), size: 'sm' }, h('div', { class: 'rename' }, input, dsButton({ variant: 'primary', onclick: done }, words('textToImageSave', 'Save'))))
+  dialog.node.addEventListener('close', () => { if (renaming === dialog) renaming = null })
   renaming = dialog
-  document.body.append(dialog)
-  dialog.open = true
 }
 async function removeImage(t, i) {
   for (const key of [...urls.keys()]) if (key.startsWith(`${t.id}:`)) { URL.revokeObjectURL(urls.get(key)); urls.delete(key) }
@@ -1342,11 +1344,11 @@ async function removeImage(t, i) {
 const deleteWord = () => copy('deleteResult')
 function deleteTool(act) {
   let armed = 0
-  const disarm = () => { clearTimeout(armed); armed = 0; b.setAttribute('variant', 'textonly'); b.setAttribute('tooltip', deleteWord()) }
+  const disarm = () => { clearTimeout(armed); armed = 0; b.dataset.variant = 'textonly'; b.title = deleteWord() }
   const b = tool('trash', deleteWord(), () => {
     if (armed) return act()
-    b.setAttribute('variant', 'destructive')
-    b.setAttribute('tooltip', copy('deleteResultConfirm'))
+    b.dataset.variant = 'destructive'
+    b.title = copy('deleteResultConfirm')
     armed = setTimeout(disarm, 4000)
   })
   b.addEventListener('focusout', disarm)
@@ -1357,7 +1359,7 @@ function again(t) {
   Object.assign(state, { prompt: t.prompt, ratio: RATIOS.some(([r]) => r === t.ratio) ? t.ratio : state.ratio, count: t.count ?? 1, steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler, seed: '' })
   $('prompt').value = state.prompt
   drawRatioMenu()
-  $('count').value = String(state.count)
+  $(`count-${state.count}`).checked = true
   drawSize()
   drawAdvanced()
   drawPrice()
@@ -1367,7 +1369,7 @@ function again(t) {
 }
 let viewing = null
 function view(t, i) {
-  viewing?.remove()
+  viewing?.close()
   const img = t.images[i]
   const rows = [
     [words('textToImageModel', 'Model'), `${modelOf(t.model).name}${t.turbo ? ' Turbo' : ''}`],
@@ -1377,18 +1379,16 @@ function view(t, i) {
     [words('textToImageRanOn', 'Ran on'), copy(t.where === 'cloud' ? 'whereCloud' : 'whereLocal')]
   ]
   const shot = h('div', { class: 'shot' }, h('img', { src: urlOf(picKey(t, i), img.blob), alt: titleOf(t, i), draggable: 'false' }))
-  const dialog = h('comfy-dialog', { heading: titleOf(t, i).slice(0, 80), size: 'lg' },
+  const dialog = openDialog({ heading: titleOf(t, i).slice(0, 80), size: 'lg' },
     h('div', { class: 'view' },
       shot,
       h('div', { class: 'view-side' },
         h('p', {}, t.prompt),
         t.enhanced ? h('div', {}, words('textToImageEnhanced', 'Enhanced prompt'), h('p', {}, t.enhanced)) : null,
         h('dl', {}, ...rows.flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, value)])),
-        h('comfy-button', { wide: '', 'data-track': 'download', onclick: () => save(img.blob, fileNameOf(t, i)) }, copy('download')))))
-  dialog.addEventListener('close', () => { dialog.remove(); if (viewing === dialog) viewing = null })
+        dsButton({ 'data-wide': '', 'data-track': 'download', onclick: () => save(img.blob, fileNameOf(t, i)) }, copy('download')))))
+  dialog.node.addEventListener('close', () => { if (viewing === dialog) viewing = null })
   viewing = dialog
-  document.body.append(dialog)
-  dialog.open = true
   zoomable(shot)
 }
 
@@ -1402,11 +1402,13 @@ function picCard(t, i) {
   const img = t.images[i]
   const { file } = img
   const m = modelOf(t.model)
-  const menu = h('comfy-menu', { variant: 'textonly', size: 'sm', 'aria-label': words('textToImageMore', 'More') }, icon('more'),
-    h('option', { value: 'copy-image' }, words('textToImageCopyImage', 'Copy image')),
-    h('option', { value: 'copy-prompt' }, words('textToImageCopyPrompt', 'Copy prompt')),
-    t.enhanced ? h('option', { value: 'copy-enhanced' }, words('textToImageCopyEnhanced', 'Copy enhanced prompt')) : null,
-    h('option', { value: 'rename' }, words('textToImageRename', 'Rename')))
+  const menu = nativeMenu({ variant: 'textonly', size: 'sm', label: words('textToImageMore', 'More') }, icon('more'))
+  menu.entries = [
+    { value: 'copy-image', label: words('textToImageCopyImage', 'Copy image') },
+    { value: 'copy-prompt', label: words('textToImageCopyPrompt', 'Copy prompt') },
+    ...(t.enhanced ? [{ value: 'copy-enhanced', label: words('textToImageCopyEnhanced', 'Copy enhanced prompt') }] : []),
+    { value: 'rename', label: words('textToImageRename', 'Rename') }
+  ]
   menu.addEventListener('change', (e) => {
     const pickd = e.target.value
     menu.value = ''
@@ -1419,9 +1421,9 @@ function picCard(t, i) {
     h('div', { class: 'shot' }, h('img', { src: urlOf(picKey(t, i), img.blob), alt: titleOf(t, i), loading: 'lazy', decoding: 'async', draggable: 'false', ...comfyFileAttr(file) })),
     h('div', { class: 'pic-info' }, makerChip(m), h('span', { class: 'pic-chip' }, SIZE_NAMES[t.size] ?? `${t.w} × ${t.hgt}`)),
     h('div', { class: 'pic-tools top' }, menu, deleteTool(() => removeImage(t, i)), tool('download', copy('download'), () => save(img.blob, fileNameOf(t, i)), { 'data-track': 'download' })),
-    h('div', { class: 'pic-tools bottom' }, h('comfy-button', { variant: 'textonly', size: 'sm', tooltip: copy('removeBackgroundRecreate'), onclick: () => again(t) }, icon('again'), h('span', { class: 'pic-word' }, ` ${copy('removeBackgroundRecreate')}`))))
+    h('div', { class: 'pic-tools bottom' }, dsButton({ variant: 'textonly', size: 'sm', tooltip: copy('removeBackgroundRecreate'), onclick: () => again(t) }, icon('again'), h('span', { class: 'pic-word' }, ` ${copy('removeBackgroundRecreate')}`))))
   const inViewer = () => document.body.classList.contains('outputs-modal')
-  card.addEventListener('click', (e) => { if (!inViewer() && !e.target.closest('comfy-button, comfy-menu')) view(t, i) })
+  card.addEventListener('click', (e) => { if (!inViewer() && !e.target.closest('.ds-button, .ds-menu')) view(t, i) })
   card.addEventListener('keydown', (e) => { if (!inViewer() && e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); view(t, i) } })
   return card
 }
@@ -1442,7 +1444,7 @@ function genRow(t) {
     const where = stagesOf(t).find((x) => x.id === t.failedAt)
     return h('section', { class: 'gen', 'data-take': t.id }, genHead(t),
       (t.stopped ? stoppedCard({ again: MODELS[t.model] ? () => { again(t); $('go').click() } : null, runsShowIn: $('feed') }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))),
-      h('div', { class: 'gen-foot' }, t.stopped ? null : h('comfy-button', { size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), h('comfy-button', { size: 'sm', onclick: () => forget(t) }, deleteWord())))
+      h('div', { class: 'gen-foot' }, t.stopped ? null : dsButton({ size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), dsButton({ size: 'sm', onclick: () => forget(t) }, deleteWord())))
   }
   return h('section', { class: 'gen', 'data-take': t.id }, genHead(t), h('div', { class: 'gen-pics' }, ...(t.images ?? []).map((_, i) => picCard(t, i))))
 }
@@ -1486,7 +1488,7 @@ async function drawHistory() {
     return
   }
   const more = rows.length > shownRows
-    ? h('div', { class: 'feed-more' }, h('comfy-button', { size: 'md', onclick: () => { shownRows += PAGE; drawHistory() } }, words('textToImageShowMore', 'Show more')))
+    ? h('div', { class: 'feed-more' }, dsButton({ size: 'md', onclick: () => { shownRows += PAGE; drawHistory() } }, words('textToImageShowMore', 'Show more')))
     : null
   const shown = rows.slice(0, shownRows)
   if (look.layout === 'row') {
@@ -1524,8 +1526,8 @@ async function ownerChanged() {
   results.forget()
   undoText = null
   say('')
-  if (viewing) viewing.open = false
-  if (renaming) renaming.open = false
+  viewing?.close()
+  renaming?.close()
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
   liveCards.clear()
@@ -1536,7 +1538,7 @@ const TIPS = { enhance: ['textToImageEnhanceTip', 'Enhance prompt'], describe: [
 function drawCopy() {
   fillCopy()
   fillCopy($('how-short').content)
-  for (const [id, [key, english]] of Object.entries(TIPS)) $(id).setAttribute('tooltip', words(key, english))
+  for (const [id, [key, english]] of Object.entries(TIPS)) $(id).title = words(key, english)
   for (const b of layoutButtons) b.querySelector('span').textContent = layoutWord(b.dataset.layout)
   drawRatioMenu()
   drawBusy()
@@ -1556,7 +1558,7 @@ try {
   setModel(MODEL_ORDER[0])
 }
 drawRatioMenu()
-$('count').value = String(state.count)
+$(`count-${state.count}`).checked = true
 $('prompt').value = state.prompt
 
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())

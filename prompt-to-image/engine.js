@@ -1,4 +1,4 @@
-import { localDesk } from '../lib/apps-build.js?v=2026-11-30'
+import { localDesk } from '../lib/apps-build.js'
 import { comboOptions } from '../lib/object-info.js'
 import { readMessage } from '../lib/live.js'
 import { failStep, reportRunFailures } from '../lib/track.js'

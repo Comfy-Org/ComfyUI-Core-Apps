@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Product Swap · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
-<script type="module" src="/apps/ui/ui.js"></script>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/ui/controls.css">
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
 <script type="module" src="/apps/lib/example-wait.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
   .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
   .trim-rail { position: relative; height: 100%; }
@@ -44,7 +44,7 @@
   .at-text { display: flex; flex-direction: column; }
   .at-text small { color: var(--muted-foreground); font-size: var(--text-body); }
   .at-thumb img, .at-thumb video { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .addr comfy-text-input { flex: 1; min-width: 0; }
+  .addr .ds-input { flex: 1; min-width: 0; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 12; }
@@ -59,7 +59,7 @@
   .cmp .side { position: absolute; bottom: 8px; padding: 2px 8px; border-radius: 7px; background: var(--media-overlay); font-size: 11px; font-weight: 700; pointer-events: none; z-index: 2; }
   .cmp .side.l { left: 8px; }
   .cmp .side.r { right: 8px; color: var(--foreground); }
-  .cmp comfy-slider { position: absolute; inset: 0; display: flex; opacity: 0; cursor: ew-resize; z-index: 3; }
+  .cmp .ds-slider { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; z-index: 3; }
   .cmp .play { position: absolute; right: 8px; top: 8px; z-index: 4; }
   #examples .card.example .cmp > .before { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 calc(100% - var(--x)) 0 0); }
   #examples .card.example .cmp > .line { display: block; }
@@ -98,7 +98,7 @@
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
-      <div class="addr"><comfy-text-input id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"></comfy-text-input><comfy-button id="connect" control><span data-copy="productSwapConnect">Connect</span></comfy-button></div>
+      <div class="addr"><input type="text" class="ds-input" id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"><button type="button" class="ds-button" data-size="lg" data-control id="connect"><span data-copy="productSwapConnect">Connect</span></button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
@@ -138,21 +138,21 @@
 
     <div>
       <div class="label">Prompt</div>
-      <comfy-textarea id="prompt" aria-label="Prompt" value="Replace the product in @video1 with the one in @image1."><comfy-button slot="corner" id="atOpen" size="icon" aria-haspopup="menu" tooltip="Add a tag"><span aria-hidden="true">@</span><span class="sr">Add a tag</span></comfy-button></comfy-textarea>
+      <div class="ds-textarea-box"><textarea class="ds-textarea" id="prompt" aria-label="Prompt">Replace the product in @video1 with the one in @image1.</textarea><div class="ds-textarea-corner"><button type="button" class="ds-button" data-size="icon" id="atOpen" aria-haspopup="menu" title="Add a tag"><span aria-hidden="true">@</span><span class="sr">Add a tag</span></button></div></div>
       <div class="samples" id="quick"><span data-copy="productSwapTry">Try:</span>
-        <comfy-button size="sm" data-prompt="bag"><span data-copy="productSwapBag">Swap the bag</span></comfy-button>
-        <comfy-button size="sm" data-prompt="outfit"><span data-copy="productSwapOutfit">Swap the outfit</span></comfy-button>
+        <button type="button" class="ds-button" data-size="sm" data-prompt="bag"><span data-copy="productSwapBag">Swap the bag</span></button>
+        <button type="button" class="ds-button" data-size="sm" data-prompt="outfit"><span data-copy="productSwapOutfit">Swap the outfit</span></button>
       </div>
     </div>
 
     <div id="modelBox">
       <div class="label" data-copy="productSwapModel">Model</div>
-      <comfy-select id="model" aria-label="Model" data-copy-label="productSwapModel" value="seedance"><option value="seedance" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5</option><option value="flash" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5 Flash</option><option value="h3pika" data-logo="/icons/ai-models/minimax.svg">MiniMax H3 + Pika H3 Flex</option></comfy-select>
+      <select class="ds-select" id="model" aria-label="Model" data-copy-label="productSwapModel"><option value="seedance" selected data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5</option><option value="flash" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5 Flash</option><option value="h3pika" data-logo="/icons/ai-models/minimax.svg">MiniMax H3 + Pika H3 Flex</option></select>
     </div>
 
     <div id="opts">
       <div class="label">Quality</div>
-      <comfy-select id="quality" aria-label="Quality" value="720p"><option>480p</option><option>720p</option><option>1080p</option></comfy-select>
+      <select class="ds-select" id="quality" aria-label="Quality"><option>480p</option><option selected>720p</option><option>1080p</option></select>
     </div>
 
     <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
@@ -192,18 +192,18 @@ import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
-import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js?v=2026-11-30'
+import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
 import { t as copy } from '/apps/lib/copy.js'
-import { createStage } from '/apps/lib/create.js?v=2026-11-30'
+import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { keepText } from '/apps/lib/keep.js'
 import { popoverFor } from '/apps/lib/try-examples.js'
@@ -212,7 +212,8 @@ import { addRecent, assetRef, attachRef, inputValue, latestChoice } from '/apps/
 import { sampleFile, samplesFor } from '/apps/lib/samples.js'
 import { pairVideos } from '/apps/lib/video-pair.js'
 import { followPointer } from '/apps/lib/compare-divider.js'
-import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
+import { byUser } from '/apps/lib/panel.js'
+import { showLogos } from '/apps/lib/select-logos.js'
 import { showExamples } from '/apps/lib/example-grid.js'
 import { seekPreview } from '/apps/lib/preview-seek.js'
 await copyReady()
@@ -417,6 +418,7 @@ const h = (tag, attrs = {}, ...kids) => {
   n.append(...kids.filter((k) => k != null))
   return n
 }
+const dsButton = ({ variant, size = 'lg', tooltip, class: extra, ...attrs } = {}, ...kids) => h('button', { type: 'button', class: extra ? `ds-button ${extra}` : 'ds-button', ...(variant ? { 'data-variant': variant } : {}), 'data-size': size, ...(tooltip ? { title: tooltip } : {}), ...attrs }, ...kids)
 if (bridge || inDesktop()) {
   document.body.classList.add('in-desktop')
 }
@@ -780,6 +782,7 @@ function setModel(id) {
   drawChoices()
 }
 $('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, byUser(e)) })
+showLogos($('model'))
 $('model').addEventListener('change', (e) => setModel(e.target.value))
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawPrice() })
 $('connect').addEventListener('click', () => connect())
@@ -1103,9 +1106,6 @@ atMenu.addEventListener('keydown', (e) => {
   items[(next + items.length) % items.length]?.focus()
 })
 popoverFor($('atOpen'), atMenu, { align: 'start', onOpen: () => atMenu.querySelector('[role="menuitem"]')?.focus() })
-let atWasOpen = false
-$('atOpen').addEventListener('pointerdown', () => { atWasOpen = atMenu.matches(':popover-open') })
-$('atOpen').addEventListener('click', (e) => { if (!(e.detail && atWasOpen) && !atMenu.matches(':popover-open')) atMenu.showPopover({ source: $('atOpen') }) })
 document.querySelectorAll('[data-prompt]').forEach((b) =>
   b.addEventListener('click', () => { $('prompt').value = PROMPTS[b.dataset.prompt]; $('prompt').focus() }))
 
@@ -1438,7 +1438,7 @@ function liveCard(t) {
     h('div', { class: 'live-pic' }, pic),
     h('div', { class: 'live-body' },
       h('div', { class: 'live-head' }, h('b', {}, t.where === 'local' ? copy('productSwapMakingLocal') : 'Making your clip'), h('span', { class: 'live-left' }),
-        h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
+        dsButton({ class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
       h('p', { class: 'live-prompt' }, t.prompt),
       h('div', { class: 'live-total' }, h('i')),
       h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.secs} s`, t.quality, modelOf(t.model).name].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
@@ -1478,15 +1478,15 @@ function compare({ before, after, poster, follow = false, file }) {
   const a = make(after, 'after')
   const b = make(before, 'before')
   const label = said('slideBeforeAfter', 'Slide between before and after')
-  const slider = follow ? null : h('comfy-slider', { min: '0', max: '100', value: '25', step: '0.1', 'aria-label': label })
+  const slider = follow ? null : h('input', { type: 'range', class: 'ds-slider', min: '0', max: '100', value: '25', step: '0.1', 'aria-label': label })
   const box = h('div', { class: follow ? 'cmp follow' : 'cmp', style: 'aspect-ratio: 9 / 16' },
     a, b, h('div', { class: 'line' }), h('span', { class: 'side l' }, said('before', 'Before')), h('span', { class: 'side r' }, said('after', 'After')), slider)
-  slider?.addEventListener('input', (e) => box.style.setProperty('--x', `calc(7px + (100% - 14px) * ${e.detail[0]} / 100)`))
+  slider?.addEventListener('input', (e) => box.style.setProperty('--x', `calc(7px + (100% - 14px) * ${e.target.value} / 100)`))
   if (follow) followPointer(box, label)
   a.addEventListener('loadedmetadata', () => { if (a.videoWidth && a.videoHeight && !box.closest('#examples')) box.style.aspectRatio = `${a.videoWidth} / ${a.videoHeight}` })
   pairVideos(a, b)
   const glyph = h('span', { 'aria-hidden': 'true' }, '❚❚')
-  const play = h('comfy-button', { class: 'play', size: 'icon', tooltip: 'Play or pause' }, glyph, h('span', { class: 'sr' }, 'Play or pause'))
+  const play = dsButton({ class: 'play', size: 'icon', tooltip: 'Play or pause' }, glyph, h('span', { class: 'sr' }, 'Play or pause'))
   play.addEventListener('click', () => { a.paused ? a.play().catch(() => {}) : a.pause() })
   a.addEventListener('play', () => { glyph.textContent = '❚❚' })
   a.addEventListener('pause', () => { glyph.textContent = '▶' })
@@ -1543,16 +1543,16 @@ async function drawHistory() {
       shot = h('div', { class: 'shot' }, (t.stopped ? stoppedCard() : null) ?? memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))))
     }
     const file = t.state === 'done' ? h('a', { href: urlOf(`${t.id}r`, t.result), download: `product-swap-${t.id}.mp4`, hidden: '' }) : null
-    const save = file ? h('comfy-button', { size: 'sm', style: 'margin-left:auto', 'data-track': 'download', onclick: () => file.click() }, 'Download') : null
+    const save = file ? dsButton({ size: 'sm', style: 'margin-left:auto', 'data-track': 'download', onclick: () => file.click() }, 'Download') : null
     shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card', style: 'margin:0' }, shot,
       h('figcaption', { class: 'cap' }, h('p', {}, t.prompt), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, `${t.secs} s`), save,
         t.state === 'done' ? openButton(t) : null,
-        h('comfy-button', { size: 'sm', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete')), file))) })
+        dsButton({ size: 'sm', onclick: async () => { await dropTake(t); drawHistory() } }, 'Delete')), file))) })
   }
   stage.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+const openButton = (t) => t.graph ? dsButton({ size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 async function keepInAccount(runId) {
   if (bridge || !(await signedInHere())) return

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>SDR to HDR · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
-<script type="module" src="/apps/ui/ui.js"></script>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/ui/controls.css">
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
 <script type="module" src="/apps/lib/example-wait.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
   .src-note { margin: 8px 0 0; font-size: var(--text-body); color: var(--muted-foreground); }
   .screen { margin: 0 0 12px; color: var(--subtle-foreground); font-size: 12px; }
@@ -44,7 +44,7 @@
   .cmp.follow:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
   .cmp.follow img, .cmp.follow video { pointer-events: none; }
   .cmp .play { position: absolute; right: 8px; top: 8px; z-index: 4; width: 30px; height: 30px; border-radius: 8px; background: var(--media-overlay); color: var(--foreground); font-size: 12px; }
-  .tick { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--foreground); font-size: var(--text-body); cursor: pointer; }
+  .tick { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--foreground); font-size: var(--text-body); line-height: 20px; cursor: pointer; }
   .ticks:not(:has(.tick:not([hidden]))) { display: none; }
   .ticks .tick:first-child:not([hidden]), .ticks .tick[hidden] + .tick { margin-top: 0; }
   .ed-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
@@ -55,8 +55,8 @@
   .ed-ev button { height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-ui); }
   .ed-ev button:hover { background: var(--accent); }
   .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
-  .ed-actions button, .ed-actions a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-ui); white-space: nowrap; text-decoration: none; }
-  .ed-actions button:hover, .ed-actions a:hover, .ed-actions button[aria-pressed="true"] { background: var(--accent); }
+  .ed-actions a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-control); background: var(--secondary); color: var(--foreground); font-size: var(--text-ui); white-space: nowrap; text-decoration: none; }
+  .ed-actions a:hover { background: var(--accent); }
   .ed-actions .main-dl { background: var(--foreground); color: var(--on-primary); font-weight: 600; }
   .ed-actions .main-dl:hover { background: var(--foreground); }
   .ed-actions svg { flex: none; width: 16px; height: 16px; }
@@ -138,7 +138,7 @@
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0">Your ComfyUI</div>
-      <div class="addr"><input id="addr" spellcheck="false"><button id="connect">Connect</button></div>
+      <div class="addr"><input type="text" class="ds-input" id="addr" spellcheck="false" aria-label="Your ComfyUI"><button type="button" class="ds-button" data-size="lg" data-control id="connect">Connect</button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
@@ -170,18 +170,18 @@
       <p class="src-note" id="srcNote" hidden></p>
     </div>
 
-    <div>
-      <div class="label" data-copy="sdrToHdrBrightness">Brightness</div>
-      <comfy-toggle-group id="bright" value="normal">
-        <option value="gentle" title="400 nits">Gentle</option>
-        <option value="normal" title="650 nits">Normal</option>
-        <option value="strong" title="1000 nits">Strong</option>
-      </comfy-toggle-group>
-    </div>
+    <fieldset id="bright">
+      <legend class="label" data-copy="sdrToHdrBrightness">Brightness</legend>
+      <div class="ds-segmented">
+        <label class="ds-segment" title="400 nits"><input type="radio" name="bright" id="bright-gentle" value="gentle">Gentle</label>
+        <label class="ds-segment" title="650 nits"><input type="radio" name="bright" id="bright-normal" value="normal" checked>Normal</label>
+        <label class="ds-segment" title="1000 nits"><input type="radio" name="bright" id="bright-strong" value="strong">Strong</label>
+      </div>
+    </fieldset>
 
     <div class="ticks">
-      <div class="tick" id="proresBox" hidden><comfy-checkbox id="prores"><span data-copy="sdrToHdrProres">Save in ProRes</span></comfy-checkbox></div>
-      <div class="tick" id="seqBox" hidden><comfy-checkbox id="seq"><span data-copy="sdrToHdrSequence">EXR sequence</span></comfy-checkbox></div>
+      <label class="tick" id="proresBox" hidden><input type="checkbox" class="ds-checkbox" id="prores"><span data-copy="sdrToHdrProres">Save in ProRes</span></label>
+      <label class="tick" id="seqBox" hidden><input type="checkbox" class="ds-checkbox" id="seq"><span data-copy="sdrToHdrSequence">EXR sequence</span></label>
     </div>
 
     <button class="go" id="go" data-track="run">Make HDR<small id="goPrice" hidden></small></button>
@@ -245,21 +245,22 @@ import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { cancelStart, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
+import { cancelStart, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { comboOptions } from '/apps/lib/object-info.js'
-import { ownedRuns, takeStore } from '/apps/lib/takes.js?v=2026-11-30'
+import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
-import { createStage } from '/apps/lib/create.js?v=2026-11-30'
+import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, examplesAsSamples, mediaField, sampleAsFile } from '/apps/lib/media-input.js'
 import { pairVideos } from '/apps/lib/video-pair.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
-import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
+import { byUser } from '/apps/lib/panel.js'
+import { nativeMenu } from '/apps/lib/menu.js'
 import { readExr } from '/apps/lib/hdr-viewer.js'
 import { autoEv, hdrLook, hdrStudio } from '/apps/sdr-to-hdr/hdr-studio.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
@@ -275,6 +276,7 @@ const h = (tag, attrs = {}, ...kids) => {
   n.append(...kids.filter((k) => k != null))
   return n
 }
+const smallButton = (attrs, ...kids) => h('button', { type: 'button', class: 'ds-button', 'data-size': 'sm', ...attrs }, ...kids)
 const say = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('err', bad) }
 
 const APP = 'sdr-to-hdr'
@@ -1442,8 +1444,9 @@ function downloadMenu(t, { ev, wide = false } = {}) {
   if (!items.length) return null
   const label = h('span', {}, copy('sdrToHdrDownload'))
   const note = (text) => { label.textContent = text ?? copy('sdrToHdrDownload') }
-  const menu = h('comfy-menu', { size: 'sm', class: 'dl-menu', 'data-track': 'download', ...(wide ? { wide: '', side: 'top', size: 'lg' } : {}) }, label,
-    ...items.map((x) => h('option', { value: x.role, 'data-description': copy(`${GET[x.role]}Note`, x.values ?? {}) }, copy(GET[x.role]))))
+  const menu = nativeMenu({ class: 'dl-menu', size: wide ? 'lg' : 'sm', ...(wide ? { wide: true, side: 'top' } : {}) }, label)
+  menu.dataset.track = 'download'
+  menu.entries = items.map((x) => ({ value: x.role, label: copy(GET[x.role]), description: copy(`${GET[x.role]}Note`, x.values ?? {}) }))
   menu.addEventListener('change', async () => {
     const item = items.find((x) => x.role === menu.value)
     menu.value = ''
@@ -1589,7 +1592,7 @@ async function drawHistory() {
     if (t.state === 'failed') {
       const where = stagesOf(t).find((x) => x.id === t.failedAt)
       shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, (t.stopped ? stoppedCard({ again: t.source ? async () => { if (await again(t)) $('go').click() } : null }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${where.label}`) : null, t.error || 'It failed.', payLink(t.pay))), tag()),
-        h('figcaption', { class: 'cap' }, h('p', {}, t.name), h('div', { class: 'acts' }, h('span', {}, ago(t.created)), t.source && !t.stopped ? h('comfy-button', { size: 'sm', onclick: () => again(t) }, 'Try again') : null)))) })
+        h('figcaption', { class: 'cap' }, h('p', {}, t.name), h('div', { class: 'acts' }, h('span', {}, ago(t.created)), t.source && !t.stopped ? smallButton({ onclick: () => again(t) }, 'Try again') : null)))) })
       continue
     }
     const before = urlOf(`${t.id}-src`, t.source)
@@ -1598,7 +1601,7 @@ async function drawHistory() {
     const look = lookable(t) && looks.has(t.id) && looks.get(t.id).ev === exposures.get(t.id) ? looks.get(t.id).url : null
     const fallback = !video && t.preview ? urlOf(`${t.id}-prev`, t.preview) : null
     const formats = video ? FORMAT.video : [t.avif ? FORMAT.avif : null, t.exr ? FORMAT.exr : null].filter(Boolean).join('  ·  ')
-    const viewerButton = t.exr ? h('comfy-button', { size: 'sm', 'aria-pressed': 'false', tooltip: copy('sdrToHdrInspectTitle'), onclick: (e) => inspect(t, card, e.currentTarget) }, sunIcon(), copy('sdrToHdrOpenViewer')) : null
+    const viewerButton = t.exr ? smallButton({ 'aria-pressed': 'false', title: copy('sdrToHdrInspectTitle'), onclick: (e) => inspect(t, card, e.currentTarget) }, sunIcon(), copy('sdrToHdrOpenViewer')) : null
     const card = h('figure', { class: 'card' },
       h('div', { class: 'shot' }, compare({ before, after, fallback, look, kind: t.kind, w: t.w, hgt: t.h, offset: t.start ?? 0, file: t.files?.find((f) => f.role === (video ? 'video' : t.avif ? 'avif' : 'preview')) }), tag()),
       h('figcaption', { class: 'cap' },
@@ -1613,7 +1616,7 @@ async function drawHistory() {
   stage.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+const openButton = (t) => t.graph ? smallButton({ 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 let examples = []
 async function readExamples() {
@@ -1622,7 +1625,7 @@ async function readExamples() {
 const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
 async function recreate(ex) {
   const r = ex.remix ?? {}
-  if (r.bright && NITS[r.bright]) { state.bright = r.bright; $('bright').value = r.bright }
+  if (r.bright && NITS[r.bright]) { state.bright = r.bright; $(`bright-${r.bright}`).checked = true }
   const file = r.file ?? r.clip
   if (file) {
     try {
@@ -1638,7 +1641,7 @@ async function recreate(ex) {
 }
 async function again(t) {
   const settings = () => {
-    if (t.bright && NITS[t.bright]) { state.bright = t.bright; $('bright').value = t.bright }
+    if (t.bright && NITS[t.bright]) { state.bright = t.bright; $(`bright-${t.bright}`).checked = true }
     $('seq').checked = !!t.seq
     $('prores').checked = !!t.prores
   }

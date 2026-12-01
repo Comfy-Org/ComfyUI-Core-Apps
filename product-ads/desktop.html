@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Product Ads · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
-<script type="module" src="/apps/ui/ui.js"></script>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/ui/controls.css">
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
 <script type="module" src="/apps/lib/example-wait.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 16; }
@@ -23,13 +23,13 @@
   .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
   .live-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .cap > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--subtle-foreground); font-size: 12px; }
-  .cap > div > comfy-button { margin-left: auto; }
+  .cap > div > .ds-button { margin-left: auto; }
   .cap details { margin: 0 0 8px; color: var(--muted-foreground); font-size: 12px; }
   .cap summary { cursor: pointer; color: var(--muted-foreground); }
   .cap ol { margin: 6px 0 0; padding-left: 18px; }
   .cap pre { margin: 6px 0; max-height: 260px; overflow: auto; white-space: pre-wrap; font: inherit; line-height: 1.5; }
   .adv-reset { margin: 12px 0 0; text-align: right; }
-  .addr comfy-text-input { flex: 1; min-width: 0; }
+  .addr .ds-input { flex: 1; min-width: 0; }
   .how ol { padding-left: 20px; }
   .cost { margin: 0; color: var(--muted-foreground); font-size: var(--text-body); }
   .cost b { color: var(--foreground); font-weight: 500; }
@@ -54,7 +54,7 @@
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0" data-copy="productAdsYourComfy">Your ComfyUI</div>
-      <div class="addr"><comfy-text-input id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productAdsYourComfy"></comfy-text-input><comfy-button id="connect" control><span data-copy="productAdsConnect">Connect</span></comfy-button></div>
+      <div class="addr"><input type="text" class="ds-input" id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productAdsYourComfy"><button type="button" class="ds-button" data-size="lg" data-control id="connect"><span data-copy="productAdsConnect">Connect</span></button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
@@ -72,22 +72,22 @@
 
     <div>
       <div class="label" data-copy="productAdsDirection">Direction<span class="optional" data-copy="optional">Optional</span></div>
-      <comfy-textarea id="direction" maxlength="400" rows="4" aria-label="Direction" data-copy-label="productAdsDirection" placeholder="Slow and moody, warm gold light, drifting petals" data-copy-placeholder="productAdsDirectionHint"></comfy-textarea>
+      <textarea class="ds-textarea" id="direction" maxlength="400" rows="4" aria-label="Direction" data-copy-label="productAdsDirection" placeholder="Slow and moody, warm gold light, drifting petals" data-copy-placeholder="productAdsDirectionHint"></textarea>
     </div>
 
     <div>
       <div class="label" data-copy="productAdsShots">Shots</div>
-      <comfy-select id="shots" value="3" aria-label="Shots" data-copy-label="productAdsShots"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></comfy-select>
+      <select class="ds-select" id="shots" aria-label="Shots" data-copy-label="productAdsShots"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
     </div>
 
     <div>
       <div class="label">Length</div>
-      <comfy-select id="length" value="9" aria-label="Length"></comfy-select>
+      <select class="ds-select" id="length" aria-label="Length"></select>
     </div>
 
     <div id="modelBox">
       <div class="label" data-copy="productAdsModel">Model</div>
-      <comfy-select id="model" value="Seedance 2.5" aria-label="Model" data-copy-label="productAdsModel"><option value="Seedance 2.5" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5</option><option value="Seedance 2.5 Flash" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5 Flash</option><option value="MiniMax H3 + Pika H3 Flex" data-logo="/icons/ai-models/minimax.svg">MiniMax H3 + Pika H3 Flex</option></comfy-select>
+      <select class="ds-select" id="model" aria-label="Model" data-copy-label="productAdsModel"><option value="Seedance 2.5" selected data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5</option><option value="Seedance 2.5 Flash" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5 Flash</option><option value="MiniMax H3 + Pika H3 Flex" data-logo="/icons/ai-models/minimax.svg">MiniMax H3 + Pika H3 Flex</option></select>
     </div>
 
     <div>
@@ -102,9 +102,9 @@
     <details class="adv" id="advBox">
       <summary data-copy="productAdsAdvanced">Advanced</summary>
       <div class="label" data-copy="productAdsPrompt">Prompt<span class="optional" data-copy="optional">Optional</span></div>
-      <comfy-textarea id="ownPrompt" maxlength="4000" rows="6" aria-label="Prompt" data-copy-label="productAdsPrompt" placeholder="Leave it empty and the prompt is written for you from your photos." data-copy-placeholder="productAdsPromptHint"></comfy-textarea>
+      <textarea class="ds-textarea" id="ownPrompt" maxlength="4000" rows="6" aria-label="Prompt" data-copy-label="productAdsPrompt" placeholder="Leave it empty and the prompt is written for you from your photos." data-copy-placeholder="productAdsPromptHint"></textarea>
       <p class="note" data-copy="productAdsPromptNote">Your own prompt skips the prompt writer. Call the product photo image 1 and the extra photos image 2, image 3 and so on, in the order shown above.</p>
-      <div class="adv-reset"><comfy-button id="advReset" size="md"><span data-copy="productAdsReset">Reset</span></comfy-button></div>
+      <div class="adv-reset"><button type="button" class="ds-button" data-size="md" id="advReset"><span data-copy="productAdsReset">Reset</span></button></div>
     </details>
 
     <div class="cost" id="cost"></div>
@@ -170,11 +170,11 @@ import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
+import { downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
-import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js?v=2026-11-30'
+import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
@@ -182,11 +182,12 @@ import { drawWords, dropWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { LOCAL_FILES, LOCAL_NODES, localFilmGraph, localWriterGraph } from '/apps/product-ads/local.js'
 import { adStores } from '/apps/product-ads/saved.js'
-import { createStage } from '/apps/lib/create.js?v=2026-11-30'
+import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { mediaField, mediaZone } from '/apps/lib/media-input.js'
 import { assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
-import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
+import { byUser } from '/apps/lib/panel.js'
+import { showLogos } from '/apps/lib/select-logos.js'
 import { keepText } from '/apps/lib/keep.js'
 import { appSamples, sampleFile, sampleValues } from '/apps/lib/samples.js'
 import { showExamples } from '/apps/lib/example-grid.js'
@@ -199,6 +200,7 @@ const h = (tag, attrs = {}, ...kids) => {
   n.append(...kids.filter((k) => k != null))
   return n
 }
+const dsButton = ({ variant, size = 'lg', tooltip, class: extra, ...attrs } = {}, ...kids) => h('button', { type: 'button', class: extra ? `ds-button ${extra}` : 'ds-button', ...(variant ? { 'data-variant': variant } : {}), 'data-size': size, ...(tooltip ? { title: tooltip } : {}), ...attrs }, ...kids)
 
 const APP = 'product-ads'
 const bridge = window.comfyDesktopApps
@@ -903,6 +905,7 @@ function drawOpts() {
 }
 $('shots').addEventListener('change', (e) => { state.shots = Number(e.target.value); drawOpts() })
 $('length').addEventListener('change', (e) => { state.length = Number(e.target.value); drawOpts(); drawPrice() })
+showLogos($('model'))
 $('model').addEventListener('change', (e) => { state.model = e.target.value; drawOpts(); drawPrice() })
 $('ratio').addEventListener('click', (e) => {
   const r = e.target.closest('button')?.dataset.ratio
@@ -1432,7 +1435,7 @@ function liveCard(t) {
   card = h('figure', { class: 'card live', style: 'margin:0' },
     h('div', { class: 'live-pic' }, h('img', { src: urlOf(`${t.id}p`, t.pic), alt: '' }), h('span', { class: 'tag' }, tagOf(t))),
     h('div', { class: 'live-body' },
-      h('div', { class: 'live-head' }, h('b'), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', hidden: '', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); leaveLine(t) } }, copy('stageCancel'))),
+      h('div', { class: 'live-head' }, h('b'), h('span', { class: 'live-left' }), dsButton({ class: 'live-stop', size: 'md', hidden: '', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); leaveLine(t) } }, copy('stageCancel'))),
       h('p', { class: 'live-prompt' }, t.v === 3 ? t.direction || (t.own ? 'Your own prompt' : 'A studio ad from your photos') : titleOf(t)),
       h('div', { class: 'live-total' }, h('i')),
       h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.length} s`, `${t.shots} ${t.shots === 1 ? 'shot' : 'shots'}`, t.model].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
@@ -1542,10 +1545,10 @@ function adCard(t) {
     shot = h('div', { class: 'shot', style: box }, memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${view.label(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
   }
   const file = t.state === 'done' ? h('a', { href: urlOf(`${t.id}r`, t.result), download: fileName(t), hidden: '' }) : null
-  const save = file ? h('comfy-button', { size: 'sm', 'data-track': 'download', onclick: () => file.click() }, 'Download') : null
+  const save = file ? dsButton({ size: 'sm', 'data-track': 'download', onclick: () => file.click() }, 'Download') : null
   const prompt = t.prompt
     ? h('details', {}, h('summary', {}, t.own ? 'Your prompt' : 'Prompt'), h('pre', {}, t.prompt),
-        h('comfy-button', { size: 'sm', onclick: () => reusePrompt(t) }, 'Edit and reuse'))
+        dsButton({ size: 'sm', onclick: () => reusePrompt(t) }, 'Edit and reuse'))
     : t.where === 'local' && t.plan?.shots.length
       ? h('details', {}, h('summary', {}, 'Script'), h('ol', {}, ...t.plan.shots.map((s) => h('li', {}, s.line))))
       : null
@@ -1555,7 +1558,7 @@ function adCard(t) {
 }
 
 const lastGraph = (t) => t.graphs?.film ?? t.graphs?.video ?? Object.values(t.graphs ?? {}).at(-1)
-const openButton = (t) => lastGraph(t) ? h('comfy-button', { size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: lastGraph(t), where: t.where ?? 'cloud', when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+const openButton = (t) => lastGraph(t) ? dsButton({ size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: lastGraph(t), where: t.where ?? 'cloud', when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 function priceItems() {
   const count = [state.product, ...state.more].filter(Boolean).length || 1

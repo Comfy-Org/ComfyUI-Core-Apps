@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Extend the Picture · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
-<script type="module" src="/apps/ui/ui.js"></script>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/ui/controls.css">
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
 <script type="module" src="/apps/lib/example-wait.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .pair.ratio-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
@@ -35,7 +35,7 @@
   .ratio-shape { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--muted-foreground); }
   .ratio-value { flex: none; min-width: 40px; font-weight: 600; }
   .ratio-name { color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .addr comfy-text-input { flex: 1; min-width: 0; }
+  .addr .ds-input { flex: 1; min-width: 0; }
   .stage { position: relative; container-type: size; display: grid; place-items: center; height: 220px; border-radius: 14px; overflow: hidden; background: var(--window); padding: 14px; }
   .stage .fr { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); }
   .stage .fr-n { display: none; }
@@ -80,6 +80,7 @@
   .written { min-height: 180px; margin: 0; padding: 40px 18px 18px; background: var(--secondary); color: var(--foreground); }
   .written p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .ed-dock, .fe-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
+  .ed-views .ds-segmented { width: auto; }
   .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
   .ed-views { gap: 12px; padding-right: 12px; }
   .cmp:not([data-view="compare"]) { cursor: default; }
@@ -111,7 +112,7 @@
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0">Your ComfyUI</div>
-      <div class="addr"><comfy-text-input id="addr" spellcheck="false" aria-label="Your ComfyUI"></comfy-text-input><comfy-button id="connect" control>Connect</comfy-button></div>
+      <div class="addr"><input type="text" class="ds-input" id="addr" spellcheck="false" aria-label="Your ComfyUI"><button type="button" class="ds-button" data-size="lg" id="connect" data-control>Connect</button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
@@ -120,8 +121,8 @@
       <div class="field-head">
         <div class="label">Your picture</div>
         <div class="media-actions" id="picActions" hidden>
-          <comfy-button variant="muted-textonly" size="icon" data-act="center" tooltip="Center" data-copy-tooltip="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Center" data-copy-label="center"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg></comfy-button>
-          <comfy-button variant="muted-textonly" size="icon" id="replacePic" tooltip="Import a new picture" data-copy-tooltip="importNewPicture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Import a new picture" data-copy-label="importNewPicture"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></comfy-button>
+          <button type="button" class="ds-button" data-variant="muted-textonly" data-size="icon" data-act="center" title="Center" data-copy-title="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Center" data-copy-label="center"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg></button>
+          <button type="button" class="ds-button" data-variant="muted-textonly" data-size="icon" id="replacePic" title="Import a new picture" data-copy-title="importNewPicture"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Import a new picture" data-copy-label="importNewPicture"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></button>
         </div>
       </div>
       <input type="file" id="file" accept="image/png,image/jpeg,image/webp" data-stage-skip hidden>
@@ -135,17 +136,17 @@
     <div class="pair ratio-row">
       <div>
         <div class="label" data-copy="textToImageRatio">Ratio</div>
-        <comfy-button id="ratioOpen" wide aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="ratioFace"></span></comfy-button>
+        <button type="button" class="ds-button" data-size="lg" data-wide id="ratioOpen" aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="ratioFace"></span></button>
       </div>
       <div>
         <div class="label" data-copy="extendScale">Scale</div>
-        <comfy-select id="scale" value="1" aria-label="Scale" data-copy-label="extendScale">
-          <option value="1">1x</option>
+        <select class="ds-select" id="scale" aria-label="Scale" data-copy-label="extendScale">
+          <option value="1" selected>1x</option>
           <option value="1.25">1.25x</option>
           <option value="1.5">1.5x</option>
           <option value="1.75">1.75x</option>
           <option value="2">2x</option>
-        </comfy-select>
+        </select>
       </div>
     </div>
 
@@ -153,46 +154,48 @@
       <div class="field-head">
         <div class="label"><span data-copy="extendPromptArea">Prompt outpainted area</span><span class="optional" data-copy="optional">Optional</span></div>
         <div class="media-actions">
-          <comfy-button id="enhance" variant="textonly" size="icon-sm" tooltip="Enhance: rewrite your words in the box as a full prompt" data-copy-tooltip="extendEnhanceTip" data-track="enhance"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></comfy-button>
-          <comfy-button id="describe" variant="textonly" size="icon-sm" tooltip="Describe: write the auto prompt in the box" data-copy-tooltip="extendDescribeTip" data-track="describe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></comfy-button>
-          <comfy-button id="clearPrompt" variant="textonly" size="icon-sm" tooltip="Clear the prompt" data-copy-tooltip="textToImageClearTip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></comfy-button>
+          <button type="button" class="ds-button" data-variant="textonly" data-size="icon-sm" id="enhance" title="Enhance: rewrite your words in the box as a full prompt" data-copy-title="extendEnhanceTip" data-track="enhance"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></button>
+          <button type="button" class="ds-button" data-variant="textonly" data-size="icon-sm" id="describe" title="Describe: write the auto prompt in the box" data-copy-title="extendDescribeTip" data-track="describe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></button>
+          <button type="button" class="ds-button" data-variant="textonly" data-size="icon-sm" id="clearPrompt" title="Clear the prompt" data-copy-title="textToImageClearTip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
       </div>
-      <comfy-textarea id="prompt" value="" rows="6" resize="vertical" aria-label="Prompt outpainted area" data-copy-label="extendPromptArea" placeholder="Leave it empty and we'll auto prompt from your picture. Press Describe to see that prompt first, or type a few words and press Enhance to rewrite them here as a full prompt." data-copy-placeholder="extendPromptPlaceholder"></comfy-textarea>
+      <textarea class="ds-textarea" id="prompt" rows="6" data-resize="vertical" aria-label="Prompt outpainted area" data-copy-label="extendPromptArea" placeholder="Leave it empty and we'll auto prompt from your picture. Press Describe to see that prompt first, or type a few words and press Enhance to rewrite them here as a full prompt." data-copy-placeholder="extendPromptPlaceholder"></textarea>
     </div>
 
     <div>
       <div class="label" data-copy="extendModel">Model</div>
-      <comfy-button id="modelOpen" wide aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="modelFace"></span></comfy-button>
+      <button type="button" class="ds-button" data-size="lg" data-wide id="modelOpen" aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="modelFace"></span></button>
     </div>
 
-    <div id="sizeBox">
-      <div class="label" data-copy="textToImageResolution">Resolution</div>
-      <comfy-toggle-group id="size" value="full">
-        <option value="full" data-copy="extendFullSize">Full size</option>
-        <option value="fast" data-copy="extendDownscaled">Downscaled</option>
-      </comfy-toggle-group>
-    </div>
+    <fieldset id="sizeBox">
+      <legend class="label" data-copy="textToImageResolution">Resolution</legend>
+      <div class="ds-segmented" id="size">
+        <label class="ds-segment"><input type="radio" name="size" id="size-full" value="full" checked><span data-copy="extendFullSize">Full size</span></label>
+        <label class="ds-segment"><input type="radio" name="size" id="size-fast" value="fast"><span data-copy="extendDownscaled">Downscaled</span></label>
+      </div>
+    </fieldset>
 
     <details class="adv" id="more" hidden>
       <summary data-copy="advanced">Advanced</summary>
-      <div class="label" data-copy="extendQuality">Quality</div>
-      <comfy-toggle-group id="grade" value="high">
-        <option value="low" data-copy="extendQualityLow">Low</option>
-        <option value="medium" data-copy="extendQualityMedium">Medium</option>
-        <option value="high" data-copy="extendQualityHigh">High</option>
-      </comfy-toggle-group>
+      <fieldset>
+        <legend class="label" data-copy="extendQuality">Quality</legend>
+        <div class="ds-segmented" id="grade">
+          <label class="ds-segment"><input type="radio" name="grade" id="grade-low" value="low"><span data-copy="extendQualityLow">Low</span></label>
+          <label class="ds-segment"><input type="radio" name="grade" id="grade-medium" value="medium"><span data-copy="extendQualityMedium">Medium</span></label>
+          <label class="ds-segment"><input type="radio" name="grade" id="grade-high" value="high" checked><span data-copy="extendQualityHigh">High</span></label>
+        </div>
+      </fieldset>
     </details>
 
-    <div>
-      <div class="label">Pictures</div>
-      <comfy-toggle-group id="count" value="1">
-        <option value="1">1</option>
-        <option value="2">2</option>
-        <option value="3">3</option>
-        <option value="4">4</option>
-      </comfy-toggle-group>
-    </div>
+    <fieldset>
+      <legend class="label">Pictures</legend>
+      <div class="ds-segmented" id="count">
+        <label class="ds-segment"><input type="radio" name="count" id="count-1" value="1" checked>1</label>
+        <label class="ds-segment"><input type="radio" name="count" id="count-2" value="2">2</label>
+        <label class="ds-segment"><input type="radio" name="count" id="count-3" value="3">3</label>
+        <label class="ds-segment"><input type="radio" name="count" id="count-4" value="4">4</label>
+      </div>
+    </fieldset>
 
     <button class="go" id="go" data-track="run">Extend<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
@@ -241,10 +244,10 @@
           <span class="fe-note" role="status"></span>
           <div class="fe-dock" role="group" aria-label="Frame">
             <div class="ed-actions">
-              <comfy-button size="md" data-act="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg><span data-copy="center">Center</span></comfy-button>
-              <comfy-button size="md" data-act="undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span data-copy="undo">Undo</span></comfy-button>
-              <comfy-button size="md" data-act="redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg><span data-copy="redo">Redo</span></comfy-button>
-              <comfy-button size="md" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span data-copy="reset">Reset</span></comfy-button>
+              <button type="button" class="ds-button" data-size="md" data-act="center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></svg><span data-copy="center">Center</span></button>
+              <button type="button" class="ds-button" data-size="md" data-act="undo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span data-copy="undo">Undo</span></button>
+              <button type="button" class="ds-button" data-size="md" data-act="redo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg><span data-copy="redo">Redo</span></button>
+              <button type="button" class="ds-button" data-size="md" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span data-copy="reset">Reset</span></button>
             </div>
           </div>
         </div>
@@ -285,20 +288,20 @@ import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereText } from '/apps/lib/where.js'
-import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js?v=2026-11-30'
+import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
-import { createStage } from '/apps/lib/create.js?v=2026-11-30'
+import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
-import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
+import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { t as copy } from '/apps/lib/copy.js'
 import { showExamples } from '/apps/lib/example-grid.js'
@@ -312,6 +315,14 @@ const h = (tag, attrs = {}, ...kids) => {
   for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
   n.append(...kids.filter((k) => k != null))
   return n
+}
+const dsButton = ({ variant, size = 'lg', tooltip, class: extra, ...attrs } = {}, ...kids) => h('button', { type: 'button', class: extra ? `ds-button ${extra}` : 'ds-button', ...(variant ? { 'data-variant': variant } : {}), 'data-size': size, ...(tooltip ? { title: tooltip } : {}), ...attrs }, ...kids)
+let choiceGroups = 0
+function choiceGroup({ value, onchange, ...attrs }, options) {
+  const name = `choice-${++choiceGroups}`
+  const group = h('div', { class: 'ds-segmented', role: 'radiogroup', ...attrs }, ...options.map(([key, label, title]) => h('label', title ? { class: 'ds-segment', title } : { class: 'ds-segment' }, Object.assign(h('input', { type: 'radio', name, value: key }), { checked: key === value }), label)))
+  if (onchange) group.addEventListener('change', onchange)
+  return group
 }
 const say = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('err', bad) }
 
@@ -917,12 +928,12 @@ opens($('modelOpen'), modelPop, (at) => placePop(modelPop, at, Math.max(at.width
 function drawModel() {
   $('where').dataset.partnerModel = modelNow() === 'ideogram' ? 'Ideogram 4.6 Precise Edit' : ''
   drawModelMenu()
-  $('grade').value = state.grade
-  $('size').value = state.size
+  $(`grade-${state.grade}`).checked = true
+  $(`size-${state.size}`).checked = true
   $('more').hidden = modelNow() !== 'ideogram'
   $('sizeBox').hidden = modelNow() === 'ideogram'
   const tips = SIZE_TIPS[modelNow() === 'h3' ? 'h3' : 'qwen']
-  for (const o of $('size').querySelectorAll('option')) o.title = copy(tips[o.value][0], {}, tips[o.value][1])
+  for (const r of $('size').querySelectorAll('input')) r.closest('label').title = copy(tips[r.value][0], {}, tips[r.value][1])
 }
 function setSize(size) {
   state.size = SIZES.includes(size) ? size : 'full'
@@ -1099,7 +1110,7 @@ $('scale').addEventListener('change', (e) => {
   drawPicture()
   openStage()
 })
-function setCount(n) { state.count = n; $('count').value = String(n); drawPrice() }
+function setCount(n) { state.count = n; $(`count-${n}`).checked = true; drawPrice() }
 $('count').addEventListener('change', (e) => setCount(Number(e.target.value)))
 $('connect').addEventListener('click', () => connect())
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
@@ -1408,7 +1419,7 @@ for (const b of frameTools)
   })
 addEventListener('keydown', (e) => {
   if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || !picture) return
-  if (e.target.closest?.('input, textarea, select, comfy-text-input, comfy-textarea, comfy-select')) return
+  if (e.target.closest?.('input, textarea, select')) return
   e.preventDefault()
   if (e.shiftKey) step(future, past)
   else step(past, future)
@@ -1838,7 +1849,7 @@ function liveCard(t) {
   let card = liveCards.get(t.id)
   if (card) return card
   card = h('figure', { class: 'card live' },
-    h('div', { class: 'live-head' }, h('b', {}, isText(t) ? (t.kind === 'enhance' ? copy('textToImageEnhancing', {}, 'Enhancing your prompt') : copy('extendDescribing', {}, 'Describing your picture')) : t.where === 'cloud' ? 'Extending on Comfy Cloud' : 'Extending on your computer'), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
+    h('div', { class: 'live-head' }, h('b', {}, isText(t) ? (t.kind === 'enhance' ? copy('textToImageEnhancing', {}, 'Enhancing your prompt') : copy('extendDescribing', {}, 'Describing your picture')) : t.where === 'cloud' ? 'Extending on Comfy Cloud' : 'Extending on your computer'), h('span', { class: 'live-left' }), dsButton({ class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
     h('p', { class: 'live-prompt' }, summaryOf(t)),
     h('div', { class: 'live-total' }, h('i')),
     h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), isText(t) ? null : h('span', {}, `${t.count} ${t.count > 1 ? 'pictures' : 'picture'}`), h('span', {}, t.model), h('span', { class: 'live-elapsed' })),
@@ -1914,8 +1925,8 @@ function resultDock(t, i, cmp, after) {
     cmp.dataset.view = view
   }
   show(look.view)
-  const views = h('comfy-toggle-group', { value: look.view, role: 'group', 'aria-label': 'View', onchange: (e) => show(e.target.value) }, ...VIEWS.map(([view, label, english, title, englishTitle]) => h('option', { value: view, title: copy(title, {}, englishTitle) }, copy(label, {}, english))))
-  const outline = h('comfy-checkbox', { title: copy('extendOutlineTitle', {}, 'Show where your picture sits') }, copy('extendOutline', {}, 'Outline'))
+  const views = choiceGroup({ value: look.view, 'aria-label': 'View', onchange: (e) => show(e.target.value) }, VIEWS.map(([view, label, english, title, englishTitle]) => [view, copy(label, {}, english), copy(title, {}, englishTitle)]))
+  const outline = h('input', { type: 'checkbox', class: 'ds-checkbox' })
   outline.checked = look.outline
   outline.addEventListener('change', () => {
     look.outline = outline.checked
@@ -1924,18 +1935,18 @@ function resultDock(t, i, cmp, after) {
   cmp.classList.toggle('plain', !look.outline)
   editTakes.set(t.id, t)
   return h('div', { class: 'ed-dock', role: 'group', 'aria-label': copy('extendViewResult', {}, 'Result'), 'data-take': t.id },
-    h('div', { class: 'ed-views' }, views, outline),
+    h('div', { class: 'ed-views' }, views, h('label', { class: 'ds-check-label', title: copy('extendOutlineTitle', {}, 'Show where your picture sits') }, outline, h('span', {}, copy('extendOutline', {}, 'Outline')))),
     h('div', { class: 'ed-actions' },
-      h('comfy-button', { size: 'md', onclick: () => again(t, true) }, copy('extendTryAgain', {}, 'Try again')),
-      h('comfy-button', { size: 'md', tooltip: copy('extendResultTitle', {}, 'Make this result your picture, to extend it again'), onclick: () => useResult(t, i).then(() => board.showInput()) }, copy('extendResult', {}, 'Extend result')),
+      dsButton({ size: 'md', onclick: () => again(t, true) }, copy('extendTryAgain', {}, 'Try again')),
+      dsButton({ size: 'md', tooltip: copy('extendResultTitle', {}, 'Make this result your picture, to extend it again'), onclick: () => useResult(t, i).then(() => board.showInput()) }, copy('extendResult', {}, 'Extend result')),
       openButton(t),
       ...keepButton(t, i, after)))
 }
 function keepButton(t, i, after) {
   if (t.where === 'local' && document.body.classList.contains('outputs-modal'))
-    return [h('comfy-button', { variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle', {}, 'Open it in Comfy Desktop'), onclick: (e) => e.currentTarget.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen', {}, 'Open'))]
+    return [dsButton({ variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle', {}, 'Open it in Comfy Desktop'), onclick: (e) => e.currentTarget.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen', {}, 'Open'))]
   const link = h('a', { href: after, download: `extended-${t.id}-${i + 1}.png`, hidden: '' })
-  return [h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download', onclick: () => link.click() }, copy('extendDownload', {}, 'Download')), link]
+  return [dsButton({ variant: 'primary', size: 'md', 'data-track': 'download', onclick: () => link.click() }, copy('extendDownload', {}, 'Download')), link]
 }
 const tabEdit = document.getElementById('tab-edit')
 const drawTabEdit = () => { tabEdit.hidden = !document.querySelector('#history .cs-view .ed-dock') }
@@ -1989,14 +2000,14 @@ async function drawHistory() {
     if (isText(t) && t.state === 'done') {
       shown.push({ ...run, state: 'done', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot written' }, h('p', {}, t.text ?? ''), where ? h('span', { class: 'tag' }, where) : null),
         h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta,
-          h('comfy-button', { class: 'first', size: 'sm', onclick: () => copyWritten(t) }, copy('textToImageCopyPrompt', {}, 'Copy prompt')),
-          h('comfy-button', { size: 'sm', onclick: () => useWritten(t) }, copy('textToImageUsePrompt', {}, 'Use this prompt')))))) })
+          dsButton({ class: 'first', size: 'sm', onclick: () => copyWritten(t) }, copy('textToImageCopyPrompt', {}, 'Copy prompt')),
+          dsButton({ size: 'sm', onclick: () => useWritten(t) }, copy('textToImageUsePrompt', {}, 'Use this prompt')))))) })
       continue
     }
     if (t.state === 'failed' || !t.pictures?.length) {
       const stage = stagesOf(t).find((x) => x.id === t.failedAt)
       shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, (t.stopped ? stoppedCard({ again: t.input && !isText(t) ? () => again(t, true) : null }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.', payLink(t.pay))), where ? h('span', { class: 'tag' }, where) : null),
-        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input && !isText(t) && !t.stopped ? h('comfy-button', { class: 'first', size: 'sm', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input && !isText(t) && !t.stopped ? dsButton({ class: 'first', size: 'sm', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
       continue
     }
     const cards = []
@@ -2011,7 +2022,7 @@ async function drawHistory() {
   board.draw(shown)
 }
 
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+const openButton = (t) => t.graph ? dsButton({ size: 'md', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 
 async function useResult(t, i) {
   const blob = t.pictures[i]

@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Remove Background · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
-<script type="module" src="/apps/ui/ui.js"></script>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/ui/controls.css">
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
 <script type="module" src="/apps/lib/example-wait.js"></script>
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
 <style>
   .card { overflow: hidden; margin: 0; }
   .shot { position: relative; }
@@ -33,8 +33,9 @@
   .swatch[data-bg="black"] { background: #000000; }
   .swatch[data-bg="green"] { background: #00b140; }
   .ed-views .swatch { width: 18px; height: 18px; }
-  .addr comfy-text-input { flex: 1; min-width: 0; }
+  .addr .ds-input { flex: 1; min-width: 0; }
   .ed-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
+  .ed-views .ds-segmented { width: auto; }
   .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
   .ed-views { gap: 12px; padding-right: 6px; }
   .trio { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 12px; align-items: center; width: 100%; }
@@ -97,7 +98,7 @@
 
     <div class="local" id="localBox" hidden>
       <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
-      <div class="addr"><comfy-text-input id="addr" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"></comfy-text-input><comfy-button id="connect" control><span data-copy="productSwapConnect">Connect</span></comfy-button></div>
+      <div class="addr"><input type="text" class="ds-input" id="addr" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"><button type="button" class="ds-button" data-size="lg" data-control id="connect"><span data-copy="productSwapConnect">Connect</span></button></div>
       <p class="conn" id="conn"></p>
       <div class="help" id="help" hidden></div>
     </div>
@@ -127,32 +128,32 @@
       <input type="file" id="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" hidden>
     </div>
 
-    <div id="picModelBox" hidden>
-      <div class="label" data-copy="removeBackgroundPictureModel">Image model</div>
-      <comfy-toggle-group id="picModel" value="rmbg3">
-        <option value="rmbg3">RMBG 3.0</option>
-        <option value="birefnet">BiRefNet</option>
-      </comfy-toggle-group>
-    </div>
+    <fieldset id="picModelBox" hidden>
+      <legend class="label" data-copy="removeBackgroundPictureModel">Image model</legend>
+      <div class="ds-segmented" id="picModel">
+        <label class="ds-segment"><input type="radio" name="picModel" id="picModel-rmbg3" value="rmbg3" checked>RMBG 3.0</label>
+        <label class="ds-segment"><input type="radio" name="picModel" id="picModel-birefnet" value="birefnet">BiRefNet</label>
+      </div>
+    </fieldset>
 
-    <div id="methodBox" hidden>
-      <div class="label" data-copy="removeBackgroundVideoModel">Video model</div>
-      <comfy-toggle-group id="method" value="birefnet">
-        <option value="birefnet">BiRefNet</option>
-        <option value="bria">Bria</option>
-      </comfy-toggle-group>
+    <fieldset id="methodBox" hidden>
+      <legend class="label" data-copy="removeBackgroundVideoModel">Video model</legend>
+      <div class="ds-segmented" id="method">
+        <label class="ds-segment"><input type="radio" name="method" id="method-birefnet" value="birefnet" checked>BiRefNet</label>
+        <label class="ds-segment"><input type="radio" name="method" id="method-bria" value="bria">Bria</label>
+      </div>
       <p class="note" id="videoNote" hidden></p>
-    </div>
+    </fieldset>
 
-    <div id="bgBox" hidden>
-      <div class="label" data-copy="removeBackgroundVideoBackground">Video background</div>
-      <comfy-toggle-group id="bg" value="green">
-        <option value="green" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4" data-copy="removeBackgroundGreen">Green</option>
-        <option value="white" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4" data-copy="removeBackgroundWhite">White</option>
-        <option value="black" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4" data-copy="removeBackgroundBlack">Black</option>
-        <option value="transparent" title="Saved as WEBM" data-copy-title="removeBackgroundSavedWebm" data-copy="removeBackgroundTransparent">Transparent</option>
-      </comfy-toggle-group>
-    </div>
+    <fieldset id="bgBox" hidden>
+      <legend class="label" data-copy="removeBackgroundVideoBackground">Video background</legend>
+      <div class="ds-segmented" id="bg">
+        <label class="ds-segment" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4"><input type="radio" name="bg" id="bg-green" value="green" checked><span data-copy="removeBackgroundGreen">Green</span></label>
+        <label class="ds-segment" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4"><input type="radio" name="bg" id="bg-white" value="white"><span data-copy="removeBackgroundWhite">White</span></label>
+        <label class="ds-segment" title="Saved as MP4" data-copy-title="removeBackgroundSavedMp4"><input type="radio" name="bg" id="bg-black" value="black"><span data-copy="removeBackgroundBlack">Black</span></label>
+        <label class="ds-segment" title="Saved as WEBM" data-copy-title="removeBackgroundSavedWebm"><input type="radio" name="bg" id="bg-transparent" value="transparent"><span data-copy="removeBackgroundTransparent">Transparent</span></label>
+      </div>
+    </fieldset>
 
     <button class="go" id="go" data-track="run">Remove background<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
@@ -201,22 +202,22 @@ import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { drawWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { comboOptions } from '/apps/lib/object-info.js'
-import { ownedRuns, takeStore } from '/apps/lib/takes.js?v=2026-11-30'
+import { ownedRuns, takeStore } from '/apps/lib/takes.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { showExamples } from '/apps/lib/example-grid.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
-import { createStage } from '/apps/lib/create.js?v=2026-11-30'
+import { createStage } from '/apps/lib/create.js'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, examplesAsSamples, mediaField, sampleAsFile } from '/apps/lib/media-input.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
-import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
+import { byUser } from '/apps/lib/panel.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
 import { seekPreview } from '/apps/lib/preview-seek.js'
 await copyReady()
@@ -227,6 +228,14 @@ const h = (tag, attrs = {}, ...kids) => {
   for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
   n.append(...kids.filter((k) => k != null))
   return n
+}
+const dsButton = ({ variant, size = 'lg', tooltip, class: extra, ...attrs } = {}, ...kids) => h('button', { type: 'button', class: extra ? `ds-button ${extra}` : 'ds-button', ...(variant ? { 'data-variant': variant } : {}), 'data-size': size, ...(tooltip ? { title: tooltip } : {}), ...attrs }, ...kids)
+let choiceGroups = 0
+function choiceGroup({ value, onchange, ...attrs }, options) {
+  const name = `choice-${++choiceGroups}`
+  const group = h('div', { class: 'ds-segmented', role: 'radiogroup', ...attrs }, ...options.map(([key, label, title]) => h('label', title ? { class: 'ds-segment', title } : { class: 'ds-segment' }, Object.assign(h('input', { type: 'radio', name, value: key }), { checked: key === value }), label)))
+  if (onchange) group.addEventListener('change', onchange)
+  return group
 }
 const say = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('err', bad) }
 
@@ -663,8 +672,8 @@ $('where').addEventListener('click', (e) => {
   if (byUser(e)) localStorage.setItem(WHERE_KEY, state.where)
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
-  if (!canUse(state.method, state.where)) { state.method = 'birefnet'; $('method').value = 'birefnet' }
-  if (!canUsePicture(state.picModel, state.where)) { state.picModel = 'birefnet'; $('picModel').value = 'birefnet' }
+  if (!canUse(state.method, state.where)) { state.method = 'birefnet'; $('method-birefnet').checked = true }
+  if (!canUsePicture(state.picModel, state.where)) { state.picModel = 'birefnet'; $('picModel-birefnet').checked = true }
   drawPicked()
   drawPrice()
   if (state.where === 'local' && !localReady && !desk) connect()
@@ -672,14 +681,14 @@ $('where').addEventListener('click', (e) => {
 $('bg').addEventListener('change', (e) => { state.bg = e.target.value; drawPicked(); drawPrice() })
 function setPicModel(model) {
   state.picModel = canUsePicture(model, state.where) ? model : 'birefnet'
-  $('picModel').value = state.picModel
+  $(`picModel-${state.picModel}`).checked = true
   drawPicked()
   drawPrice()
 }
 $('picModel').addEventListener('change', (e) => setPicModel(e.target.value))
 function setMethod(method) {
   state.method = canUse(method, state.where) ? method : 'birefnet'
-  $('method').value = state.method
+  $(`method-${state.method}`).checked = true
   drawPicked()
   drawPrice()
 }
@@ -749,7 +758,7 @@ async function choose(file, bg) {
       if (!chosen()) return
       if (!info.secs) throw new Error(copy('removeBackgroundVideoWontPlay'))
       picked = { kind: 'video', blob: file, ext: videoExt(file), name: file.name ?? 'video', pieces: {}, fps, ...info }
-      if (bg && BG[bg]) { state.bg = bg; $('bg').value = bg }
+      if (bg && BG[bg]) { state.bg = bg; $(`bg-${bg}`).checked = true }
       state.start = 0
       state.end = 0
       fitSpan(limitsNow().max)
@@ -959,16 +968,16 @@ function drawPicked() {
   $('bgBox').hidden = picked?.kind !== 'video' || !VIDEO_MODELS[state.method].pickBackground
   $('methodBox').hidden = picked?.kind !== 'video'
   $('picModelBox').hidden = picked?.kind !== 'image'
-  for (const b of $('picModel').children) {
+  for (const b of $('picModel').querySelectorAll('input')) {
     const id = b.value
     b.disabled = !canUsePicture(id, state.where)
-    b.title = b.disabled ? copy('removeBackgroundCloudOnlyModel', { model: PICTURE_MODELS[id].name }) : PICTURE_MODELS[id].title()
+    b.parentElement.title = b.disabled ? copy('removeBackgroundCloudOnlyModel', { model: PICTURE_MODELS[id].name }) : PICTURE_MODELS[id].title()
   }
   $('trimBox').hidden = !hasClip()
-  for (const b of $('method').children) {
+  for (const b of $('method').querySelectorAll('input')) {
     const id = b.value
     b.disabled = !canUse(id, state.where)
-    b.title = b.disabled ? copy('removeBackgroundCloudOnlyModel', { model: VIDEO_MODELS[id].name }) : `${VIDEO_MODELS[id].title()} ${copy('removeBackgroundUsesRange', limitsOf(id, state.where, picked?.fps))}`
+    b.parentElement.title = b.disabled ? copy('removeBackgroundCloudOnlyModel', { model: VIDEO_MODELS[id].name }) : `${VIDEO_MODELS[id].title()} ${copy('removeBackgroundUsesRange', limitsOf(id, state.where, picked?.fps))}`
   }
   drawHowClip()
   if (!has) {
@@ -1372,7 +1381,7 @@ function liveCard(t) {
   let card = liveCards.get(t.id)
   if (card) return card
   card = h('figure', { class: 'card live' },
-    h('div', { class: 'live-head' }, h('b', {}, copy(t.where === 'cloud' ? 'removeBackgroundLiveCloud' : 'removeBackgroundLiveLocal')), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); stopTake(t) } }, copy('stageCancel'))),
+    h('div', { class: 'live-head' }, h('b', {}, copy(t.where === 'cloud' ? 'removeBackgroundLiveCloud' : 'removeBackgroundLiveLocal')), h('span', { class: 'live-left' }), dsButton({ class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); stopTake(t) } }, copy('stageCancel'))),
     h('p', { class: 'live-prompt' }, whatOf(t)),
     h('div', { class: 'live-total' }, h('i')),
     h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, copy(t.kind === 'video' ? 'removeBackgroundKindVideo' : 'removeBackgroundKindPicture')), h('span', { class: 'live-elapsed' })),
@@ -1427,7 +1436,7 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
 }
 function backgroundPicker(keys, now, size, onPick) {
-  const buttons = keys.map((k) => h('comfy-button', { variant: 'textonly', size, tooltip: BG[k].label(), 'aria-pressed': String(k === now), onclick: () => pickBackground(k) }, h('span', { class: 'swatch', 'data-bg': k }, BG[k].label())))
+  const buttons = keys.map((k) => dsButton({ variant: 'textonly', size, tooltip: BG[k].label(), 'aria-pressed': String(k === now), onclick: () => pickBackground(k) }, h('span', { class: 'swatch', 'data-bg': k }, BG[k].label())))
   function pickBackground(key) {
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(keys[i] === key)))
     onPick(key)
@@ -1443,9 +1452,9 @@ function media(kind, src, alt, ext, file) {
   }
   return h('img', { src, alt, loading: 'lazy', ...comfyFileAttr(file) })
 }
-const openButton = (t) => t.graph ? h('comfy-button', { size: 'md', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+const openButton = (t) => t.graph ? dsButton({ size: 'md', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 const opensHere = (t) => t.where === 'local' && document.body.classList.contains('outputs-modal')
-const openHere = () => h('comfy-button', { variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle'), onclick: (e) => e.currentTarget.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen'))
+const openHere = () => dsButton({ variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle'), onclick: (e) => e.currentTarget.closest('.card')?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen'))
 const versionLabel = (t, v) => (v.kind === 'color' ? BG[t.bg].label() : v.kind === 'mask' ? copy('removeBackgroundMask') : BG.transparent.label())
 function versionsOf(t) {
   const main = { kind: t.bg === 'transparent' ? 'layer' : 'color', blob: t.result, name: t.resultName, main: true }
@@ -1453,14 +1462,14 @@ function versionsOf(t) {
 }
 const looks = new Map()
 function dockOf(views, now, onView, actions, extra = null) {
-  const choice = views.length > 1 ? h('comfy-toggle-group', { value: now, role: 'group', 'aria-label': copy('removeBackgroundView'), onchange: (e) => onView(e.target.value) }, ...views.map(([key, label]) => h('option', { value: key }, label))) : null
+  const choice = views.length > 1 ? choiceGroup({ value: now, 'aria-label': copy('removeBackgroundView'), onchange: (e) => onView(e.target.value) }, views) : null
   const dock = h('div', { class: 'ed-dock', role: 'group', 'aria-label': copy('extendViewResult') },
     choice || extra ? h('div', { class: 'ed-views' }, choice, extra) : null,
     h('div', { class: 'ed-actions' }, ...actions))
   onView(now)
   return dock
 }
-const tryAgain = (t) => h('comfy-button', { size: 'md', onclick: () => again(t) }, copy('extendTryAgain'))
+const tryAgain = (t) => dsButton({ size: 'md', onclick: () => again(t) }, copy('extendTryAgain'))
 const metaOf = (t) => h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)),
   h('div', { class: 'row' }, h('span', {}, ago(t.created)), h('span', {}, t.model ?? ''), whereLabel(t), h('span', { class: 'push' }), deleteButton(t)))
 function slider(after, before) {
@@ -1544,7 +1553,7 @@ function videoResult(t) {
   if (cmp && main.kind === 'layer') cmp.classList.add('bg-transparent')
   const step = cmp ? inStep(after, before, t.from ?? 0) : null
   const opens = opensHere(t)
-  const keep = opens ? openHere() : h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download' })
+  const keep = opens ? openHere() : dsButton({ variant: 'primary', size: 'md', 'data-track': 'download' })
   const shown = () => versions.filter((v) => look.view === 'all' || v.kind === look.view || ((look.view === 'compare' || look.view === 'original') && v.main))
   if (!opens) keep.addEventListener('click', () => {
     for (const v of shown()) save(v.blob, `cutout-${t.id}-${v.kind === 'color' ? t.bg : v.kind}.${extOfVersion(v)}`)
@@ -1581,7 +1590,7 @@ function pictureResult(t) {
   const cmp = t.source ? slider(h('img', { src: cutUrl, alt: copy('removeBackgroundCutOutAlt', { name: t.name }) }), h('img', { src: urlOf(`${t.id}-src`, t.source), alt: copy('extendViewOriginal') })) : null
   const shot = h('div', { class: `shot bg-${look.bg}` }, cut, cmp)
   const opens = opensHere(t) ? openHere() : null
-  const keep = h('comfy-button', { variant: 'primary', size: 'md', 'data-track': 'download' }, copy('extendDownload'))
+  const keep = dsButton({ variant: 'primary', size: 'md', 'data-track': 'download' }, copy('extendDownload'))
   keep.addEventListener('click', async () => {
     const base = `cutout-${t.id}`
     if (look.bg !== 'transparent') return save(await flatten(t.result, BG[look.bg].css), `${base}-${look.bg}.png`)
@@ -1618,7 +1627,7 @@ function resultCard(t) {
 }
 const copyOr = (key, english) => { const text = copy(key); return text === key ? english : text }
 function deleteButton(t) {
-  const b = h('comfy-button', { size: 'sm' }, copyOr('deleteResult', 'Delete'))
+  const b = dsButton({ size: 'sm' }, copyOr('deleteResult', 'Delete'))
   let armed = 0
   const disarm = () => { clearTimeout(armed); armed = 0; b.textContent = copyOr('deleteResult', 'Delete') }
   b.addEventListener('click', () => {
@@ -1658,7 +1667,7 @@ async function drawHistory() {
     if (run.state === 'failed') {
       const where = stagesOf(t).find((x) => x.id === t.failedAt)
       shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, (t.stopped ? stoppedCard({ again: t.source ? async () => { if (await again(t)) $('go').click() } : null }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))), whereLabel(t, 'tag')),
-        h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), h('div', { class: 'row' }, h('span', {}, ago(t.created)), t.stopped ? null : h('comfy-button', { class: 'push', size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), h('comfy-button', { class: t.stopped ? 'push' : '', size: 'sm', onclick: () => forget(t) }, copy('deleteResult')))))) })
+        h('figcaption', { class: 'cap' }, h('p', {}, whatOf(t)), h('div', { class: 'row' }, h('span', {}, ago(t.created)), t.stopped ? null : dsButton({ class: 'push', size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), dsButton({ class: t.stopped ? 'push' : '', size: 'sm', onclick: () => forget(t) }, copy('deleteResult')))))) })
       continue
     }
     shown.push({ ...run, view: h('div', {}, resultCard(t)) })
