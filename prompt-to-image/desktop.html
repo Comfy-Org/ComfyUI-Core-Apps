@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompt to Image · Comfy</title>
+    <link rel="stylesheet" href="../lib/app.css" />
+    <link rel="stylesheet" href="./studio.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="workspace main" aria-label="Prompt to Image workspace">
+        <header class="top tab-row">
+          <div class="hero">
+            <a class="back" href="/apps/">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              All apps
+            </a>
+            <div><b>Prompt to Image</b></div>
+          </div>
+          <div class="project-field">
+            <label for="project-switch" class="sr-only">Project</label>
+            <select
+              id="project-switch"
+              aria-label="Project"
+              title="Switch or manage projects"
+              disabled
+            >
+              <option>Main project</option>
+            </select>
+          </div>
+          <div class="view-switch tabs" role="tablist" aria-label="Canvas views">
+            <button id="image-view" role="tab" type="button" aria-controls="image-panel" aria-selected="true">
+              Image
+            </button>
+            <button
+              id="board-view"
+              role="tab"
+              type="button"
+              aria-controls="image-board"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Board <span id="board-count">0</span>
+            </button>
+          </div>
+          <div class="top-actions tab-actions">
+            <button
+              id="focus-canvas"
+              class="tab-edit"
+              type="button"
+              aria-controls="inspector image-composer history"
+              aria-expanded="true"
+              title="Give the canvas the full workspace"
+            >
+              Expand canvas
+            </button>
+            <button
+              id="import"
+              class="tab-edit"
+              title="Import an image file, drop it on the canvas, or paste a copied image"
+            >
+              Import images</button
+            ><input type="file" multiple id="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <button
+              id="export"
+              data-track="download"
+              hidden
+              class="tab-edit"
+              aria-keyshortcuts="Control+s Meta+s"
+              title="Save the selected image as PNG (Ctrl/Cmd+S)"
+            >
+              Export PNG ↓
+            </button>
+            <button
+              type="button"
+              id="workflow"
+              class="tab-edit workflow-action"
+              title="Generate an image to open its workflow in ComfyUI"
+              disabled
+            >
+              Open in ComfyUI
+            </button>
+          </div>
+        </header>
+        <div id="workspace-settings"></div>
+        <div class="workspace-bar" hidden>
+          <div id="board-actions">
+            <div id="board-tools">
+              <button type="button" id="new-board-image">New image</button>
+              <div id="board-defaults">
+                <button type="button" id="mix-images" disabled>Mix images</button>
+                <label class="preview-picker"
+                  >Previews
+                  <select id="preview-size" aria-label="Board preview size">
+                    <option value="medium">Medium</option>
+                    <option value="large" selected>Large</option>
+                    <option value="full">Full width</option>
+                  </select></label
+                >
+              </div>
+              <div id="board-selection" role="group" aria-label="Selected images" hidden>
+                <span id="selected-count" role="status"></span>
+                <button type="button" id="edit-selected">Edit together</button>
+                <button type="button" id="mix-selected">Mix mood</button>
+                <button type="button" id="reroll-selected" hidden>Regenerate</button>
+                <button type="button" id="remove-selected" title="Remove the selected images from the Board">Remove</button>
+                <button type="button" id="clear-selected" title="Clear selection (Esc)">Clear</button>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="generate-board"
+              class="primary"
+              aria-keyshortcuts="Control+Enter Meta+Enter"
+              hidden
+              disabled
+            >
+              Generate all
+            </button>
+          </div>
+          <div id="board-feedback"></div>
+        </div>
+        <div id="canvas-feedback"><p id="status" role="status" aria-live="polite"></p></div>
+        <section
+          id="image-board"
+          role="tabpanel"
+          tabindex="0"
+          data-size="large"
+          aria-labelledby="board-view"
+          hidden
+        >
+          <section id="mood-composer" class="mood-panel" aria-labelledby="mood-title" hidden>
+            <div class="mood-head">
+              <img id="mood-source" alt="" />
+              <div>
+                <h2 id="mood-title">Create variations</h2>
+                <p id="mood-from"></p>
+              </div>
+              <button id="close-mood" type="button" aria-label="Close variation controls">Close</button>
+            </div>
+            <details id="reference-picker">
+              <summary id="reference-summary">Reference images</summary>
+              <div id="reference-options" aria-label="Choose source images"></div>
+            </details>
+            <div class="mood-fields">
+              <label
+                >Direction<select id="mood-direction">
+                  <option value="scene">Same subject and setting</option>
+                  <option value="setting">Change setting only</option>
+                  <option value="different">Different subjects, same mood</option>
+                  <option value="custom">Custom instruction</option>
+                  <option value="ideas">Suggest prompts</option>
+                  <option value="mix">Mix reference images</option>
+                </select></label
+              >
+              <label
+                ><span id="mood-quantity">Variations</span
+                ><select id="mood-count"></select
+              ></label>
+              <label class="mix-brief"
+                ><span id="mood-guidance-label">Your instruction (optional)</span>
+                <textarea id="mood-guidance" rows="2" placeholder="What should each image contribute?"></textarea>
+              </label>
+            </div>
+            <div class="mood-settings">
+              <details class="vision-options">
+                <summary>Vision model</summary>
+                <select id="vision-model" aria-label="Vision model">
+                  <option value="moss">Qwen3.5 9B · MOSS encoder</option>
+                  <option value="qwen-vl">Qwen3-VL · 4B or 8B</option>
+                </select>
+              </details>
+              <p id="mood-target"></p>
+            </div>
+            <div class="mood-actions">
+              <button type="button" id="write-variations">Preview prompts</button
+              ><button type="button" id="auto-variations" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter">
+                Generate images
+              </button>
+            </div>
+          </section>
+          <p id="empty-board" hidden>Images you generate or import in this project will appear here.</p>
+          <div id="board-images" class="board-grid" role="group" aria-label="Images and prompt sets"></div>
+          <div id="board-removal" hidden>
+            <span role="status" id="board-removal-note"></span>
+            <button type="button" id="undo-board-removal">Undo</button>
+            <button type="button" id="dismiss-board-removal" aria-label="Dismiss removal message">×</button>
+          </div>
+        </section>
+        <section id="image-panel" role="tabpanel" tabindex="0" aria-labelledby="image-view">
+          <aside id="image-composer" aria-label="Image controls">
+            <form id="form" novalidate>
+              <div class="composer-fields">
+                <div class="modes operation seg" aria-label="Operation">
+                  <button type="button" id="create" aria-pressed="true">Text to image</button>
+                  <button type="button" id="edit" aria-pressed="false" disabled>Edit image</button>
+                  <input type="file" multiple id="edit-files" accept="image/png,image/jpeg,image/webp" hidden />
+                </div>
+                <div class="composer-heading">
+                  <label for="prompt" id="prompt-label">Prompt</label>
+                  <div class="prompt-source-actions" role="group" aria-label="Image prompt sources">
+                    <button type="button" id="from-selected-image" hidden>From selected image</button>
+                    <button type="button" id="from-image" aria-label="Browse image prompts" aria-haspopup="dialog" aria-controls="prompt-library" hidden>Browse…</button>
+                  </div>
+                </div>
+                <div class="prompt-row">
+                  <textarea id="prompt" rows="3" placeholder="Describe an image…"></textarea>
+                  <div class="rewrite-buttons" role="group" aria-label="Rewrite prompt">
+                    <button type="button" id="expand" aria-label="Expand prompt">Expand</button>
+                    <button type="button" id="compress" aria-label="Compress prompt">Compress</button>
+                    <button type="button" id="undo-prompt" hidden>Undo</button>
+                  </div>
+                </div>
+                <div id="suggestion" hidden>
+                  <p id="suggestion-text"></p>
+                  <button type="button" id="apply-suggestion">Use suggested prompt</button>
+                  <button type="button" id="dismiss-suggestion">Dismiss</button>
+                </div>
+                <details id="negative-options" hidden>
+                  <summary>Negative prompt</summary>
+                  <div class="flyout-body">
+                    <textarea id="negative-prompt" rows="2" aria-label="Negative prompt" placeholder="Things to leave out, separated by commas"></textarea>
+                    <small id="negative-guidance" hidden>Adding a negative prompt enables CFG in Advanced. The default is 2.</small>
+                  </div>
+                </details>
+                <details id="prompt-options" class="flyout">
+                  <summary>Prompt options</summary>
+                  <div class="flyout-body">
+                    <label for="prompt-writer">Prompt writer</label>
+                    <select id="prompt-writer">
+                      <option value="auto">Automatic · prefer installed 8B or 9B</option>
+                    </select>
+                    <label for="ideas">Prompt examples</label>
+                    <select id="ideas"></select>
+                    <button id="save-look" type="button" hidden>Save look</button>
+                  </div>
+                </details>
+                <section id="inspector" aria-label="Shared generation settings">
+                  <label class="toolbar-field"><span>Model</span><select id="model"></select></label>
+                  <label class="toolbar-field"><span>Output size</span><select id="ratio"></select></label>
+                  <div id="custom-size" class="size-fields" hidden>
+                    <label>Width (px)<input id="width" type="number" min="1" max="16384" step="1" required /></label>
+                    <button
+                      type="button"
+                      id="swap-size"
+                      title="Swap width and height"
+                      aria-label="Swap width and height"
+                    >
+                      ⇄
+                    </button>
+                    <label
+                      >Height (px)<input id="height" type="number" min="1" max="16384" step="1" required
+                    /></label>
+                  </div>
+                  <details id="lora-panel" class="flyout">
+                    <summary>LoRAs <span id="lora-count"></span></summary>
+                    <fieldset id="lora-controls" class="flyout-body">
+                      <p id="included-lora" hidden></p>
+                      <label for="lora-file">Add installed LoRA</label>
+                      <select id="lora-file"></select>
+                      <ul id="lora-stack"></ul>
+                      <p id="lora-note" role="status"></p>
+                      <button type="button" id="lora-refresh">Refresh list</button>
+                    </fieldset>
+                  </details>
+                  <details id="advanced-settings" class="flyout">
+                    <summary>Advanced</summary>
+                    <div class="flyout-body sampling-fields">
+                      <label><span id="steps-label">Steps</span><input id="steps" type="number" min="1" max="10000" step="1" required /></label>
+                      <label id="cfg-field">CFG<input id="cfg" type="number" min="0" max="100" step="any" required /></label>
+                      <label class="sampler-field">Sampler<select id="sampler" required></select></label>
+                      <button id="reset-sampling" type="button">Restore model defaults</button>
+                    </div>
+                  </details>
+                </section>
+                <div class="seed-field">
+                  <label for="seed">Seed</label>
+                  <input id="seed" type="number" min="0" max="4294967295" step="1" placeholder="Random" />
+                  <label class="seed-lock" title="Keep this seed for repeated generations and edits. Unlock to use a fresh seed when editing the same image again.">
+                    <input id="lock-seed" type="checkbox" /> Lock seed
+                  </label>
+                </div>
+                <div id="selection" hidden>
+                  <p id="crop-note" hidden>Changing the aspect ratio crops the image from the center.</p>
+                  <div class="field-head">
+                    <label for="size">Selection brush</label><span id="size-text"></span>
+                  </div>
+                  <input id="size" type="range" min="1" max="25" value="6" />
+                  <div class="field-head">
+                    <span id="scope" role="status">Whole image</span
+                    ><button type="button" id="clear-mask">Clear selection</button>
+                  </div>
+                  <div id="edit-inputs" role="group" aria-label="Edit source and references" hidden></div>
+                  <button type="button" id="edit-references" aria-haspopup="dialog" aria-controls="reference-library">
+                    <span id="edit-reference-label">Add reference images</span> <small>or drop files here</small>
+                  </button>
+                  <p id="brush-hint">Paint on the canvas to edit just that area.</p>
+                </div>
+                <div id="caption" class="caption" hidden>
+                  <strong id="art-name"></strong><span id="dimensions"></span><span id="relation"></span>
+                  <div class="version-actions">
+                    <button type="button" id="restore-board-image" hidden>Add to Board</button>
+                    <button type="button" id="reroll" hidden>Regenerate</button>
+                    <button type="button" id="reuse-mood" class="creative-action">Create variations</button>
+                    <button type="button" id="image-ideas" class="creative-action">Suggest prompts</button>
+                    <details id="recipe" class="flyout" hidden>
+                      <summary>Image details</summary>
+                      <div class="flyout-body">
+                        <p id="recipe-text"></p>
+                        <button type="button" id="reuse">Reuse settings</button>
+                      </div>
+                    </details>
+                  </div>
+                </div>
+              </div>
+              <div class="composer-actions">
+                <details id="queue-panel" class="flyout" hidden>
+                  <summary>
+                    <strong id="activity-job"></strong>
+                    <span id="activity-stage" role="status"></span>
+                    <span id="activity-progress" class="live-total" role="progressbar" aria-labelledby="activity-stage"><i></i></span>
+                    <span class="queue-toggle">Queue <span id="queue-count"></span></span>
+                  </summary>
+                  <ol id="jobs" class="flyout-body" aria-label="Queued jobs"></ol>
+                </details>
+                <div id="run-destination" class="run-destination where" data-where="local">
+                  <select id="where" class="where-pick" aria-label="Run on">
+                    <option value="local">This computer · free</option>
+                    <option value="cloud">Comfy Cloud · uses credits</option>
+                  </select>
+                  <svg class="destination-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <g class="local-icon">
+                      <rect x="2" y="3" width="20" height="14" rx="2" />
+                      <path d="M8 21h8m-4-4v4" />
+                    </g>
+                    <path class="cloud-icon" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+                  </svg>
+                </div>
+                <button id="run" type="submit" class="go" data-track="run" aria-keyshortcuts="Control+Enter Meta+Enter">
+                  Generate image <kbd id="run-shortcut" aria-hidden="true"></kbd>
+                </button>
+              </div>
+            </form>
+          </aside>
+          <div class="image-stage">
+            <div
+              id="surface"
+              tabindex="0"
+              aria-description="Drag to pan or paint an edit area. Use Left and Right to browse versions."
+              aria-keyshortcuts="ArrowLeft ArrowRight"
+            >
+              <button type="button" id="back-to-board" aria-controls="image-board" hidden>
+                <span aria-hidden="true">←</span> Back to Board
+              </button>
+              <div id="empty-image" hidden>
+                <strong>Your first image</strong>
+                <p>Enter a prompt or drop an image here to edit it.</p>
+              </div>
+              <div id="zoom" class="zoom" aria-label="Canvas zoom" hidden>
+                <button id="minus" aria-label="Zoom out">−</button
+                ><button id="fit" title="Fit image to canvas">Fit</button
+                ><button id="plus" aria-label="Zoom in">+</button>
+              </div>
+              <div id="artboard" hidden>
+                <img id="art" alt="Selected canvas version" draggable="false" /><canvas
+                  id="overlay"
+                  aria-hidden="true"
+                ></canvas>
+                <span class="brush-cursor" aria-hidden="true" hidden></span>
+              </div>
+              <div class="tools" aria-label="Canvas tools" hidden>
+                <button id="pan" aria-label="Pan canvas" title="Pan canvas" aria-pressed="true">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6.5 7h-1c-2.1 0-3.7-1-5-2.8L4 13a1.6 1.6 0 0 1 2.5-1.9L8 13Z"
+                    />
+                  </svg>
+                </button>
+                <button id="brush" aria-label="Paint edit selection" title="Paint edit selection">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="m13 13 7-8a1.8 1.8 0 0 0-2.5-2.5l-8 7m.5 1 3 3M10 14c-4-2-6 2-4 4-1 1-2 1-3 1 4 3 10 1 9-3"
+                    />
+                  </svg>
+                </button>
+                <button id="undo" aria-label="Undo selection change" title="Undo selection change">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 10h11a6 6 0 0 1 0 12M3 10l5-5m-5 5 5 5" />
+                  </svg>
+                </button>
+                <button id="redo" aria-label="Redo selection change" title="Redo selection change">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 10H10a6 6 0 0 0 0 12m11-12-5-5m5 5-5 5" />
+                  </svg>
+                </button>
+                <button
+                  id="compare"
+                  aria-label="Hold to compare with parent"
+                  title="Hold to compare with parent (Space)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <path d="M12 4v16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <section id="history" class="history" aria-label="Image versions" hidden>
+              <h2>Versions <span id="count"></span></h2>
+              <div id="versions" aria-label="Canvas versions"></div>
+            </section>
+          </div>
+        </section>
+      </section>
+    </main>
+    <dialog id="prompt-library" aria-labelledby="prompt-library-title" closedby="any">
+      <div class="prompt-library-heading">
+        <h2 id="prompt-library-title">Use a prompt from an image</h2>
+        <button type="button" id="prompt-library-close">Cancel</button>
+      </div>
+      <input id="prompt-search" type="search" aria-label="Search image prompts" placeholder="Search image prompts…" hidden />
+      <div id="prompt-sources"></div>
+      <p id="no-matching-prompts" role="status" hidden>No matching prompts.</p>
+    </dialog>
+    <dialog id="reference-library" aria-labelledby="library-title" closedby="any">
+      <h2 id="library-title">Reference images</h2>
+      <input id="reference-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+      <div id="library-options"></div>
+      <p id="library-empty" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="library-import">Import files…</button>
+        <button type="button" id="library-cancel">Cancel</button>
+        <button type="button" class="primary" id="library-add">Apply</button>
+      </div>
+    </dialog>
+    <dialog id="setup" closedby="any">
+      <form method="dialog">
+        <h2>Model files</h2>
+        <p id="setup-note"></p>
+        <ul id="files"></ul>
+        <div class="dialog-actions">
+          <button value="close">Close</button
+          ><button class="primary" id="download" value="download">Download and run</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="project-dialog" aria-labelledby="project-heading" closedby="any">
+      <form id="project-form">
+        <h2 id="project-heading">New project</h2>
+        <label for="project-name">Project name</label>
+        <input id="project-name" required maxlength="80" autocomplete="off" />
+        <p id="project-delete-note" hidden></p>
+        <p id="project-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" id="project-cancel">Cancel</button>
+          <button type="submit" class="primary" id="project-save">Create project</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="../lib/draft-link.js"></script>
+    <script type="module">
+      import { localDesk } from '/apps/lib/apps-build.js'
+      import { copyReady, inDesktop } from '/apps/lib/hub-session.js'
+      import { idb } from '/apps/lib/idb.js'
+      import { mountProjects } from './projects.js'
+      import { mountStudio } from './studio.js'
+
+      const bridge = window.comfyDesktopApps ?? window.comfyDesktopLocal
+      const desk = localDesk(bridge)
+      if (bridge || inDesktop()) {
+        document.body.classList.add('in-desktop')
+      }
+      await copyReady()
+      mountProjects(idb, (root, project) => mountStudio(root, project, desk)).catch((error) => {
+        document.getElementById('status').textContent = 'Could not open projects. ' + error.message
+      })
+    </script>
+  </body>
+</html>
