@@ -102,8 +102,8 @@ export const models = {
     steps: 6,
     cfg: 1,
     files: [
-      weights(minimax, 'diffusion_models', 'minimax_h3_image_pruned_int8_convrot.safetensors'),
-      weights('Comfy-Org/MiniMax-H3', 'text_encoders', 'qwen3vl_32b_minimax_h3_int8_convrot.safetensors'),
+      weights(minimax, 'diffusion_models', 'minimax_h3_image_pruned_w4a8.safetensors'),
+      weights(minimax, 'text_encoders', 'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors'),
       weights(minimax, 'vae', 'minimax_h3_image_vae_fp16.safetensors'),
     ],
   },

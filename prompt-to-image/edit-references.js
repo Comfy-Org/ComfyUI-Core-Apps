@@ -49,11 +49,11 @@ export function mountEditReferences($, entries, { source, viewingResult, openSou
     }
   }
 
-  function set(next) {
+  function set(next, { notify = true } = {}) {
     const previous = ids
     ids = [...new Set(next)].filter((id) => entries.has(id) && id !== source()?.id)
     draw()
-    if (previous.length !== ids.length || ids.some((id, i) => id !== previous[i])) changed()
+    if (notify && (previous.length !== ids.length || ids.some((id, i) => id !== previous[i]))) changed()
   }
   function add(next) {
     const combined = [...new Set([...ids, ...next])].filter((id) => id !== source()?.id)

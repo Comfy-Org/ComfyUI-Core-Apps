@@ -1,5 +1,6 @@
 import { payLink } from '../lib/credits.js'
 import { CloudSignInCancelled } from './cloud.js'
+import { ModelSetupCancelled } from './engine.js'
 import { setMeter } from './run-progress.js'
 
 // Preserve click order through setup and uploads. ComfyUI owns scheduling as soon as it returns a prompt ID.
@@ -36,14 +37,14 @@ export function mountQueue($, report, onCount, projectSignal) {
   }
   return async function submit(label, where, work, options = {}) {
     if (projectSignal.aborted) return { ok: false, cancelled: true, error: projectSignal.reason }
-    const { image = false, retryable = false, track } = options
+    const { image = false, retryable = false, track, group } = options
     const controller = new AbortController()
     const { signal } = controller
     const row = document.createElement('li')
     const title = document.createElement('strong')
     const state = document.createElement('small')
     const button = document.createElement('button')
-    const job = { row, where, controller, waiting: true, fraction: null }
+    const job = { row, where, group, controller, waiting: true, fraction: null }
     title.textContent = title.title = (where === 'cloud' ? 'Comfy Cloud · ' : 'This computer · ') + label
     state.textContent = preparing.has(where) ? 'Waiting to submit…' : 'Preparing…'
     const activity = track?.(cancel)
@@ -102,15 +103,19 @@ export function mountQueue($, report, onCount, projectSignal) {
       return { ok: true }
     } catch (error) {
       const skippedSignIn = error instanceof CloudSignInCancelled
-      const cancelled = skippedSignIn || (signal.aborted && error === signal.reason)
+      const skippedSetup = error instanceof ModelSetupCancelled
+      const cancelled = skippedSignIn || skippedSetup || (signal.aborted && error === signal.reason)
       if (cancelled) {
         row.remove()
-        if (skippedSignIn && !signal.aborted) {
+        if (!signal.aborted && (skippedSignIn || (skippedSetup && group))) {
           for (const other of active) {
-            if (other.where === 'cloud' && other.waiting) other.controller.abort(error)
+            if (other.waiting && other.where === where && (skippedSignIn || other.group === group))
+              other.controller.abort(error)
           }
         }
-        report(skippedSignIn ? error.message : 'Run cancelled.')
+        if (skippedSignIn || skippedSetup) {
+          if (!signal.aborted) report(error.message)
+        } else report('Run cancelled.')
       } else {
         failure = error.message || String(error)
         state.textContent = failure
@@ -132,7 +137,7 @@ export function mountQueue($, report, onCount, projectSignal) {
           retry.title = 'Queue this run again with its original settings'
           retry.onclick = () => {
             row.remove()
-            submit(label, where, work, options)
+            submit(label, where, work, { ...options, group: undefined })
           }
           row.insertBefore(retry, button)
         }

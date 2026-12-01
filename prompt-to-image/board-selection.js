@@ -88,7 +88,10 @@ export function mountBoardSelection({
   }
   editButton.onclick = () => edit(Array.from(selected))
   mixButton.onclick = () => mix(Array.from(selected))
-  regenerateButton.onclick = () => recipes().forEach(regenerate)
+  regenerateButton.onclick = () => {
+    const group = Symbol()
+    for (const entry of recipes()) regenerate(entry, group)
+  }
   $('clear-selected').onclick = clear
   return {
     replace,

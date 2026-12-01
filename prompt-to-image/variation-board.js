@@ -372,10 +372,11 @@ export function mountVariations({
       (total ? 'Generate all (' + total + ')' : 'Generate all') +
       (total && settings().where === 'cloud' ? ' · ' + total + ' Cloud' : '')
   }
-  function runReady(sets) {
-    if (!validSettings()) return
-    const selected = settings()
-    for (const set of sets) for (const item of set.items) if (item.ready()) item.run(selected)
+  function runReady(sets, selected) {
+    if (!selected && !validSettings()) return
+    selected ??= settings()
+    const group = Symbol()
+    for (const set of sets) for (const item of set.items) if (item.ready()) item.run(selected, group)
   }
   $('generate-board').onclick = () => runReady(Array.from(batches.values()).reverse()
     .sort((a, b) => b.batch.boardOrder - a.batch.boardOrder))
@@ -428,7 +429,7 @@ export function mountVariations({
         state.textContent = 'Saved to project'
         sync()
       }
-      async function run(selected) {
+      async function run(selected, group) {
         if (!ready() || (!selected && !validSettings())) return
         selected ??= settings()
         queuedSettings = { ...selected, negativePrompt: view.getNegative(selected) }
@@ -436,10 +437,10 @@ export function mountVariations({
         busy = true
         sync()
         state.textContent = ''
-        const job = generate(batch, item, queuedSettings, (cancel) => trackRun({
-          boardHost: pending,
-          label: item.prompt,
-        }, cancel))
+        const job = generate(batch, item, queuedSettings, {
+          group,
+          track: (cancel) => trackRun({ boardHost: pending, label: item.prompt }, cancel),
+        })
         if (focused) pending.querySelector('button')?.focus({ preventScroll: true })
         const outcome = await job
         busy = false
@@ -525,7 +526,7 @@ export function mountVariations({
         batch.items = response.prompts.map((prompt) => ({ id: crypto.randomUUID(), prompt }))
         await save(batch)
         cards(batch, view)
-        if (auto) for (const item of view.items) item.run(batch.settings)
+        if (auto) runReady([view], batch.settings)
       },
       { track: (cancel) => trackRun({ boardHost: activity, label: setTitle(batch) }, cancel) },
     )

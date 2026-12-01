@@ -190,7 +190,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     changed: saveDraft,
     toggleReference: (id) => variations.toggleReference(id),
     destination: () => where,
-    regenerate: (entry) => reroll(entry, false),
+    regenerate: (entry, group) => reroll(entry, false, group),
     edit(ids) {
       if (ids.length === 1) editImage(entries.get(ids[0]))
       else editTogether(ids)
@@ -439,11 +439,11 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   }
   function displayImage(entry) {
     comparing = false
-    const changed = current !== entry
-    current = entry
-    if (changed) {
+    if (current !== entry) {
+      current = entry
       recipeBase = undefined
-      editRefs.set([])
+      editRefs.set([], { notify: false })
+      saveDraft()
     }
     updatePromptSources()
     $('empty-image').hidden = true
@@ -1021,11 +1021,12 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     return unusedImageSeed({ ...data, settings }, [...entries.values(), ...pendingImages], randomSeed)
   }
 
-  function submitImage(settings, data, work, { track, retryable = false }) {
+  function submitImage(settings, data, work, { track, retryable = false, group }) {
     const recipe = { ...data, settings }
     return submit(models[settings.model].label + ' · ' + settings.prompt, settings.where, work, {
       image: true,
       retryable,
+      group,
       track(cancel) {
         scrollToLatestThumbnail()
         const activity = track(cancel)
@@ -1108,7 +1109,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     openSource: openBoardImage,
     openMood,
     write: (options, controls) => suggestVariations(options, { ...controls, requestFiles }),
-    generate(batch, item, selected, track) {
+    generate(batch, item, selected, queueOptions) {
       const source = usesFixedDetails(batch.direction) && models[selected.model].modes.includes('edit')
         ? entries.get(batch.source) : undefined
       let prompt = item.prompt.trim()
@@ -1142,7 +1143,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
             data,
             select: () => false,
           }),
-        { track },
+        queueOptions,
       )
     },
   })
@@ -1278,7 +1279,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       },
     }
   }
-  function queueImage(settings, source, data, selectResult = true) {
+  function queueImage(settings, source, data, selectResult = true, group) {
     data.boardOrder = reserveBoardOrder()
     const selection = data.selection
     const outputId = crypto.randomUUID()
@@ -1286,12 +1287,12 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       revealBoardVersion = data.boardReroll && { outputId, source: data.boardReroll.source }
       if (!revealBoardVersion) viewPositions.set('board', { left: 0, top: 0 })
     }
-    const revision = workRevision
-    const preview = selectResult ? ++previewRevision : null
+    const preview = previewRevision
     function shouldSelect() {
-      if (preview !== previewRevision) return false
-      if (settings.mode !== 'edit') return workRevision === revision
-      // Keep the source under the pointer or in the reference picker until the user finishes.
+      if (!selectResult || preview !== previewRevision) return false
+      // Follow completed requests in submission order, even while the next prompt is being written.
+      if (current?.boardOrder > data.boardOrder) return false
+      // Keep the source in place while its mask or references are being edited.
       return board.drag?.tool !== 'brush' && !$('reference-library').open
     }
     const editReferences = source ? (data.parents ?? []).slice(1).map((id) => entries.get(id)?.blob) : []
@@ -1324,6 +1325,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       },
       {
         retryable: true,
+        group,
         track: (cancel) => trackRun({
           imageId: data.boardReroll?.source, outputId, label: settings.prompt,
           boardReroll: data.boardReroll, boardOrder: data.boardOrder,
@@ -1815,7 +1817,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   $('export').onclick = () => {
     if (current) exportImage(current)
   }
-  function reroll(entry, selectResult = true) {
+  function reroll(entry, selectResult = true, group) {
     if (!entry?.settings || !validSettings()) return
     const settings = regenerationSettings(entry, sharedSettings(), randomSeed())
     const edit = settings.mode === 'edit'
@@ -1831,7 +1833,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       parents: source ? entry.parents : undefined,
     }
     if (edit) settings.seed = availableSeed(settings, data)
-    const job = queueImage(settings, source, data, selectResult)
+    const job = queueImage(settings, source, data, selectResult, group)
     restorePosition?.()
     return job
   }

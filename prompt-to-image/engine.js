@@ -232,11 +232,17 @@ export async function render(options, controls) {
   return { blob, graph }
 }
 
+export class ModelSetupCancelled extends Error {
+  constructor() {
+    super('Model setup cancelled.')
+  }
+}
+
 async function confirmFiles(desktop, files, { signal, requestFiles }) {
   signal.throwIfAborted()
   const approved = await requestFiles(files, Boolean(desktop), signal)
   signal.throwIfAborted()
-  if (!approved || !desktop) throw new Error('Model setup closed.')
+  if (!approved || !desktop) throw new ModelSetupCancelled()
 }
 
 function comfyClient(desktop, server) {
