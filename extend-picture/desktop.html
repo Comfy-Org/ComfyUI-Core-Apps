@@ -15,8 +15,26 @@
 <script type="module" src="/apps/lib/how.js"></script>
 <script type="module" src="/apps/lib/panel.js"></script>
 <style>
-  .shapes { grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); }
-  .shapes button { flex-direction: column; gap: 2px; height: auto; padding: 6px 2px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .pair.ratio-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .model-face { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .model-face > svg { flex: none; margin-left: auto; color: var(--muted-foreground); }
+  .model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .model-logo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--foreground); font-size: 11px; font-weight: 600; }
+  .model-logo img { width: 14px; height: 14px; object-fit: contain; filter: brightness(0) invert(1); }
+  .model-pop { position: fixed; inset: auto; margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); color: var(--foreground); font-size: var(--text-body); }
+  .model-pop:popover-open { display: flex; flex-direction: column; gap: 2px; }
+  .model-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 10px; border-radius: var(--radius-control); color: var(--foreground); text-align: left; }
+  .model-item:hover, .model-item[aria-selected="true"] { background: var(--secondary); }
+  .model-item:disabled { opacity: 0.5; cursor: default; }
+  .model-maker { margin-left: auto; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+  .model-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; }
+  .ratio-pop { overflow-y: auto; scrollbar-width: thin; }
+  #modelPop { overflow-y: auto; scrollbar-width: thin; }
+  .ratio-pop .model-item { height: 34px; }
+  .ratio-shape { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--muted-foreground); }
+  .ratio-value { flex: none; min-width: 40px; font-weight: 600; }
+  .ratio-name { color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .addr comfy-text-input { flex: 1; min-width: 0; }
   .stage { position: relative; container-type: size; display: grid; place-items: center; height: 220px; border-radius: 14px; overflow: hidden; background: var(--window); padding: 14px; }
   .stage .fr { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); }
@@ -59,6 +77,8 @@
   .tag.r { left: auto; right: 8px; }
   .tag.b { top: auto; bottom: 8px; }
   .cap .first { margin-left: auto; }
+  .written { min-height: 180px; margin: 0; padding: 40px 18px 18px; background: var(--secondary); color: var(--foreground); }
+  .written p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .ed-dock, .fe-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
   .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
   .ed-views { gap: 12px; padding-right: 12px; }
@@ -112,44 +132,46 @@
       </div>
     </div>
 
-    <div>
-      <div class="label">New shape<span class="optional" id="shapeNote"></span></div>
-      <div class="seg shapes" id="shape">
-        <button data-shape="original" aria-pressed="false" title="Your picture's own shape" data-copy-title="extendShapeOwn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg><span data-copy="extendOriginal">Original</span></button>
-        <button data-shape="21:9" aria-pressed="false" title="Cinema" data-copy-title="extendShapeCinema"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8.14" width="18" height="7.71" rx="2"/></svg>21:9</button>
-        <button class="on" data-shape="16:9" aria-pressed="true" title="Wide" data-copy-title="extendShapeWide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.94" width="18" height="10.12" rx="2"/></svg>16:9</button>
-        <button data-shape="3:2" aria-pressed="false" title="Photo" data-copy-title="extendShapePhoto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>3:2</button>
-        <button data-shape="4:3" aria-pressed="false" title="Classic" data-copy-title="extendShapeClassic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.25" width="18" height="13.5" rx="2"/></svg>4:3</button>
-        <button data-shape="1:1" aria-pressed="false" title="Square" data-copy-title="extendShapeSquare"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>1:1</button>
-        <button data-shape="4:5" aria-pressed="false" title="Portrait" data-copy-title="extendShapePortrait"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.8" y="3" width="14.4" height="18" rx="2"/></svg>4:5</button>
-        <button data-shape="3:4" aria-pressed="false" title="Classic tall" data-copy-title="extendShapeClassicTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.25" y="3" width="13.5" height="18" rx="2"/></svg>3:4</button>
-        <button data-shape="2:3" aria-pressed="false" title="Photo tall" data-copy-title="extendShapePhotoTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>2:3</button>
-        <button data-shape="9:16" aria-pressed="false" title="Tall" data-copy-title="extendShapeTall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.94" y="3" width="10.12" height="18" rx="2"/></svg>9:16</button>
+    <div class="pair ratio-row">
+      <div>
+        <div class="label" data-copy="textToImageRatio">Ratio</div>
+        <comfy-button id="ratioOpen" wide aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="ratioFace"></span></comfy-button>
+      </div>
+      <div>
+        <div class="label" data-copy="extendScale">Scale</div>
+        <comfy-select id="scale" value="1" aria-label="Scale" data-copy-label="extendScale">
+          <option value="1">1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="1.75">1.75x</option>
+          <option value="2">2x</option>
+        </comfy-select>
       </div>
     </div>
 
     <div>
-      <div class="label" data-copy="extendScale">Scale</div>
-      <comfy-select id="scale" value="1" aria-label="Scale" data-copy-label="extendScale">
-        <option value="1">1x</option>
-        <option value="1.25">1.25x</option>
-        <option value="1.5">1.5x</option>
-        <option value="1.75">1.75x</option>
-        <option value="2">2x</option>
-      </comfy-select>
-    </div>
-
-    <div>
-      <div class="label">What goes in the new area<span class="optional">Optional</span></div>
-      <comfy-textarea id="prompt" value="" rows="4" aria-label="What goes in the new area" placeholder="Leave it empty to carry on what is there, or say what to add: more beach, a pier on the left"></comfy-textarea>
+      <div class="field-head">
+        <div class="label"><span data-copy="extendPromptArea">Prompt outpainted area</span><span class="optional" data-copy="optional">Optional</span></div>
+        <div class="media-actions">
+          <comfy-button id="enhance" variant="textonly" size="icon-sm" tooltip="Enhance: rewrite your words in the box as a full prompt" data-copy-tooltip="extendEnhanceTip" data-track="enhance"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></comfy-button>
+          <comfy-button id="describe" variant="textonly" size="icon-sm" tooltip="Describe: write the auto prompt in the box" data-copy-tooltip="extendDescribeTip" data-track="describe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></comfy-button>
+          <comfy-button id="clearPrompt" variant="textonly" size="icon-sm" tooltip="Clear the prompt" data-copy-tooltip="textToImageClearTip"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></comfy-button>
+        </div>
+      </div>
+      <comfy-textarea id="prompt" value="" rows="6" resize="vertical" aria-label="Prompt outpainted area" data-copy-label="extendPromptArea" placeholder="Leave it empty and we'll auto prompt from your picture. Press Describe to see that prompt first, or type a few words and press Enhance to rewrite them here as a full prompt." data-copy-placeholder="extendPromptPlaceholder"></comfy-textarea>
     </div>
 
     <div>
       <div class="label" data-copy="extendModel">Model</div>
-      <comfy-select id="model" value="qwen" aria-label="Model" data-copy-label="extendModel">
-        <option value="qwen" data-logo="/icons/ai-models/qwen.svg">Qwen Image 2.1</option>
-        <option value="ideogram" data-logo="/icons/ai-models/ideogram.svg">Ideogram 4.5 Precise Edit</option>
-      </comfy-select>
+      <comfy-button id="modelOpen" wide aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="modelFace"></span></comfy-button>
+    </div>
+
+    <div id="sizeBox">
+      <div class="label" data-copy="textToImageResolution">Resolution</div>
+      <comfy-toggle-group id="size" value="full">
+        <option value="full" data-copy="extendFullSize">Full size</option>
+        <option value="fast" data-copy="extendDownscaled">Downscaled</option>
+      </comfy-toggle-group>
     </div>
 
     <details class="adv" id="more" hidden>
@@ -167,6 +189,7 @@
       <comfy-toggle-group id="count" value="1">
         <option value="1">1</option>
         <option value="2">2</option>
+        <option value="3">3</option>
         <option value="4">4</option>
       </comfy-toggle-group>
     </div>
@@ -177,7 +200,7 @@
 
   <main class="main">
     <div class="tab-row"></div>
-    <template id="how-short" data-models="qwen-image-2.1" data-title="How Extend the Picture works" data-title-line="extendPictureHowTitle">
+    <template id="how-short" data-models="qwen-image-2.1,minimax-h3" data-title="How Extend the Picture works" data-title-line="extendPictureHowTitle">
       <ol class="how-steps">
         <li data-icon="imagePlus"><b data-line="extendPictureHowAdd">Add a picture</b><p data-line="extendPictureHowAddNote">PNG, JPG or WebP, at least 256 pixels on each side.</p></li>
         <li data-icon="frame"><b data-line="extendPictureHowShape">Set the new frame</b><p data-line="extendPictureHowShapeNote">Pick a shape and a Scale, or drag an edge or a corner. Drag your picture to move it.</p></li>
@@ -187,8 +210,8 @@
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
           <li data-line="extendPictureHowFill">It works best when your picture fills 45% or more of the frame. To go further, use Extend result.</li>
-          <li data-line="extendPictureHowDescribe">A short description of your picture is written first, so the new area matches. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram gets one when the text is empty.</li>
-          <li data-line="extendPictureHowIdeogram">Ideogram 4.5 runs on Comfy Cloud only. It makes up to about 4 MP, so a big frame gets smaller.</li>
+          <li data-line="extendPictureHowDescribe">When the prompt box is empty, a short description of your picture is written first, so the new area matches. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. MiniMax H3 and Ideogram always get one. Text in the box is sent as written.</li>
+          <li data-line="extendPictureHowIdeogram">Ideogram 4.6 runs on Comfy Cloud only. It makes up to about 4 MP, so a big frame gets smaller.</li>
           <li data-line="howCreditsOrFree">Comfy Cloud and partner models use credits. Open models on this computer are free.</li>
         </ul>
       </div>
@@ -239,12 +262,13 @@
         <li>Pick a new shape, from 21:9 cinema to 9:16 tall, or Original to keep your picture's shape. Or drag any edge of the frame to add as much as you want on that side.</li>
         <li>Pick a Scale to zoom out. At 1.5x the frame is one and a half times bigger and keeps its shape, so your picture gets smaller inside it. Dragging a corner does the same by hand.</li>
         <li>Drag your picture to where it should sit in the frame. Center puts it in the middle, and Undo steps back.</li>
-        <li>If you like, say what should be in the new area. A short description of your picture is written first, so the new area matches it. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram gets one when you leave the text empty.</li>
+        <li><b>Prompt outpainted area</b> is optional. Leave it empty and Extend writes an auto prompt for you: a short description of your picture, so the new area matches it. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. MiniMax H3 and Ideogram always get one. Press Describe to see that auto prompt in the box before you extend, and change it if you like. Type a few words, such as "a pier on the left", and press Enhance to rewrite them in the box as a full prompt. Whatever is in the box when you press Extend is sent exactly as written.</li>
         <li>It works best when your picture fills at least 45% of the new frame. To go further, extend once, press Extend result, and extend again.</li>
-        <li><b>Qwen Image 2.1</b> is the full Qwen Image 2.1 with a LoRA made for extending pictures. The whole frame is painted with your picture as the guide, then your picture is put back on top at full size. A thin strip just inside the edges that meet the new area is blended so no line shows; the rest of your picture keeps every pixel. The new area is made at a working size and scaled up, so on a big frame it can look a little softer than your picture. The dashed line on a result shows where your picture sits; Outline turns it off.</li>
-        <li><b>Ideogram 4.5 Precise Edit</b> is a partner model on Comfy Cloud. It gets your picture on a gray canvas with a mask of the new area, paints only that area at your frame's own size, and what it returns is your result. It paints about 4 megapixels at most: when the area to fill is bigger, the frame is made smaller to fit, and the size on the frame shows what you get. Extending one side at a time keeps big pictures at full size. It costs more credits. Quality under Advanced trades detail for credits; High gives the best results.</li>
+        <li><b>Qwen Image 2.1</b> is the full Qwen Image 2.1 with a LoRA made for extending pictures. The whole frame is painted with your picture as the guide, then your picture is put back on top at full size. A thin strip just inside the edges that meet the new area is blended so no line shows; the rest of your picture keeps every pixel. Resolution sets the size it paints at. Full size keeps your picture at its own resolution, up to about 4 megapixels, so the new area is as sharp as your picture. Downscaled shrinks your picture to about 1.5 megapixels (1 on This computer), paints, then scales the result back up: quicker and cheaper, but it can look a little softer on a big frame. On a result, Outline draws a dashed line where your picture sits.</li>
+        <li><b>MiniMax H3 Image</b> is the open MiniMax H3 Image model with a LoRA made for extending pictures, on Comfy Cloud only. It works the same way as Qwen: the whole frame is painted with your picture as the guide, then your picture is put back on top at full size. It can paint much bigger pictures: Full size keeps your picture at its own resolution up to about 16 megapixels (4096 by 4096), and Downscaled paints at about 4 megapixels and scales the result back up.</li>
+        <li><b>Ideogram 4.6 Precise Edit</b> is a partner model on Comfy Cloud. It gets your picture on a gray canvas with a mask of the new area, paints only that area at your frame's own size, and what it returns is your result. It paints about 4 megapixels at most: when the area to fill is bigger, the frame is made smaller to fit, and the size on the frame shows what you get. Extending one side at a time keeps big pictures at full size. It costs more credits. Quality under Advanced trades detail for credits; High gives the best results.</li>
         <li><b>Comfy Cloud</b> runs it on a Comfy Cloud GPU and uses credits from your Comfy account.</li>
-        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer, with Qwen Image 2.1 at a slightly smaller working size, so it takes a few minutes. In Comfy Desktop, the first run downloads the files for you (about 17 GB, plus the 160 MB LoRA). It is free and nothing leaves your computer. Ideogram does not run on this computer.</li>
+        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer, with Qwen Image 2.1, so it takes a few minutes, longer at Full size. In Comfy Desktop, the first run downloads the files for you (about 24 GB, plus the 160 MB LoRA). It is free and nothing leaves your computer. MiniMax H3 and Ideogram do not run on this computer.</li>
         <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
       </ol>
     </section>
@@ -264,7 +288,7 @@ import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBui
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereText } from '/apps/lib/where.js'
-import { ownedRuns, takeStore } from '/apps/lib/takes.js'
+import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
@@ -280,6 +304,7 @@ import { showExamples } from '/apps/lib/example-grid.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const APP = 'extend-picture'
+const estimateTest = ['127.0.0.1', 'localhost'].includes(location.hostname)
 const $ = (id) => document.getElementById(id)
 const h = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag)
@@ -300,18 +325,41 @@ const SHAPES = { '21:9': [21, 9], '16:9': [16, 9], '3:2': [3, 2], '4:3': [4, 3],
 const FULL = 'qwen_image_2.1_int8_convrot.safetensors'
 const LORA = 'qwen-image-2.1-outpaint-v2.safetensors'
 const RECIPE = {
-  cloud: { name: 'Qwen Image 2.1', pixels: 1248 * 1248, steps: 25 },
-  local: { name: 'Qwen Image 2.1', pixels: 1024 * 1024, steps: 25 }
+  cloud: { name: 'Qwen Image 2.1', pixels: 1248 * 1248, full: 2048 * 2048, steps: 25 },
+  local: { name: 'Qwen Image 2.1', pixels: 1024 * 1024, full: 2048 * 2048, steps: 25 },
+  h3: { name: 'MiniMax H3 Image', pixels: 2048 * 2048, full: 4096 * 4096, steps: 6 }
 }
+const H3 = {
+  unet: 'minimax_h3_image_pruned_int8_convrot.safetensors',
+  lora: 'minimax-h3-image-outpaint.safetensors',
+  clip: 'qwen3vl_32b_minimax_h3_int8_convrot.safetensors',
+  vae: 'minimax_h3_image_vae_fp16.safetensors'
+}
+const MODELS = ['qwen', 'h3', 'ideogram']
+const READER = { name: 'qwen3.5_9b_w4a8_gptq.safetensors', type: 'moss_image', size: 7343591088, url: 'https://huggingface.co/Comfy-Org/MOSS-Image/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors' }
+const READ_SAMPLING = {
+  sampling_mode: 'on', 'sampling_mode.temperature': 0.3, 'sampling_mode.top_k': 64, 'sampling_mode.top_p': 0.95, 'sampling_mode.min_p': 0.05,
+  'sampling_mode.repetition_penalty': 1.05, 'sampling_mode.presence_penalty': 0, 'sampling_mode.seed': 20260925,
+  thinking: false, use_default_template: true, mtp: 'auto'
+}
+const readerNode = () => ({ class_type: 'CLIPLoader', inputs: { clip_name: READER.name, type: READER.type, device: 'default' } })
+const imageInput = (describe) => (describe === 'TextGenerateV2' ? 'images.image1' : 'image')
+const SIZES = ['full', 'fast']
+const SIZE_TIPS = {
+  qwen: { full: ['extendFullSizeTip', "Paints at your picture's own size, up to 4 MP, so nothing is scaled. Sharper, but slower and costs a little more."], fast: ['extendDownscaledTip', 'Paints at about 1.5 MP (1 MP on This computer), then scales up. Quicker and cheaper, but the new area can look softer on big frames.'] },
+  h3: { full: ['extendFullSizeTipH3', "Paints at your picture's own size, up to 16 MP, so nothing is scaled. Sharpest, but slower and costs more."], fast: ['extendDownscaledTipH3', 'Paints at about 4 MP, then scales up. Quicker and cheaper, but the new area can look softer on big frames.'] }
+}
+const kindOf = (engine, where) => (engine === 'h3' ? 'h3' : where)
+const pixelsOf = (f, where, size) => (size === 'fast' ? RECIPE[where].pixels : clamp(f.w * f.h, RECIPE[where].pixels, RECIPE[where].full))
 const IDEOGRAM = 'IdeogramPreciseEditApi'
-const IDEOGRAM_NAME = 'Ideogram 4.5 Precise Edit'
+const IDEOGRAM_NAME = 'Ideogram 4.6 Precise Edit'
 const IDEOGRAM_REGION = 3984589
 const IDEOGRAM_SIDE = 4608
 const IDEOGRAM_DRAW = 25
 const IDEOGRAM_LOOK = (where) => `Look at this picture. Imagine the camera saw more of the scene ${where === 'all around the picture' ? 'on every side' : where.replace(/^at the /, 'past its ').replace(/$/, ' edge' + (where.includes(' and ') || where.includes(',') ? 's' : ''))}. In one sentence of 15 to 35 words, describe what would continue there: background, surfaces, sky or ground, objects, colours and lighting. Do not repeat the main subject unless it carries on past the edge. Output only the sentence.`
 const IDEOGRAM_SAY = (where) => `The flat gray area ${where} is empty canvas. Paint it as a seamless continuation of the same scene, matching its style, lighting, colours and perspective, so the whole frame reads as one picture with no gray left.`
 const LOAD_LOCAL = 12
-const DRAW = { cloud: 7, local: 360 }
+const DRAW = { cloud: 7, local: 360, h3: 12 }
 const LOOK = { cloud: 2, local: 25 }
 const MAX_BYTES = 50_000_000
 const MAX_SIDE = 4096
@@ -326,6 +374,7 @@ const FADE = 36
 const MAX_PAD = 2
 const TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
 const TRIGGER = 'Outpaint the image: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged.'
+const H3_TRIGGER = 'Outpaint <Picture 1>: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged.'
 const ASK = `Write the text-to-image prompt that would generate this exact picture. One paragraph of 50 to 90 words. Begin with the medium and style in a few words, such as "Photograph", "Smartphone photo", "Anime illustration", "Oil painting" or "3D render". Then describe the subject, the setting, and what fills every part of the frame from edge to edge, including the background and the areas near the borders. Any flat mid-gray parts, such as corners or a background, are blank space that will be painted to continue the scene: describe the scene as if it filled the whole frame, and don't describe a border, frame or vignette around it. Include materials, colours, lighting, time of day, camera angle and framing. Quote any readable text exactly. Use plain factual language; do not start with 'The image' or 'This picture' and do not give opinions. Output only the prompt.`
 const SCALES = [1, 1.25, 1.5, 1.75, 2]
 const SIDES = ['l', 't', 'r', 'b']
@@ -361,6 +410,20 @@ function workOf(f, pixels) {
   const k = Math.sqrt(pixels / (f.w * f.h))
   return workAt(f, Math.max(256, r32(f.w * k)), Math.max(256, r32(f.h * k)))
 }
+function workExact(f) {
+  const W = Math.ceil(f.w / 32) * 32, H = Math.ceil(f.h / 32) * 32
+  const split = (extra, a, b) => (a && b ? Math.floor(extra / 2) : a ? extra : 0)
+  const x = split(W - f.w, f.x > 0, f.x + f.ow < f.w), y = split(H - f.h, f.y > 0, f.y + f.oh < f.h)
+  const fade = (open, size) => (open ? clamp(FADE, 2, Math.floor(size / 3)) : 0)
+  return {
+    W, H, sw: f.ow, sh: f.oh, l: x + f.x, t: y + f.y, r: W - x - f.x - f.ow, b: H - y - f.y - f.oh, crop: { x, y },
+    fade: { l: fade(f.x > 0, f.ow), t: fade(f.y > 0, f.oh), r: fade(f.x + f.ow < f.w, f.ow), b: fade(f.y + f.oh < f.h, f.oh) }
+  }
+}
+function workFor(f, where, size) {
+  const px = pixelsOf(f, where, size)
+  return where !== 'local' && size !== 'fast' && px === f.w * f.h ? workExact(f) : workOf(f, px)
+}
 function workAt(f, W, H) {
   const sx = W / f.w, sy = H / f.h
   const x0 = Math.round(f.x * sx), y0 = Math.round(f.y * sy)
@@ -394,26 +457,33 @@ function ideogramSize(f) {
   while (!got) { k *= 0.995; got = fits(k) }
   return { ...got, shrunk: k < 1 }
 }
+function openWhere(f) {
+  const open = [f.y > 0 && 'top', f.y + f.oh < f.h && 'bottom', f.x > 0 && 'left', f.x + f.ow < f.w && 'right'].filter(Boolean)
+  return open.length === 4 ? 'all around the picture' : `at the ${listOf(open)}`
+}
+function readerGraph({ file, frame: f, prompt, describe, engine }) {
+  const ideogram = engine === 'ideogram'
+  const ask = ideogram
+    ? (prompt ? `${IDEOGRAM_LOOK(openWhere(f))} Also include: ${sayIt(prompt)}.` : IDEOGRAM_LOOK(openWhere(f)))
+    : askOf(prompt)
+  return {
+    load: { class_type: 'LoadImage', inputs: { image: file } },
+    reader: readerNode(),
+    describe: { class_type: describe, inputs: { clip: ['reader', 0], prompt: ask, max_length: ideogram ? 120 : 300, [imageInput(describe)]: ['load', 0], ...READ_SAMPLING } },
+    answer: { class_type: 'PreviewAny', inputs: { source: ['describe', 0] } }
+  }
+}
 function ideogramGraph({ file, frame: f, prompt, count, seed, grade }) {
   const z = ideogramSize(f)
   const g = { load: { class_type: 'LoadImage', inputs: { image: file } } }
   if (z.shrunk) g.small = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: z.sw, height: z.sh, crop: 'disabled' } }
   g.pad = { class_type: 'ImagePadForOutpaint', inputs: { image: [z.shrunk ? 'small' : 'load', 0], left: z.l, top: z.t, right: z.r, bottom: z.b, feathering: 0 } }
-  const open = [f.y > 0 && 'top', f.y + f.oh < f.h && 'bottom', f.x > 0 && 'left', f.x + f.ow < f.w && 'right'].filter(Boolean)
-  const where = open.length === 4 ? 'all around the picture' : `at the ${listOf(open)}`
+  const where = openWhere(f)
   let words = prompt ? `${IDEOGRAM_SAY(where)} In the new area: ${prompt.replace(/[.\s]+$/, '')}.` : IDEOGRAM_SAY(where)
   if (!prompt) {
-    g.clip = { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen3vl_8b_int8_convrot.safetensors', type: 'qwen_image', device: 'default' } }
+    g.reader = readerNode()
     g.view = { class_type: 'ImageScaleToTotalPixels', inputs: { image: ['load', 0], upscale_method: 'lanczos', megapixels: 1, resolution_steps: 1 } }
-    g.describe = {
-      class_type: 'TextGenerateV2',
-      inputs: {
-        clip: ['clip', 0], prompt: IDEOGRAM_LOOK(where), max_length: 120, 'images.image1': ['view', 0],
-        sampling_mode: 'on', 'sampling_mode.temperature': 0.3, 'sampling_mode.top_k': 64, 'sampling_mode.top_p': 0.95, 'sampling_mode.min_p': 0.05,
-        'sampling_mode.repetition_penalty': 1.05, 'sampling_mode.presence_penalty': 0, 'sampling_mode.seed': 20260925,
-        thinking: false, use_default_template: true, mtp: 'auto'
-      }
-    }
+    g.describe = { class_type: 'TextGenerateV2', inputs: { clip: ['reader', 0], prompt: IDEOGRAM_LOOK(where), max_length: 120, 'images.image1': ['view', 0], ...READ_SAMPLING } }
     g.join = { class_type: 'StringConcatenate', inputs: { string_a: `${IDEOGRAM_SAY(where)} In the new area:`, string_b: ['describe', 0], delimiter: ' ' } }
     words = ['join', 0]
   }
@@ -422,8 +492,8 @@ function ideogramGraph({ file, frame: f, prompt, count, seed, grade }) {
     g[`fill${i}`] = {
       class_type: IDEOGRAM,
       inputs: {
-        model: 'ideogram-4.5', 'model.images.image_1': ['pad', 0], 'model.prompt': words, 'model.quality': grade, 'model.seed': (seed + i) % 2147483647,
-        'model.context_window': 'auto', 'model.context_window_mask': ['pad', 1]
+        model: 'ideogram-4.6', 'model.images.image_1': ['pad', 0], 'model.prompt': words, 'model.quality': grade, 'model.seed': (seed + i) % 2147483647,
+        'model.context_window': 'auto', 'model.mask': ['pad', 1]
       }
     }
     if (all) g[`batch${i}`] = { class_type: 'ImageBatch', inputs: { image1: all, image2: [`fill${i}`, 0] } }
@@ -433,43 +503,58 @@ function ideogramGraph({ file, frame: f, prompt, count, seed, grade }) {
   return g
 }
 
-function graph({ where, file, frame: f, prompt, count, seed, describe }) {
+function graph({ where, file, frame: f, prompt, count, seed, describe, size }) {
   const q = RECIPE[where]
-  const w = workOf(f, q.pixels)
-  const g = {
-    unet: { class_type: 'UNETLoader', inputs: { unet_name: FULL, weight_dtype: 'default' } },
-    lora: { class_type: 'LoraLoaderModelOnly', inputs: { model: ['unet', 0], lora_name: LORA, strength_model: 1 } },
-    model: { class_type: 'QwenImage21Cache', inputs: { model: ['lora', 0], device: 'auto', dtype: 'default' } },
-    clip: { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen3vl_8b_int8_convrot.safetensors', type: 'qwen_image', device: 'default' } },
-    vae: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_2.1_vae_bf16.safetensors' } },
-    load: { class_type: 'LoadImage', inputs: { image: file } },
-    small: { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: w.sw, height: w.sh, crop: 'disabled' } },
-    pad: { class_type: 'ImagePadForOutpaint', inputs: { image: ['small', 0], left: w.l, top: w.t, right: w.r, bottom: w.b, feathering: 0 } }
-  }
-  let words = prompt ? `${TRIGGER} Scene: ${sayIt(prompt)}.` : TRIGGER
-  if (describe) {
-    g.describe = {
-      class_type: describe,
-      inputs: {
-        clip: ['clip', 0], prompt: askOf(prompt), max_length: 300, [describe === 'TextGenerateV2' ? 'images.image1' : 'image']: ['small', 0],
-        sampling_mode: 'on', 'sampling_mode.temperature': 0.3, 'sampling_mode.top_k': 64, 'sampling_mode.top_p': 0.95, 'sampling_mode.min_p': 0.05,
-        'sampling_mode.repetition_penalty': 1.05, 'sampling_mode.presence_penalty': 0, 'sampling_mode.seed': 20260925,
-        thinking: false, use_default_template: true, mtp: 'auto'
+  const w = workFor(f, where, size)
+  const h3 = where === 'h3'
+  const g = h3
+    ? {
+        unet: { class_type: 'UNETLoader', inputs: { unet_name: H3.unet, weight_dtype: 'default' } },
+        model: { class_type: 'LoraLoaderModelOnly', inputs: { model: ['unet', 0], lora_name: H3.lora, strength_model: 1 } },
+        clip: { class_type: 'CLIPLoader', inputs: { clip_name: H3.clip, type: 'minimax', device: 'default' } },
+        vae: { class_type: 'VAELoader', inputs: { vae_name: H3.vae } }
       }
-    }
-    g.join = { class_type: 'StringConcatenate', inputs: { string_a: TRIGGER, string_b: ['describe', 0], delimiter: ' Scene: ' } }
+    : {
+        unet: { class_type: 'UNETLoader', inputs: { unet_name: FULL, weight_dtype: 'default' } },
+        lora: { class_type: 'LoraLoaderModelOnly', inputs: { model: ['unet', 0], lora_name: LORA, strength_model: 1 } },
+        model: { class_type: 'QwenImage21Cache', inputs: { model: ['lora', 0], device: 'auto', dtype: 'default' } },
+        clip: { class_type: 'CLIPLoader', inputs: { clip_name: 'qwen3vl_8b_int8_convrot.safetensors', type: 'qwen_image', device: 'default' } },
+        vae: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_2.1_vae_bf16.safetensors' } }
+      }
+  g.load = { class_type: 'LoadImage', inputs: { image: file } }
+  g.small = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: w.sw, height: w.sh, crop: 'disabled' } }
+  g.pad = { class_type: 'ImagePadForOutpaint', inputs: { image: ['small', 0], left: w.l, top: w.t, right: w.r, bottom: w.b, feathering: 0 } }
+  const lead = h3 ? H3_TRIGGER : TRIGGER
+  let words = prompt ? `${lead} Scene: ${sayIt(prompt)}.` : lead
+  if (describe) {
+    const seen = RECIPE[h3 ? 'cloud' : where].pixels
+    const look = w.sw * w.sh > seen ? 'view' : 'small'
+    if (look === 'view') g.view = { class_type: 'ImageScaleToTotalPixels', inputs: { image: ['load', 0], upscale_method: 'lanczos', megapixels: Math.round(seen / 1e4) / 100, resolution_steps: 1 } }
+    g.reader = readerNode()
+    g.describe = { class_type: describe, inputs: { clip: ['reader', 0], prompt: askOf(prompt), max_length: 300, [imageInput(describe)]: [look, 0], ...READ_SAMPLING } }
+    g.join = { class_type: 'StringConcatenate', inputs: { string_a: lead, string_b: ['describe', 0], delimiter: ' Scene: ' } }
     words = ['join', 0]
   }
-  g.text = { class_type: 'TextEncodeQwenImage21', inputs: { clip: ['clip', 0], vae: ['vae', 0], prompt: words, negative_prompt: '', resolution: 0, 'images.image_1': ['pad', 0] } }
-  let latent = ['text', 2]
+  if (h3) {
+    g.text = { class_type: 'MiniMaxH3ImageConditioning', inputs: { clip: ['clip', 0], vae: ['vae', 0], prompt: words, width: w.W, height: w.H, 'images.image_0': ['pad', 0] } }
+    g.blank = { class_type: 'ConditioningZeroOut', inputs: { conditioning: ['text', 0] } }
+  } else {
+    g.text = { class_type: 'TextEncodeQwenImage21', inputs: { clip: ['clip', 0], vae: ['vae', 0], prompt: words, negative_prompt: '', resolution: 0, 'images.image_1': ['pad', 0] } }
+  }
+  let latent = h3 ? ['text', 1] : ['text', 2]
   if (count > 1) {
     g.many = { class_type: 'RepeatLatentBatch', inputs: { samples: latent, amount: count } }
     latent = ['many', 0]
   }
-  g.sample = { class_type: 'KSampler', inputs: { model: ['model', 0], seed, steps: q.steps, cfg: 1, sampler_name: 'euler', scheduler: 'simple', positive: ['text', 0], negative: ['text', 1], latent_image: latent, denoise: 1 } }
+  g.sample = { class_type: 'KSampler', inputs: { model: ['model', 0], seed, steps: q.steps, cfg: 1, sampler_name: 'euler', scheduler: 'simple', positive: ['text', 0], negative: h3 ? ['blank', 0] : ['text', 1], latent_image: latent, denoise: 1 } }
   g.decode = { class_type: 'VAEDecode', inputs: { samples: ['sample', 0], vae: ['vae', 0] } }
   g.rgb = { class_type: 'SplitImageWithAlpha', inputs: { image: ['decode', 0] } }
-  g.size = { class_type: 'ImageScale', inputs: { image: ['rgb', 0], upscale_method: 'lanczos', width: f.w, height: f.h, crop: 'disabled' } }
+  if (w.crop) {
+    g.box = { class_type: 'PrimitiveBoundingBox', inputs: { x: w.crop.x, y: w.crop.y, width: f.w, height: f.h } }
+    g.size = { class_type: 'ImageCropV2', inputs: { image: ['rgb', 0], crop_region: ['box', 0] } }
+  } else {
+    g.size = { class_type: 'ImageScale', inputs: { image: ['rgb', 0], upscale_method: 'lanczos', width: f.w, height: f.h, crop: 'disabled' } }
+  }
   g.whole = { class_type: 'SolidMask', inputs: { value: 1, width: f.ow, height: f.oh } }
   g.edge = { class_type: 'FeatherMask', inputs: { mask: ['whole', 0], left: w.fade.l, top: w.fade.t, right: w.fade.r, bottom: w.fade.b } }
   g.put = { class_type: 'ImageCompositeMasked', inputs: { destination: ['size', 0], source: ['load', 0], x: f.x, y: f.y, resize_source: false, mask: ['edge', 0] } }
@@ -478,6 +563,12 @@ function graph({ where, file, frame: f, prompt, count, seed, describe }) {
 }
 
 const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t ?? '').trim()
+function textsOf(outputs) {
+  const text = {}
+  for (const [node, out] of Object.entries(outputs ?? {})) if (Array.isArray(out?.text)) text[node] = out.text.filter((x) => typeof x === 'string')
+  return text
+}
+const writtenOf = (text, node) => (text?.[node] ?? []).find((x) => typeof x === 'string' && x.trim())?.trim() ?? ''
 function imagesOf(outputs) {
   return (outputs?.save?.images ?? []).filter((f) => f?.filename && f.type !== 'temp')
 }
@@ -504,7 +595,7 @@ const cloud = bridge
       },
       poll: async (id) => {
         const r = await bridge.getRun(id)
-        return { state: r.state, error: r.error, files: (r.outputs ?? []).filter((f) => !f.node || f.node === 'save') }
+        return { state: r.state, error: r.error, files: (r.outputs ?? []).filter((f) => !f.node || f.node === 'save'), text: r.text ?? {} }
       },
       fetch: async (f) => {
         const got = await bridge.getOutput({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
@@ -535,7 +626,7 @@ const cloud = bridge
       },
       async poll(id) {
         const r = await cloudRunState(cloudApi.request, id)
-        return r.state === 'done' ? { state: 'done', files: imagesOf(r.outputs) } : r
+        return r.state === 'done' ? { state: 'done', files: imagesOf(r.outputs), text: textsOf(r.outputs) } : r
       },
       fetch: (f, onProgress) => cloudOutput(cloudApi.request, f, onProgress, 'image/png')
     }
@@ -544,6 +635,7 @@ const LOCAL = [
   { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: FULL, label: 'Qwen Image 2.1', size: 7256783064, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors' },
   { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_8b_int8_convrot.safetensors', label: 'its text encoder', size: 9350798360, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors' },
   { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'qwen_image_2.1_vae_bf16.safetensors', label: 'its VAE', size: 675509688, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors' },
+  { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: READER.name, label: 'the model that describes your picture', size: READER.size, url: READER.url },
   { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: LORA, label: 'the outpaint LoRA', size: 159436576, url: 'https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA/resolve/main/qwen-image-2.1-outpaint-v2.safetensors' }
 ]
 const ADDR_KEY = `${APP}:comfyui`
@@ -601,7 +693,7 @@ const here = {
   status: async () => null,
   async poll(id) {
     const r = await localRunState(local, id)
-    return r.state === 'done' ? { state: 'done', files: imagesOf(r.outputs).map((f) => ({ ...f, runId: id })) } : r
+    return r.state === 'done' ? { state: 'done', files: imagesOf(r.outputs).map((f) => ({ ...f, runId: id })), text: textsOf(r.outputs) } : r
   },
   async fetch(f, onProgress) {
     const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output', prompt_id: f.runId })
@@ -626,8 +718,10 @@ function showHelp(err) {
   )
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
-function missingModels() {
-  return LOCAL.filter((m) => !(localFiles[m.node] ?? []).includes(m.name))
+const readsPicture = (t) => isText(t) || (t.engine !== 'ideogram' && !t.prompt)
+const localFor = (t) => LOCAL.filter((m) => m.name !== READER.name || readsPicture(t))
+function missingModels(t) {
+  return localFor(t).filter((m) => (m.name !== READER.name || localDescribe) && !(localFiles[m.node] ?? []).includes(m.name))
 }
 async function readLocalFiles() {
   localFiles = {}
@@ -685,7 +779,7 @@ async function connect(tried = []) {
     $('conn').className = 'conn ok'
     $('conn').textContent = `Connected: ComfyUI ${stats.system?.comfyui_version ?? ''}${gpu ? ` on ${gpu}` : ''}`
     localReady = true
-    const missing = missingModels()
+    const missing = missingModels({ prompt: $('prompt').value.trim() })
     if (missing.length) {
       $('conn').className = 'conn bad'
       $('conn').textContent = `Connected, but your ComfyUI is missing ${missing.map((m) => m.name).join(' and ')}.`
@@ -709,7 +803,8 @@ async function connect(tried = []) {
 const MODEL_KEY = `${APP}:model`
 const GRADE_KEY = `${APP}:ideogram-quality`
 const GRADES = ['low', 'medium', 'high']
-const state = { where: 'cloud', chip: '16:9', scale: 1, count: 1, model: localStorage.getItem(MODEL_KEY) === 'ideogram' ? 'ideogram' : 'qwen', grade: GRADES.includes(localStorage.getItem(GRADE_KEY)) ? localStorage.getItem(GRADE_KEY) : 'high' }
+const SIZE_KEY = `${APP}:size`
+const state = { where: 'cloud', chip: '16:9', scale: 1, count: 1, model: MODELS.includes(localStorage.getItem(MODEL_KEY)) ? localStorage.getItem(MODEL_KEY) : 'qwen', grade: GRADES.includes(localStorage.getItem(GRADE_KEY)) ? localStorage.getItem(GRADE_KEY) : 'high', size: SIZES.includes(localStorage.getItem(SIZE_KEY)) ? localStorage.getItem(SIZE_KEY) : 'full' }
 let picture = null
 let pads = { l: 0, t: 0, r: 0, b: 0 }
 const frameNow = () => (picture ? frameOf(picture.w, picture.h, pads) : null)
@@ -723,6 +818,7 @@ function legacyOf() {
 }
 const engineFor = (where) => (where === 'cloud' ? state.model : 'qwen')
 const modelNow = () => engineFor(state.where)
+const kindNow = () => kindOf(modelNow(), state.where)
 function pick(seg, key, value) {
   for (const b of $(seg).children) {
     const on = b.dataset[key] === String(value)
@@ -731,19 +827,109 @@ function pick(seg, key, value) {
   }
 }
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
-function drawModel() {
-  $('where').dataset.partnerModel = modelNow() === 'ideogram' ? 'Ideogram 4.5 Precise Edit' : ''
-  const ideogram = $('model').querySelector('option[value="ideogram"]')
+const ICONS = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  original: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>'
+}
+const icon = (name, size = 14) => {
+  const box = document.createElement('template')
+  box.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`
+  return box.content.firstElementChild
+}
+const MODEL_INFO = {
+  qwen: { id: 'qwen', name: RECIPE.cloud.name, maker: 'Qwen', logo: '/icons/ai-models/qwen.svg' },
+  h3: { id: 'h3', name: RECIPE.h3.name, maker: 'MiniMax', logo: '/icons/ai-models/minimax.svg' },
+  ideogram: { id: 'ideogram', name: IDEOGRAM_NAME, maker: 'Ideogram', logo: '/icons/ai-models/ideogram.svg' }
+}
+const RATIO_NAMES = { '21:9': 'Ultrawide', '16:9': 'Widescreen', '3:2': 'Standard', '4:3': 'Classic', '1:1': 'Square', '4:5': 'Portrait', '3:4': 'Traditional', '2:3': 'Portrait', '9:16': 'Vertical' }
+const ratioWord = (value) => copy(`textToImageRatio${RATIO_NAMES[value]}`, {}, RATIO_NAMES[value])
+function opens(button, pop, place) {
+  let wasOpen = false
+  button.addEventListener('pointerdown', () => { wasOpen = pop.matches(':popover-open') })
+  button.addEventListener('click', () => {
+    if (wasOpen) { wasOpen = false; return }
+    pop.showPopover()
+    place(button.getBoundingClientRect())
+  })
+  pop.addEventListener('toggle', (e) => button.setAttribute('aria-expanded', String(e.newState === 'open')))
+}
+function modelLogo(m) {
+  const box = h('span', { class: 'model-logo', 'aria-hidden': 'true' }, h('img', { src: m.logo, alt: '', onerror: () => box.replaceChildren(m.maker.slice(0, 1)) }))
+  return box
+}
+const modelPop = h('div', { class: 'model-pop', id: 'modelPop', popover: 'auto', role: 'listbox', 'aria-label': copy('extendModel', {}, 'Model') })
+document.body.append(modelPop)
+function drawModelMenu() {
+  const now = MODEL_INFO[modelNow()]
   const off = state.where !== 'cloud'
-  const name = off ? `${IDEOGRAM_NAME} · ${copy('cloudOnly')}` : IDEOGRAM_NAME
-  if (ideogram.textContent !== name) ideogram.textContent = name
-  ideogram.toggleAttribute('disabled', off)
-  $('model').value = modelNow()
+  $('modelFace').replaceChildren(modelLogo(now), h('span', { class: 'model-name' }, now.name), icon('chevron', 16))
+  modelPop.replaceChildren(...MODELS.map((id) => MODEL_INFO[id]).map((m) => {
+    const locked = off && m.id !== 'qwen'
+    return h('button', { type: 'button', class: 'model-item', role: 'option', 'aria-selected': String(m.id === now.id), ...(locked ? { disabled: '' } : {}), onclick: () => { modelPop.hidePopover(); if (m.id !== state.model) setModel(m.id) } },
+      modelLogo(m), h('span', { class: 'model-name' }, m.name), h('span', { class: 'model-maker' }, locked ? copy('cloudOnly') : m.maker), h('span', { class: 'model-check' }, m.id === now.id ? icon('check', 16) : null))
+  }))
+}
+function ratioShape(a, b) {
+  if (!a || !b) return h('span', { class: 'ratio-shape' }, icon('original', 16))
+  const scale = 14 / Math.max(a, b)
+  const w = Math.max(5, a * scale)
+  const tall = Math.max(5, b * scale)
+  const box = document.createElement('template')
+  box.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="${((18 - w) / 2).toFixed(2)}" y="${((18 - tall) / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${tall.toFixed(2)}" rx="1.5"/></svg>`
+  return h('span', { class: 'ratio-shape' }, box.content.firstElementChild)
+}
+const ratioPop = h('div', { class: 'model-pop ratio-pop', id: 'ratioPop', popover: 'auto', role: 'listbox', 'aria-label': copy('textToImageRatio', {}, 'Ratio') })
+document.body.append(ratioPop)
+function drawRatioMenu() {
+  const chip = state.chip
+  const own = picture ? [picture.w, picture.h] : []
+  const frame = picture ? [picture.w + pads.l + pads.r, picture.h + pads.t + pads.b] : []
+  const ownFrame = copy('extendOwnFrame')
+  const face = chip === 'original'
+    ? [ratioShape(...own), h('span', { class: 'model-name' }, copy('extendOriginal'))]
+    : SHAPES[chip]
+      ? [ratioShape(...SHAPES[chip]), h('span', { class: 'model-name' }, `${chip} ${ratioWord(chip)}`)]
+      : [ratioShape(...frame), h('span', { class: 'model-name' }, ownFrame.charAt(0).toUpperCase() + ownFrame.slice(1))]
+  $('ratioFace').replaceChildren(...face, icon('chevron', 16))
+  const item = (value, shape, label, name) => h('button', { type: 'button', class: 'model-item', role: 'option', 'aria-selected': String(value === chip), onclick: () => { ratioPop.hidePopover(); applyChip(value) } },
+    shape, h('span', { class: 'ratio-value' }, label), h('span', { class: 'ratio-name' }, name), h('span', { class: 'model-check', style: 'margin-left:auto' }, value === chip ? icon('check', 16) : null))
+  ratioPop.replaceChildren(
+    item('original', ratioShape(...own), copy('extendOriginal'), copy('extendShapeOwn')),
+    ...Object.keys(SHAPES).map((value) => item(value, ratioShape(...SHAPES[value]), value, ratioWord(value)))
+  )
+}
+function placePop(pop, at, width) {
+  pop.style.width = `${width}px`
+  pop.style.left = `${Math.max(8, Math.min(at.left, innerWidth - width - 8))}px`
+  pop.style.maxHeight = ''
+  const below = innerHeight - at.bottom - 18
+  const above = at.top - 18
+  const tall = pop.scrollHeight
+  const up = tall > below && above > below
+  const room = Math.max(120, up ? above : below)
+  pop.style.maxHeight = `${room}px`
+  pop.style.top = `${up ? Math.max(8, at.top - 6 - Math.min(tall, room)) : at.bottom + 6}px`
+}
+opens($('ratioOpen'), ratioPop, (at) => placePop(ratioPop, at, Math.max(at.width, 230)))
+opens($('modelOpen'), modelPop, (at) => placePop(modelPop, at, Math.max(at.width, 300)))
+function drawModel() {
+  $('where').dataset.partnerModel = modelNow() === 'ideogram' ? 'Ideogram 4.6 Precise Edit' : ''
+  drawModelMenu()
   $('grade').value = state.grade
+  $('size').value = state.size
   $('more').hidden = modelNow() !== 'ideogram'
+  $('sizeBox').hidden = modelNow() === 'ideogram'
+  const tips = SIZE_TIPS[modelNow() === 'h3' ? 'h3' : 'qwen']
+  for (const o of $('size').querySelectorAll('option')) o.title = copy(tips[o.value][0], {}, tips[o.value][1])
+}
+function setSize(size) {
+  state.size = SIZES.includes(size) ? size : 'full'
+  localStorage.setItem(SIZE_KEY, state.size)
+  drawPicture()
 }
 function setModel(model) {
-  state.model = model === 'ideogram' ? 'ideogram' : 'qwen'
+  state.model = MODELS.includes(model) ? model : 'qwen'
   localStorage.setItem(MODEL_KEY, state.model)
   drawPicture()
 }
@@ -753,9 +939,108 @@ function setGrade(grade) {
   drawModel()
   drawPrice()
 }
-$('model').addEventListener('change', (e) => setModel(e.target.value))
+$('size').addEventListener('change', (e) => setSize(e.target.value))
 $('grade').addEventListener('change', (e) => setGrade(e.target.value))
-$('prompt').addEventListener('input', () => { if (modelNow() === 'ideogram') drawPrice() })
+const isText = (t) => t.kind === 'describe' || t.kind === 'enhance'
+$('prompt').addEventListener('input', () => drawPrice())
+function setPrompt(text) {
+  $('prompt').value = text
+  $('prompt').dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+}
+async function smallPicture(source) {
+  const bmp = await createImageBitmap(source.blob, { colorSpaceConversion: 'none' })
+  const k = Math.min(1, Math.sqrt(RECIPE.cloud.pixels / (bmp.width * bmp.height)))
+  const blob = await resized(bmp, Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k)))
+  bmp.close()
+  return blob
+}
+const pictureKey = (p) => (p ? `${p.name}|${p.w}x${p.h}|${p.blob?.size ?? 0}` : '')
+const forPicture = (t) => !!picture && t.pic === pictureKey(picture)
+const spent = (t) => isText(t) && t.state === 'done' && !!t.used
+const unsaved = new Map()
+async function landWritten(take, text, job) {
+  Object.assign(take, { state: 'done', text, finished: Date.now() })
+  let saved = true
+  try {
+    await saveTake(take)
+  } catch {
+    saved = false
+    unsaved.set(take.id, take)
+  }
+  if (!(await job.mine())) return false
+  if (!forPicture(take)) {
+    if (!saved) say(copy('extendPromptNotSaved', {}, 'Your new prompt is in History, but it could not be saved. Copy it before you close this page.'), true)
+    else say(picture ? copy('extendPictureChanged', {}, 'Your picture changed while it was being described, so the new prompt is saved in History instead.') : copy('extendPromptKept', {}, 'Your new prompt is saved in History. Open the same picture to use it.'), true)
+    return true
+  }
+  take.used = true
+  setPrompt(text)
+  say(take.kind === 'enhance' ? copy('textToImageEnhancedNote', {}, 'Your prompt is enhanced.') : copy('extendDescribed', {}, 'Your picture is described in the box. Change it if you like, then press Extend.'))
+  return true
+}
+function useWritten(t) {
+  if (!forPicture(t)) return say(copy('extendPromptOtherPicture', {}, 'This prompt is for another picture. Open that picture first, or copy the prompt.'), true)
+  setPrompt(t.text)
+  say(copy('textToImagePromptUsed', {}, 'The prompt is in the box.'))
+}
+async function copyWritten(t) {
+  try {
+    await navigator.clipboard.writeText(t.text)
+    say(copy('textToImagePromptCopied', {}, 'Prompt copied.'))
+  } catch {
+    say(copy('extendCopyFailed', {}, 'Could not copy the prompt here.'), true)
+  }
+}
+async function writePrompt(kind, where = state.where, retry = null) {
+  if (active.size) return showTab('history')
+  if (!retry && !picture) return say('Pick a picture first.', true)
+  const typed = retry ? retry.prompt : $('prompt').value.trim()
+  if (kind === 'enhance' && !typed) return say(copy('textToImageWriteFirst', {}, 'Write a prompt first.'), true)
+  const source = picture
+  const ask = retry ? { engine: retry.engine, chip: retry.chip, scale: retry.scale, frame: retry.frame, pic: retry.pic } : { engine: modelNow(), chip: state.chip, scale: scaleOf(pads), frame: frameNow(), pic: pictureKey(source) }
+  const describe = describeNode(where)
+  if (where === 'local') {
+    if (!localReady) { connect(); return say('Connecting to your ComfyUI. Press it again once it says Connected.', true) }
+    if (!describe) return say('Your ComfyUI is too old to describe a picture. Update it, then try again.', true)
+    if (!(localFiles.CLIPLoader ?? []).includes(READER.name)) return say(`Your ComfyUI is missing ${READER.name}. Put it in models/text_encoders, or use Comfy Cloud.`, true)
+  }
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  say('')
+  const runner = where === 'cloud' ? cloud : here
+  const input = retry ? retry.input : await smallPicture(source)
+  if (active.size) return showTab('history')
+  const take = {
+    id: `take-${Date.now().toString(36)}`, created: Date.now(), where, kind, ...ask, prompt: kind === 'enhance' ? typed : '', count: 1,
+    model: 'Qwen 3.5 9B', input, inExt: 'png', needs: [], state: 'waiting', addr: where === 'local' ? localUrl() : null
+  }
+  take.stage = stagesOf(take)[0].id
+  take.times = { [take.stage]: Date.now() }
+  active.set(take.id, take)
+  await saveTake(take)
+  const job = runs.follow(take)
+  drawBusy()
+  showTab('history')
+  await drawHistory()
+  try {
+    const file = await job.hold(inputValue(take.input, where, () => runner.upload(take.input, `${APP}-${take.id}.png`)))
+    if (take.stopping) return
+    const g = readerGraph({ file, frame: take.frame, prompt: take.prompt, describe, engine: take.engine })
+    move(take, 'queue')
+    const live = where === 'cloud' ? cloudLive?.() : localLive
+    take.graph = g
+    track('run_started', { where, model: kind })
+    take.runId = await job.start('run', () => runner.run(g, live?.clientId, queueTag('Extend the Picture', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
+    if (take.stopping) return stopRun(take)
+    await saveTake(take)
+    if (await job.mine()) watch(take, job)
+  } catch (err) {
+    if (take.stopping || !(await job.mine())) return
+    fail(take, err.message, err.pay)
+  }
+}
+$('enhance').addEventListener('click', () => writePrompt('enhance'))
+$('describe').addEventListener('click', () => writePrompt('describe'))
+$('clearPrompt').addEventListener('click', () => { setPrompt(''); say('') })
 const WHERE_KEY = `${APP}:where`
 $('where').addEventListener('click', (e) => {
   const b = e.target.closest('button')
@@ -792,7 +1077,6 @@ function applyChip(chip) {
   drawPicture()
   openStage()
 }
-$('shape').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) applyChip(b.dataset.shape) })
 function drawScale() {
   const box = $('scale')
   if (picture) state.scale = scaleOf(pads)
@@ -893,10 +1177,9 @@ function drawPicture() {
   $('drop').hidden = !!picture
   $('editor').hidden = !picture
   $('picActions').hidden = !picture
-  pick('shape', 'shape', state.chip)
+  drawRatioMenu()
   drawModel()
   drawScale()
-  $('shapeNote').textContent = picture && state.chip === 'custom' ? copy('extendOwnFrame') : ''
   if (picture) {
     $('picMeta').textContent = `${picture.w} × ${picture.h}`
   }
@@ -919,13 +1202,13 @@ function paintEmpty(ctx, W, H, k) {
   for (let d = -H; d < W; d += 22 * k) { ctx.moveTo(d, H); ctx.lineTo(d + H, 0) }
   ctx.stroke()
 }
-function verdict(f, where = state.where, engine = engineFor(where)) {
+function verdict(f, where = state.where, engine = engineFor(where), size = state.size) {
   const fill = (f.ow * f.oh) / (f.w * f.h), pct = Math.round(fill * 100)
   if (f.w * f.h < MIN_GROW * f.ow * f.oh) return { level: 'bad', text: copy('extendFillsAlready') }
   if (f.w / f.h > MAX_RATIO || f.h / f.w > MAX_RATIO) return { level: 'bad', text: copy('extendTooThin', { ratio: MAX_RATIO }) }
   if (pct < MIN_FILL * 100) return { level: 'bad', text: copy('extendTooFar', { pct }) }
   const z = engine === 'ideogram' ? ideogramSize(f) : null
-  const w = z ? workAt(f, z.W, z.H) : workOf(f, RECIPE[where].pixels)
+  const w = z ? workAt(f, z.W, z.H) : workFor(f, kindOf(engine, where), size)
   const open = { l: f.x > 0, t: f.y > 0, r: f.x + f.ow < f.w, b: f.y + f.oh < f.h }
   const thin = SIDES.find((s) => open[s] && w[s] < MIN_BAND)
   if (thin) return { level: 'bad', text: { l: copy('extendThinLeft'), t: copy('extendThinTop'), r: copy('extendThinRight'), b: copy('extendThinBottom') }[thin] }
@@ -1154,31 +1437,53 @@ function openStage() {
   drawEditor()
 }
 
-const gpuOf = (count) => 6 + 5 * count
+const drawShare = (f, where, size) => (pixelsOf(f, where, size) / RECIPE[where].pixels) ** 1.25
+const priceShare = (f, kind, size) => (pixelsOf(f, kind, size) / RECIPE[kind].pixels) ** 1.5
+const GPU = { cloud: { base: 3, draw: 9.5 }, h3: { base: 8, draw: 4.5 } }
+const gpuOf = (count, f, size, kind) => GPU[kind].base + GPU[kind].draw * count * priceShare(f, kind, size)
 let priceTurn = 0
 async function drawPrice() {
   const turn = ++priceTurn
+  if (estimateTest) $('goPrice').hidden = false
   $('goPrice').title = ''
   if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
   const f = frameNow()
   if (!f) { $('goPrice').textContent = ''; return }
   const paid = modelNow() === 'ideogram'
+  const kind = kindNow()
   const workflow = paid
     ? ideogramGraph({ file: '', frame: f, prompt: '', count: state.count, seed: 0, grade: state.grade })
-    : graph({ where: 'cloud', file: '', frame: f, prompt: '', count: state.count, seed: 0, describe: describeNode('cloud') })
-  const est = await priceRun([{ workflow, gpu: paid ? ($('prompt').value.trim() ? 3 : 10) : gpuOf(state.count) }]).catch(() => null)
+    : graph({ where: kind, file: '', frame: f, prompt: $('prompt').value.trim(), count: state.count, seed: 0, describe: $('prompt').value.trim() ? null : describeNode('cloud'), size: state.size })
+  const est = await priceRun([{ workflow, gpu: paid ? ($('prompt').value.trim() ? 3 : 10) : gpuOf(state.count, f, state.size, kind) }]).catch(() => null)
   if (turn !== priceTurn) return
-  $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString()}` : ''
+  $('goPrice').textContent = est ? `✦ ${credits(est.hi).toLocaleString()}` : ''
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
 }
 
 const results = localResults([{ blob: 'pictures', file: 'files', many: true }])
 const takeDb = takeStore(APP, { stored: results.stored })
-const saveTake = (t) => takeDb.save(t)
-const allTakes = async () => results.fill(await takeDb.all())
+const promptDb = takeStore(`${APP}-prompts`, { stored: results.stored })
+const dbOf = (t) => (isText(t) ? promptDb : takeDb)
+const saveTake = (t) => dbOf(t).save(t)
+async function storedTakes() {
+  const owner = await takeOwner().catch(() => null)
+  const stored = [...(await takeDb.all()).filter((t) => !isText(t)), ...(await promptDb.all())]
+  if ((await takeOwner().catch(() => null)) !== owner) return storedTakes()
+  const own = (t) => (t.owner ?? owner) === owner
+  const mine = [...unsaved.values()].filter((t) => t.owner === owner)
+  return [...stored.filter((x) => own(x) && !mine.some((t) => t.id === x.id)), ...mine]
+}
+const allTakes = async () => results.fill(await storedTakes())
 
 function stagesOf(t) {
   const cloudRun = t.where === 'cloud'
+  if (isText(t))
+    return [
+      { id: 'send', label: 'Sending your picture' },
+      { id: 'queue', label: cloudRun ? copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud') : 'Waiting for your computer' },
+      { id: 'load', label: 'Loading the model' },
+      { id: 'draw', label: t.kind === 'enhance' ? copy('textToImageEnhancing', {}, 'Enhancing your prompt') : copy('extendDescribing', {}, 'Describing your picture') }
+    ]
   const ideogram = t.engine === 'ideogram'
   return [
     ...startStages(t),
@@ -1193,8 +1498,9 @@ function stagesOf(t) {
   ].filter(Boolean)
 }
 const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
-const runStage = (t) => (t.engine !== 'ideogram' ? 'load' : t.prompt ? 'draw' : 'look')
+const runStage = (t) => (isText(t) || t.engine !== 'ideogram' ? 'load' : t.prompt ? 'draw' : 'look')
 function liveStage(t, node) {
+  if (isText(t)) return node === 'describe' || node === 'answer' ? 'draw' : 'load'
   if (t.engine !== 'ideogram') return node === 'sample' ? 'draw' : ['decode', 'rgb', 'size', 'whole', 'edge', 'put', 'save'].includes(node) ? 'save' : node === 'describe' ? 'look' : 'load'
   return node === 'save' ? 'save' : /^(fill|batch)\d+$/.test(node) ? 'draw' : runStage(t)
 }
@@ -1218,20 +1524,21 @@ function cloudTimes(t, s) {
 }
 function retryOf(t) {
   return {
-    settings: { shape: t.shape, fx: t.fx, fy: t.fy, chip: t.chip, scale: t.scale, pads: { ...t.pads }, prompt: t.prompt, frame: t.frame, count: t.count, grade: t.grade, src: t.src },
+    settings: { shape: t.shape, fx: t.fx, fy: t.fy, chip: t.chip, scale: t.scale, pads: { ...t.pads }, prompt: t.prompt, frame: t.frame, count: t.count, grade: t.grade, size: t.size, src: t.src },
     input: t.input,
     inExt: t.inExt
   }
 }
 function cloudOffer(t) {
   if (!t.input) return null
+  if (isText(t)) return { restore: () => { if (t.kind === 'enhance') setPrompt(t.prompt); return true }, run: () => writePrompt(t.kind, 'cloud', t), cloud }
   const ask = retryOf(t)
   return { restore: () => again({ ...t, engine: null, grade: null }), run: () => startRun('cloud', engineFor('local'), ask), cloud }
 }
 function askNow() {
   if (!picture) return null
   return {
-    settings: { ...legacyOf(), chip: state.chip, scale: scaleOf(pads), pads: { ...pads }, prompt: $('prompt').value.trim(), frame: frameNow(), count: state.count, grade: state.grade, src: { w: picture.w, h: picture.h } },
+    settings: { ...legacyOf(), chip: state.chip, scale: scaleOf(pads), pads: { ...pads }, prompt: $('prompt').value.trim(), frame: frameNow(), count: state.count, grade: state.grade, size: state.size, src: { w: picture.w, h: picture.h } },
     picture,
     inExt: picture.ext
   }
@@ -1243,7 +1550,15 @@ function fail(t, error, pay, cause) {
 async function finish(t) {
   runs.end(t)
   wakes.get(t.id)?.()
-  await saveTake(t)
+  if (isText(t)) liveCards.delete(t.id)
+  if (isText(t) && t.state === 'failed') say(t.error || 'It failed.', true)
+  try {
+    if (spent(t)) await dbOf(t).drop(t)
+    else await saveTake(t)
+    unsaved.delete(t.id)
+  } catch {
+    unsaved.set(t.id, t)
+  }
   drawBusy()
   drawHistory()
 }
@@ -1307,10 +1622,13 @@ const shapeText = (t) => {
   const name = chip === 'original' ? copy('extendOriginalShape') : chip
   return t.scale > 1.01 ? copy('extendShapeAt', { name, scale: scaleText(t.scale) }) : name
 }
-const summaryOf = (t) => [shapeText(t), t.prompt || 'carry on the scene'].join(' · ')
+const textTitle = (t) => t.state === 'done'
+  ? (t.kind === 'enhance' ? copy('textToImageEnhanced', {}, 'Enhanced prompt') : copy('extendAutoPrompt', {}, 'Auto prompt'))
+  : (t.kind === 'enhance' ? copy('textToImageEnhancing', {}, 'Enhancing your prompt') : copy('extendDescribing', {}, 'Describing your picture'))
+const summaryOf = (t) => (isText(t) ? (t.kind === 'enhance' ? `${textTitle(t)} · ${t.prompt}` : textTitle(t)) : [shapeText(t), t.prompt || 'carry on the scene'].join(' · '))
 function checkInputs(ask, where, engine) {
   if (!ask) return 'Pick a picture first.'
-  const v = verdict(ask.settings.frame, where, engine)
+  const v = verdict(ask.settings.frame, where, engine, ask.settings.size)
   return v.level === 'bad' ? v.text : null
 }
 
@@ -1330,7 +1648,7 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
     }
   }
   if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Extend once it says Connected.', true) }
-  const needs = where !== 'local' || plan?.boot ? [] : missingModels()
+  const needs = where !== 'local' || plan?.boot ? [] : missingModels({ ...ask.settings, engine })
   if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(' and ')}.`, true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
@@ -1339,7 +1657,7 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
   if (active.size) return showTab('history')
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, engine, ...ask.settings, seed: Math.floor(Math.random() * 2 ** 31),
-    model: engine === 'ideogram' ? IDEOGRAM_NAME : RECIPE[where].name, input, inExt: input.type === 'image/png' ? 'png' : ask.inExt,
+    model: engine === 'ideogram' ? IDEOGRAM_NAME : RECIPE[kindOf(engine, where)].name, input, inExt: input.type === 'image/png' ? 'png' : ask.inExt,
     needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
@@ -1352,7 +1670,7 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
   await drawHistory()
   try {
     if (take.boot) {
-      const stopEarly = take.installing ? downloadWhileInstalling(desk, LOCAL, (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
+      const stopEarly = take.installing ? downloadWhileInstalling(desk, localFor(take), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
       const started = await startDesk(desk, {
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
@@ -1360,7 +1678,7 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
       if (take.stopping || !job.live) return
       await openDesk(started)
       if (take.stopping || !job.live) return
-      take.needs = missingModels()
+      take.needs = missingModels(take)
       move(take, take.needs.length ? 'models' : 'send')
     }
     if (take.needs.length) {
@@ -1372,10 +1690,10 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
     if (!job.live) return
     const file = await job.hold(inputValue(take.input, where, () => runner.upload(take.input, `${APP}-${take.id}.${take.inExt}`)))
     if (take.stopping) return
-    if (take.engine !== 'ideogram') take.describes = !!describeNode(take.where)
+    if (take.engine !== 'ideogram') take.describes = !!describeNode(take.where) && !take.prompt
     const g = take.engine === 'ideogram'
       ? ideogramGraph({ file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed, grade: take.grade })
-      : graph({ where: take.where, file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed, describe: describeNode(take.where) })
+      : graph({ where: kindOf(take.engine, take.where), file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed, describe: take.prompt ? null : describeNode(take.where), size: take.size ?? 'fast' })
     move(take, 'queue')
     const live = take.where === 'cloud' ? cloudLive?.() : localLive
     take.graph = g
@@ -1393,7 +1711,7 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
 }
 
 async function keepRun(t, change) {
-  await takeDb.update(t, (saved) => {
+  await dbOf(t).update(t, (saved) => {
     if (saved.state !== 'waiting' || saved.runId) return false
     Object.assign(saved, change)
     return true
@@ -1425,6 +1743,12 @@ async function watch(take, job) {
       const r = await job.hold(runner.poll(take.runId))
       if (r.state === 'waiting') misses = 0
       if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
+      if (r.state === 'done' && isText(take)) {
+        const text = writtenOf(r.text, 'answer')
+        if (!text) { fail(take, take.kind === 'enhance' ? copy('textToImageNoEnhanced', {}, 'The run finished with no new prompt.') : copy('textToImageNoDescription', {}, 'The run finished with no description.')); break }
+        if (!(await landWritten(take, text, job))) return
+        break
+      }
       if (r.state === 'done') {
         if (!r.files.length) { fail(take, 'The run finished with no picture.'); break }
         if (take.stage !== 'fetch') misses = 0
@@ -1463,7 +1787,8 @@ async function keepInAccount(runId) {
 const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`
 function expectOf(t) {
   const onCloud = t.where === 'cloud'
-  const drawSecs = t.engine === 'ideogram' ? IDEOGRAM_DRAW * t.count : DRAW[t.where] * (onCloud ? 1 + 0.5 * (t.count - 1) : t.count)
+  const kind = kindOf(t.engine, t.where)
+  const drawSecs = isText(t) ? (onCloud ? 6 : 30) : t.engine === 'ideogram' ? IDEOGRAM_DRAW * t.count : DRAW[kind] * drawShare(t.frame, kind, t.size ?? 'fast') * (onCloud ? 1 + 0.5 * (t.count - 1) : t.count)
   return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1.5, queue: onCloud ? 6 : 2, load: onCloud ? 8 : LOAD_LOCAL, look: LOOK[t.where], draw: drawSecs, save: onCloud ? 2 : 4, fetch: 2 * t.count }
 }
 function progressOf(t, now = Date.now()) {
@@ -1504,10 +1829,10 @@ function liveCard(t) {
   let card = liveCards.get(t.id)
   if (card) return card
   card = h('figure', { class: 'card live' },
-    h('div', { class: 'live-head' }, h('b', {}, t.where === 'cloud' ? 'Extending on Comfy Cloud' : 'Extending on your computer'), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
+    h('div', { class: 'live-head' }, h('b', {}, isText(t) ? (t.kind === 'enhance' ? copy('textToImageEnhancing', {}, 'Enhancing your prompt') : copy('extendDescribing', {}, 'Describing your picture')) : t.where === 'cloud' ? 'Extending on Comfy Cloud' : 'Extending on your computer'), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = 'Stopping…'; stopTake(t) } }, 'Cancel')),
     h('p', { class: 'live-prompt' }, summaryOf(t)),
     h('div', { class: 'live-total' }, h('i')),
-    h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, `${t.count} ${t.count > 1 ? 'pictures' : 'picture'}`), h('span', {}, t.model), h('span', { class: 'live-elapsed' })),
+    h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), isText(t) ? null : h('span', {}, `${t.count} ${t.count > 1 ? 'pictures' : 'picture'}`), h('span', {}, t.model), h('span', { class: 'live-elapsed' })),
     stageList(t))
   liveCards.set(t.id, card)
   drawLive(t)
@@ -1573,7 +1898,7 @@ const looks = new Map()
 const editTakes = new Map()
 function resultDock(t, i, cmp, after) {
   const key = `${t.id}-${i}`
-  const look = looks.get(key) ?? { view: 'new', outline: true }
+  const look = looks.get(key) ?? { view: 'new', outline: false }
   looks.set(key, look)
   const show = (view) => {
     look.view = view
@@ -1646,15 +1971,23 @@ async function drawHistory() {
       else if (next === 'connect') bringLocalBack()
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
+    if (spent(t)) continue
     if (!board.shows(t)) continue
     const run = { id: t.id, created: t.created, title: summaryOf(t), thumb: results.thumb(t) }
     if (t.state === 'waiting') { shown.push({ ...run, state: 'waiting', live: liveCard(t) }); continue }
     const where = whereText(t)
     const meta = [h('span', {}, ago(t.created)), h('span', {}, t.model ?? '')]
+    if (isText(t) && t.state === 'done') {
+      shown.push({ ...run, state: 'done', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot written' }, h('p', {}, t.text ?? ''), where ? h('span', { class: 'tag' }, where) : null),
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta,
+          h('comfy-button', { class: 'first', size: 'sm', onclick: () => copyWritten(t) }, copy('textToImageCopyPrompt', {}, 'Copy prompt')),
+          h('comfy-button', { size: 'sm', onclick: () => useWritten(t) }, copy('textToImageUsePrompt', {}, 'Use this prompt')))))) })
+      continue
+    }
     if (t.state === 'failed' || !t.pictures?.length) {
       const stage = stagesOf(t).find((x) => x.id === t.failedAt)
       shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.', payLink(t.pay))), where ? h('span', { class: 'tag' }, where) : null),
-        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input ? h('comfy-button', { class: 'first', size: 'sm', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input && !isText(t) ? h('comfy-button', { class: 'first', size: 'sm', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
       continue
     }
     const cards = []
@@ -1681,6 +2014,7 @@ function restore(t, lay) {
   $('prompt').value = t.prompt ?? ''
   if (t.engine) setModel(t.engine)
   if (GRADES.includes(t.grade)) setGrade(t.grade)
+  if (SIZES.includes(t.size)) setSize(t.size)
   setCount(t.count ?? 1)
   const f = t.frame
   pads = lay?.pads ?? { l: f.x, t: f.y, r: f.w - f.x - f.ow, b: f.h - f.y - f.oh }
@@ -1746,7 +2080,7 @@ async function ownerChanged() {
   await drawHistory()
 }
 const copyOr = (key, english) => { const text = copy(key); return text === key ? english : text }
-const COPIED = [['data-copy-title', 'title'], ['data-copy-label', 'aria-label'], ['data-copy-alt', 'alt'], ['data-copy-tooltip', 'tooltip']]
+const COPIED = [['data-copy-title', 'title'], ['data-copy-label', 'aria-label'], ['data-copy-alt', 'alt'], ['data-copy-tooltip', 'tooltip'], ['data-copy-placeholder', 'placeholder']]
 function drawCopy() {
   for (const root of [document, bigEditor]) {
     for (const n of root.querySelectorAll('[data-copy]')) n.textContent = copyOr(n.dataset.copy, n.textContent)
