@@ -306,7 +306,7 @@ export const MODELS = {
     name: 'SenseNova U1.6',
     maker: 'SenseTime',
     version: '0.46.0',
-    sizes: ['1k', '2k'],
+    sizes: ['1k', '1.5k', '2k'],
     size: '2k',
     round: 32,
     turbo: true,

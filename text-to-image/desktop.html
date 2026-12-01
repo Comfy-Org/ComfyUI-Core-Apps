@@ -50,6 +50,7 @@
   .feed:focus { outline: none; }
   .gen { padding: 12px; border-radius: var(--radius-card); background: var(--secondary); }
   .gen-head { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 10px; }
+  .gen-prompt.none { color: var(--muted-foreground); }
   .gen-prompt { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-ui); text-overflow: ellipsis; white-space: nowrap; }
   .gen-acts { display: flex; flex: none; gap: 2px; }
   .gen-meta { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
@@ -154,13 +155,14 @@
 
     <div id="turboBox" hidden><label class="ds-check-label"><input type="checkbox" class="ds-checkbox" id="turbo"><span data-copy="textToImageTurbo">Turbo</span></label></div>
 
+    <div>
+      <div class="label" data-copy="textToImageSeed">Seed</div>
+      <input type="text" class="ds-input" id="seed" spellcheck="false" aria-label="Seed" data-copy-label="textToImageSeed" placeholder="Random" data-copy-placeholder="textToImageRandom">
+    </div>
+
     <details class="adv" id="advBox">
       <summary data-copy="advanced">Advanced</summary>
       <div class="adv-grid">
-        <div class="wide">
-          <div class="label" data-copy="textToImageSeed">Seed</div>
-          <input type="text" class="ds-input" id="seed" spellcheck="false" aria-label="Seed" data-copy-label="textToImageSeed" placeholder="Random" data-copy-placeholder="textToImageRandom">
-        </div>
         <div id="stepsBox">
           <div class="label" data-copy="textToImageSteps">Steps</div>
           <input type="text" class="ds-input" id="steps" spellcheck="false" aria-label="Steps" data-copy-label="textToImageSteps">
@@ -198,6 +200,7 @@
         <ul>
           <li data-line="textToImageHowTurbo">Turbo makes an image in fewer steps. It is faster and a little less detailed.</li>
           <li data-line="textToImageHowEnhance">Enhance rewrites your prompt into a full description in the box, so you can edit it before you generate.</li>
+          <li data-line="textToImageHowEmpty">You can also leave the prompt empty, and the model makes an image of its own.</li>
           <li data-line="textToImageHowSeed">Leave Seed empty for new images each time. Put a number to make the same image again.</li>
         </ul>
       </div>
@@ -313,7 +316,7 @@ const layoutWord = (id) => words(`textToImageLayout${LAYOUT_NAMES[id]}`, LAYOUT_
 const ratioWord = (name) => words(`textToImageRatio${name}`, name)
 const SIZES = [140, 200, 280]
 const VIEW_KEY = `${APP}:view`
-const look = { layout: 'row', size: 1 }
+const look = { layout: 'original', size: 1 }
 const MODEL_ORDER = ['h3', 'krea', 'moss', 'qwen', 'sensenova', 'flux', 'zimage'].filter((id) => MODELS[id])
 const modelOf = (id) => MODELS[id] ?? MODELS[MODEL_ORDER[0]]
 const megapixels = (w, hgt) => (w * hgt) / (1024 * 1024)
@@ -627,7 +630,7 @@ function pick(seg, key, value) {
 }
 const settingsNow = () => modelOf(state.model).settings(state.turbo)
 function resetAdvanced() {
-  Object.assign(state, settingsNow(), { seed: '' })
+  Object.assign(state, settingsNow())
   drawAdvanced()
 }
 function drawAdvanced() {
@@ -711,7 +714,7 @@ function drawLook() {
   $('feed').style.setProperty('--pic-height', `${SIZES[look.size]}px`)
 }
 function setLayout(id) {
-  look.layout = LAYOUTS.includes(id) ? id : 'row'
+  look.layout = LAYOUTS.includes(id) ? id : 'original'
   keepLook()
   drawLook()
   drawHistory()
@@ -864,7 +867,7 @@ function planOf(t) {
   }
 }
 function cloudOffer(t) {
-  if (isText(t) || !t.prompt || !MODELS[t.model]) return null
+  if (isText(t) || !MODELS[t.model]) return null
   return { restore: () => { again(t); return planOf(t) }, run: (plan) => startRun('cloud', plan), cloud }
 }
 function fail(t, error, pay, cause) {
@@ -1040,7 +1043,6 @@ async function begin(plan, where, input, release, pressed) {
 $('go').addEventListener('click', () => startRun())
 async function startRun(where = state.where, retry = null) {
   const plan = retry ?? planNow()
-  if (!plan.prompt) return say(words('textToImageWriteFirst', 'Write a prompt first.'), true)
   if (where === 'local' && CLOUD_ONLY.includes(plan.model)) return say(words('textToImageCloudOnly', '{model} runs on Comfy Cloud only for now. Pick Comfy Cloud or another model.', { model: modelOf(plan.model).name }), true)
   await start(plan, where)
 }
@@ -1285,8 +1287,9 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30_000)
 }
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48)
-const titleOf = (t, i) => t.images[i].title || t.prompt
-const fileNameOf = (t, i) => `${slug(titleOf(t, i)) || 'image'}-${t.images[i].seed ?? i + 1}.png`
+const noPrompt = () => words('textToImageNoPrompt', 'No prompt')
+const titleOf = (t, i) => t.images[i].title || t.prompt || noPrompt()
+const fileNameOf = (t, i) => `${slug(t.images[i].title || t.prompt) || 'image'}-${t.images[i].seed ?? i + 1}.png`
 const tool = (name, label, onclick, attrs = {}) => dsButton({ variant: 'textonly', size: 'icon-sm', tooltip: label, 'aria-label': label, onclick, ...attrs }, icon(name))
 
 async function asPng(blob) {
@@ -1383,7 +1386,7 @@ function view(t, i) {
     h('div', { class: 'view' },
       shot,
       h('div', { class: 'view-side' },
-        h('p', {}, t.prompt),
+        t.prompt ? h('p', {}, t.prompt) : null,
         t.enhanced ? h('div', {}, words('textToImageEnhanced', 'Enhanced prompt'), h('p', {}, t.enhanced)) : null,
         h('dl', {}, ...rows.flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, value)])),
         dsButton({ 'data-wide': '', 'data-track': 'download', onclick: () => save(img.blob, fileNameOf(t, i)) }, copy('download')))))
@@ -1405,7 +1408,7 @@ function picCard(t, i) {
   const menu = nativeMenu({ variant: 'textonly', size: 'sm', label: words('textToImageMore', 'More') }, icon('more'))
   menu.entries = [
     { value: 'copy-image', label: words('textToImageCopyImage', 'Copy image') },
-    { value: 'copy-prompt', label: words('textToImageCopyPrompt', 'Copy prompt') },
+    ...(t.prompt ? [{ value: 'copy-prompt', label: words('textToImageCopyPrompt', 'Copy prompt') }] : []),
     ...(t.enhanced ? [{ value: 'copy-enhanced', label: words('textToImageCopyEnhanced', 'Copy enhanced prompt') }] : []),
     { value: 'rename', label: words('textToImageRename', 'Rename') }
   ]
@@ -1434,8 +1437,8 @@ const ghost = (t) => upNext(t)
 function genHead(t) {
   const m = modelOf(t.model)
   return h('div', { class: 'gen-head' },
-    h('p', { class: 'gen-prompt', title: t.prompt }, t.prompt),
-    h('div', { class: 'gen-acts' }, tool('copy', words('textToImageCopyPrompt', 'Copy prompt'), () => copyPrompt(t)), tool('use', words('textToImageUsePrompt', 'Use this prompt'), () => usePrompt(t))),
+    t.prompt ? h('p', { class: 'gen-prompt', title: t.prompt }, t.prompt) : h('p', { class: 'gen-prompt none' }, noPrompt()),
+    t.prompt ? h('div', { class: 'gen-acts' }, tool('copy', words('textToImageCopyPrompt', 'Copy prompt'), () => copyPrompt(t)), tool('use', words('textToImageUsePrompt', 'Use this prompt'), () => usePrompt(t))) : null,
     h('div', { class: 'gen-meta' }, h('span', { class: 'gen-chip' }, t.ratio), h('span', { class: 'gen-chip' }, `${m.name}${t.turbo ? ' Turbo' : ''}`), whereLabel(t), h('span', {}, ago(t.created))))
 }
 function genRow(t) {
