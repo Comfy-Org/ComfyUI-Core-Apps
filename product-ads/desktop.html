@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Product Ads · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
 <script type="module" src="/apps/ui/ui.js"></script>
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
@@ -13,7 +13,7 @@
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js"></script>
+<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
 <style>
   .card { overflow: hidden; }
   .shot { position: relative; aspect-ratio: 9 / 16; }
@@ -170,11 +170,11 @@ import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
 import { queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
-import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
+import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js?v=2026-11-30'
 import { localFile, localResults } from '/apps/lib/local-results.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
@@ -182,11 +182,11 @@ import { drawWords, dropWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { LOCAL_FILES, LOCAL_NODES, localFilmGraph, localWriterGraph } from '/apps/product-ads/local.js'
 import { adStores } from '/apps/product-ads/saved.js'
-import { createStage } from '/apps/lib/create.js'
+import { createStage } from '/apps/lib/create.js?v=2026-11-30'
 import { showTab } from '/apps/lib/tabs.js'
 import { mediaField, mediaZone } from '/apps/lib/media-input.js'
 import { assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
-import { byUser } from '/apps/lib/panel.js'
+import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
 import { keepText } from '/apps/lib/keep.js'
 import { appSamples, sampleFile, sampleValues } from '/apps/lib/samples.js'
 import { showExamples } from '/apps/lib/example-grid.js'
@@ -1143,11 +1143,11 @@ function onLive(runId, e, running = [...active.values()]) {
 
 $('go').addEventListener('click', () => startRun())
 async function startRun(where = state.where, same = () => true) {
-  if (active.size) return showTab('history')
+  const pressed = Date.now()
   let plan = null
   if (where === 'local' && desk) {
     try {
-      plan = await startPlan(desk)
+      plan = await startPlan(desk, () => runs.localBusy())
       if (!plan.boot) await openDesk(plan.local)
       if (!plan.boot && tooOld()) throw new Error(OLD())
     } catch (err) {
@@ -1160,7 +1160,7 @@ async function startRun(where = state.where, same = () => true) {
   if (needs.length && !desk) return say(copy('productAdsMissingFiles', { names: needs.map((m) => m.name).join(', ') }), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   await adding
-  if (active.size) return showTab('history')
+  if (runs.startedSince(pressed)) return showTab('history')
   if (!same()) return
   if (!state.product) return say('Add a photo of your product first.', true)
   const own = ownPromptNow()
@@ -1172,7 +1172,7 @@ async function startRun(where = state.where, same = () => true) {
   const ad = {
     id: `ad-${stamp}`, created: Date.now(), where, direction, shots: state.shots, length: state.length, ratio: state.ratio, state: 'waiting', runs: {}, pic: state.product.blob, v: 3, own: !!own,
     ...(where === 'local'
-      ? { prompt: own ? cleanLocal(own, state.length) : null, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0 }
+      ? { prompt: own ? cleanLocal(own, state.length) : null, needs, boot: !!plan?.boot, warm: !!plan?.warm, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0 }
       : { model: state.model, prompt: own ? (isOpen(state.model) ? cleanLocal(own, state.length) : tagImages(own)) : null })
   }
   ad.stage = stagesOf(ad)[0].id
@@ -1186,9 +1186,12 @@ async function startRun(where = state.where, same = () => true) {
   await drawHistory()
   const runner = runnerOf(ad)
   try {
+    if (!(await runs.turn(ad, plan?.ask?.build)) || ad.stopping || !job.live) return
+    ad.times = { [ad.stage]: Date.now() }
     if (ad.boot) {
       const stopEarly = ad.installing ? downloadWhileInstalling(desk, LOCAL_MODELS, (note) => { if (ad.stage !== 'setup') return; ad.note = note; drawLive(ad) }, () => job.live) : () => {}
       const started = await startDesk(desk, {
+        ask: plan.ask,
         onSetup: ({ frac, note }) => { if (ad.stage !== 'setup') return; ad.real = frac; ad.note = note; drawLive(ad) },
         onStart: () => { if (ad.state === 'waiting') move(ad, 'start') }
       }).finally(stopEarly)
@@ -1355,14 +1358,12 @@ async function makeLocalAd(t, job) {
 }
 
 function drawBusy() {
-  const busy = active.size > 0
   const panel = document.querySelector('.panel')
-  panel.classList.toggle('busy', busy)
-  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
+  panel.classList.toggle('busy', active.size > 0)
+  panel.dataset.runs = String(active.size)
+  const localGoing = [...active.values()].some((t) => t.where === 'local')
+  for (const id of ['addr', 'connect']) $(id).disabled = localGoing
   drawPartner()
-  for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
-  $('go').classList.toggle('working', busy)
-  $('go').firstChild.textContent = busy ? 'Generating ' : 'Generate '
 }
 
 const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
@@ -1431,7 +1432,7 @@ function liveCard(t) {
   card = h('figure', { class: 'card live', style: 'margin:0' },
     h('div', { class: 'live-pic' }, h('img', { src: urlOf(`${t.id}p`, t.pic), alt: '' }), h('span', { class: 'tag' }, tagOf(t))),
     h('div', { class: 'live-body' },
-      h('div', { class: 'live-head' }, h('b'), h('span', { class: 'live-left' })),
+      h('div', { class: 'live-head' }, h('b'), h('span', { class: 'live-left' }), h('comfy-button', { class: 'live-stop', size: 'md', hidden: '', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); leaveLine(t) } }, copy('stageCancel'))),
       h('p', { class: 'live-prompt' }, t.v === 3 ? t.direction || (t.own ? 'Your own prompt' : 'A studio ad from your photos') : titleOf(t)),
       h('div', { class: 'live-total' }, h('i')),
       h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.length} s`, `${t.shots} ${t.shots === 1 ? 'shot' : 'shots'}`, t.model].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
@@ -1449,9 +1450,18 @@ function drawLiveWords(t, card) {
     if (lb) lb.textContent = view.label(t, x)
   }
 }
+async function leaveLine(t) {
+  if (t.state !== 'waiting' || !t.inLine) return
+  t.stopping = true
+  runs.end(t)
+  await adStore.drop(t)
+  drawBusy()
+  return drawHistory()
+}
 function drawLive(t) {
   const card = liveCards.get(t.id)
   if (!card || t.state !== 'waiting') return
+  card.querySelector('.live-stop').hidden = !t.inLine
   const list = card.querySelector('.stages')
   if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
   const p = progressOf(t)
@@ -1493,7 +1503,7 @@ let bringing = false
 function bringLocalBack() {
   if (bringing || localReady || (!desk && state.where === 'local')) return
   bringing = true
-  ;(desk ? startPlan(desk).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {}).finally(() => { bringing = false })
+  ;(desk ? startPlan(desk, () => runs.localBusy()).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {}).finally(() => { bringing = false })
 }
 async function retryLocal() {
   if (localReady) return
@@ -1514,7 +1524,7 @@ async function drawHistory() {
       else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: t.stage === 'upload' ? 'The page closed before the upload finished.' : 'The page closed before it finished.', failedAt: t.stage }); saveAd(t) }
     }
     if (!stage.shows(t)) continue
-    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: titleOf(t), thumb: results.thumb(stored) }
+    const run = { id: t.id, created: t.created, where: t.where, why: t.error, inLine: () => t.inLine ?? false, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: titleOf(t), thumb: results.thumb(stored) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     shown.push({ ...run, view: h('div', {}, adCard(t)) })
   }
@@ -1559,7 +1569,7 @@ function priceItems() {
 }
 let priceTurn = 0
 function drawPartner() {
-  $('where').dataset.partnerModel = ($('where').dataset.runsOn || state.where) === 'cloud' && !isOpen(state.model) ? state.model : ''
+  $('where').dataset.partnerModel = state.where === 'cloud' && !isOpen(state.model) ? state.model : ''
 }
 async function drawPrice() {
   const turn = ++priceTurn

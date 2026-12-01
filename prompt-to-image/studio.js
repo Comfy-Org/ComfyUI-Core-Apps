@@ -1,4 +1,4 @@
-import { markLocalOff, startWhere } from '../lib/apps-build.js'
+import { markLocalOff, startWhere } from '../lib/apps-build.js?v=2026-11-30'
 import { blockWords, watchCloud } from '../lib/cloud-check.js'
 import { t } from '../lib/copy.js'
 import { openInComfy } from '../lib/open-in-comfy.js'

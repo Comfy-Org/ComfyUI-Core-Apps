@@ -17,6 +17,9 @@ export function adStores(app, takeStore) {
       await shared.save(t)
       if (t.v === 3) await studio.drop(t)
     },
+    async drop(t) {
+      await Promise.all([shared.drop(t), studio.drop(t)])
+    },
     async all() {
       const [later, first] = await Promise.all([shared.all(), studio.all()])
       const ads = new Map(later.map((t) => [t.id, t]))

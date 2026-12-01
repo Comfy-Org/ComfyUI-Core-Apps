@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Text to Image · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
 <script type="module" src="/apps/ui/ui.js"></script>
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
@@ -13,7 +13,7 @@
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js"></script>
+<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
 <style>
   .addr comfy-text-input { flex: 1; min-width: 0; }
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
@@ -47,6 +47,7 @@
   .layout-size comfy-slider { flex: 1; min-width: 0; }
   .feed-month { margin: 4px 2px 0; color: var(--muted-foreground); font-size: var(--text-ui); }
   .feed { display: flex; flex-direction: column; gap: 12px; }
+  .feed:focus { outline: none; }
   .gen { padding: 12px; border-radius: var(--radius-card); background: var(--secondary); }
   .gen-head { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 10px; }
   .gen-prompt { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-ui); text-overflow: ellipsis; white-space: nowrap; }
@@ -75,6 +76,8 @@
   @container (max-width: 112px) { .pic-info .pic-chip:not(.logo) { display: none; } }
   .pic.ghost { display: grid; place-items: center; }
   .pic.ghost .wait { position: absolute; inset: 0; }
+  .pic.ghost.queued { background: var(--card); }
+  .pic.ghost.queued .cs-spin { animation: none; border-style: dashed; border-color: var(--subtle-foreground); }
   .gen .fail { min-height: 120px; border-radius: var(--radius-card); }
   .gen-foot { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
   .feed-more { display: flex; justify-content: center; }
@@ -215,21 +218,22 @@ import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } fro
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
 import { memoryFail } from '/apps/lib/gpu-fit.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { stoppedCard } from '/apps/lib/stopped.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
 import { comboOptions } from '/apps/lib/object-info.js'
-import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js'
+import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js?v=2026-11-30'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { zoomable } from '/apps/lib/zoom.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
-import { createStage } from '/apps/lib/create.js'
+import { createStage } from '/apps/lib/create.js?v=2026-11-30'
 import { showTab } from '/apps/lib/tabs.js'
 import { showExamples } from '/apps/lib/example-grid.js'
-import { byUser } from '/apps/lib/panel.js'
+import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
 import { takeDrops } from '/apps/lib/media-input.js'
 import { attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { MODELS, READER_FILES, SAMPLERS, SCHEDULERS, buildGraph, describeGraph, enhanceGraph, sizeOf } from '/apps/text-to-image/models.js'
@@ -518,7 +522,7 @@ function onDownload(d) {
 async function getModels(t, alive) {
   for (const m of t.needs) {
     if (!alive()) return
-    const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
+    const r = await desk.localDownload(modelAsk(m, t))
     if (r?.state !== 'done') throw new Error(copy('productSwapDownloadYourself', { why: r?.error || copy('productSwapCouldNotDownload', { name: m.label }), file: m.name, folder: m.folder }))
   }
   await readLocalFiles()
@@ -860,6 +864,7 @@ function cloudOffer(t) {
   return { restore: () => { again(t); return planOf(t) }, run: (plan) => startRun('cloud', plan), cloud }
 }
 function fail(t, error, pay, cause) {
+  if (t.stopping) Object.assign(t, { stopped: true, endedAt: Date.now() })
   Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
@@ -869,7 +874,7 @@ async function finish(t) {
   if (isText(t)) {
     await dropTake(t)
     liveCards.delete(t.id)
-    if (t.state === 'failed') say(t.error || copy('removeBackgroundItFailed'), true)
+    if (t.state === 'failed') say(t.stopped ? '' : t.error || copy('removeBackgroundItFailed'), !t.stopped)
   } else await saveTake(t)
   drawBusy()
   drawHistory()
@@ -914,38 +919,44 @@ async function stopRun(t) {
 async function stopTake(t) {
   if (t.state !== 'waiting') return
   t.stopping = true
-  cancelStart(desk, t)
+  if (t.inLine) {
+    runs.end(t)
+    await takeDb.drop(t)
+    drawBusy()
+    return drawHistory()
+  }
+  cancelStart(desk, t, active.values())
   await stopRun(t)
   if (t.state === 'waiting') fail(t, copy('removeBackgroundStopped'))
 }
 
 function drawBusy() {
-  const busy = active.size > 0
   const panel = document.querySelector('.panel')
-  panel.classList.toggle('busy', busy)
-  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
-  for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
-  $('go').classList.toggle('working', busy)
-  $('go').firstChild.textContent = `${busy ? words('textToImageGoing', 'Generating') : words('textToImageGo', 'Generate')} `
+  panel.classList.toggle('busy', active.size > 0)
+  panel.dataset.runs = String(active.size)
+  const localGoing = [...active.values()].some((t) => t.where === 'local')
+  for (const id of ['addr', 'connect']) $(id).disabled = localGoing
 }
+const textGoing = () => [...active.values()].some(isText)
 
-let starting = null
+let startingText = null
 async function start(plan, where, input = null) {
-  if (active.size || starting) return showTab('history')
-  const mine = {}
-  starting = mine
-  const release = () => { if (starting === mine) starting = null }
+  if (isText(plan) && (startingText || textGoing())) return showTab('history')
+  const pressed = Date.now()
+  const mine = isText(plan) ? {} : null
+  if (mine) startingText = mine
+  const release = () => { if (mine && startingText === mine) startingText = null }
   try {
-    await begin(plan, where, input, release)
+    await begin(plan, where, input, release, pressed)
   } finally {
     release()
   }
 }
-async function begin(plan, where, input, release) {
+async function begin(plan, where, input, release, pressed) {
   let boot = null
   if (where === 'local' && desk) {
     try {
-      boot = await startPlan(desk)
+      boot = await startPlan(desk, () => runs.localBusy())
       if (!boot.boot) await openDesk(boot.local)
     } catch (err) {
       return say(err.message, true)
@@ -963,10 +974,11 @@ async function begin(plan, where, input, release) {
   if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: needs.map((m) => m.name).join(', ') }), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   say('')
+  if (runs.startedSince(pressed)) return showTab('history')
   const runner = where === 'cloud' ? cloud : here
   const take = {
     ...plan, id: `take-${Date.now().toString(36)}`, created: Date.now(), where,
-    needs, boot: !!boot?.boot, setup: !!boot?.setup, installing: !!boot?.installing, setupBytes: boot?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    needs, boot: !!boot?.boot, warm: !!boot?.warm, setup: !!boot?.setup, installing: !!boot?.installing, setupBytes: boot?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -978,9 +990,12 @@ async function begin(plan, where, input, release) {
   showTab('history')
   await drawHistory()
   try {
+    if (!(await runs.turn(take, boot?.ask?.build)) || take.stopping || !job.live) return
+    take.times = { [take.stage]: Date.now() }
     if (take.boot) {
       const stopEarly = take.installing ? downloadWhileInstalling(desk, filesFor(take), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
       const started = await startDesk(desk, {
+        ask: boot.ask,
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
       }).finally(stopEarly)
@@ -1020,7 +1035,6 @@ async function begin(plan, where, input, release) {
 
 $('go').addEventListener('click', () => startRun())
 async function startRun(where = state.where, retry = null) {
-  if (active.size) return showTab('history')
   const plan = retry ?? planNow()
   if (!plan.prompt) return say(words('textToImageWriteFirst', 'Write a prompt first.'), true)
   if (where === 'local' && CLOUD_ONLY.includes(plan.model)) return say(words('textToImageCloudOnly', '{model} runs on Comfy Cloud only for now. Pick Comfy Cloud or another model.', { model: modelOf(plan.model).name }), true)
@@ -1042,7 +1056,7 @@ async function shrink(file) {
 }
 const describeChoice = latestChoice()
 async function describe(file) {
-  if (!file || active.size) return
+  if (!file || textGoing()) return
   if (!/^image\//.test(file.type)) return say(words('textToImageDescribeUnreadable', 'That file could not be read as an image.'), true)
   if (file.size > MAX_DESCRIBE_BYTES) return say(words('textToImageDescribeTooBig', 'That image is over 50 MB. Pick a smaller one.'), true)
   const where = state.where
@@ -1059,7 +1073,7 @@ async function describe(file) {
   if (!chosen()) return
   await start({ kind: 'describe', name: file.name, count: 1 }, where, small)
 }
-$('describe').addEventListener('click', () => { if (!active.size) $('describeFile').click() })
+$('describe').addEventListener('click', () => { if (!textGoing()) $('describeFile').click() })
 $('describeFile').addEventListener('change', (e) => {
   const file = e.target.files?.[0]
   e.target.value = ''
@@ -1080,7 +1094,7 @@ function sayUndo(text, before) {
   $('status').replaceChildren(text, ' ', undo)
 }
 $('enhance').addEventListener('click', async () => {
-  if (active.size) return showTab('history')
+  if (textGoing()) return showTab('history')
   const prompt = state.prompt.trim()
   if (!prompt) return say(words('textToImageWriteFirst', 'Write a prompt first.'), true)
   await start({ kind: 'enhance', prompt, count: 1 }, state.where)
@@ -1411,7 +1425,10 @@ function picCard(t, i) {
   card.addEventListener('keydown', (e) => { if (!inViewer() && e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); view(t, i) } })
   return card
 }
-const ghost = (t) => h('figure', { class: 'card pic ghost', style: `--pic-ratio:${ratioOf(t)}`, 'aria-hidden': 'true' }, h('div', { class: 'wait' }))
+const upNext = (t) => [...active.values()].some((x) => x.state === 'waiting' && x.created < t.created)
+const ghost = (t) => upNext(t)
+  ? h('figure', { class: 'card pic ghost queued', style: `--pic-ratio:${ratioOf(t)}`, 'aria-hidden': 'true' }, h('span', { class: 'cs-spin' }))
+  : h('figure', { class: 'card pic ghost', style: `--pic-ratio:${ratioOf(t)}`, 'aria-hidden': 'true' }, h('div', { class: 'wait' }, h('span', { class: 'cs-spin' })))
 function genHead(t) {
   const m = modelOf(t.model)
   return h('div', { class: 'gen-head' },
@@ -1424,8 +1441,8 @@ function genRow(t) {
   if (t.state === 'failed') {
     const where = stagesOf(t).find((x) => x.id === t.failedAt)
     return h('section', { class: 'gen', 'data-take': t.id }, genHead(t),
-      memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))),
-      h('div', { class: 'gen-foot' }, h('comfy-button', { size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), h('comfy-button', { size: 'sm', onclick: () => forget(t) }, deleteWord())))
+      (t.stopped ? stoppedCard({ again: MODELS[t.model] ? () => { again(t); $('go').click() } : null, runsShowIn: $('feed') }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))),
+      h('div', { class: 'gen-foot' }, t.stopped ? null : h('comfy-button', { size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), h('comfy-button', { size: 'sm', onclick: () => forget(t) }, deleteWord())))
   }
   return h('section', { class: 'gen', 'data-take': t.id }, genHead(t), h('div', { class: 'gen-pics' }, ...(t.images ?? []).map((_, i) => picCard(t, i))))
 }
@@ -1437,7 +1454,7 @@ let broughtBack = false
 function bringLocalBack() {
   if (broughtBack || localReady || (!desk && state.where === 'local')) return
   broughtBack = true
-  ;(desk ? startPlan(desk).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
+  ;(desk ? startPlan(desk, () => runs.localBusy()).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
 }
 const PAGE = 30
 let shownRows = PAGE
@@ -1455,7 +1472,7 @@ async function drawHistory() {
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: copy('removeBackgroundPageClosed'), failedAt: t.stage }); isText(t) ? dropTake(t) : saveTake(t) }
     }
     if (!stage.shows(t)) continue
-    if (t.state === 'waiting') waiting.push({ id: t.id, created: t.created, state: 'waiting', title: whatOf(t), thumb: results.thumb(stored), live: liveCard(t) })
+    if (t.state === 'waiting') waiting.push({ id: t.id, created: t.created, where: t.where, inLine: () => t.inLine ?? false, state: 'waiting', title: whatOf(t), thumb: results.thumb(stored), live: liveCard(t) })
     if (isText(t)) continue
     if (t.state === 'done' && t.images?.some((x) => !x.blob)) t.images = t.images.filter((x) => x.blob)
     if (t.state === 'done' && !t.images?.length) continue

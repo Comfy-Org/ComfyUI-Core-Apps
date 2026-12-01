@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Extend the Picture · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
 <script type="module" src="/apps/ui/ui.js"></script>
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
@@ -13,7 +13,7 @@
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js"></script>
+<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
 <style>
   .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .pair.ratio-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
@@ -278,26 +278,27 @@
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { memoryFail } from '/apps/lib/gpu-fit.js'
+import { stoppedCard } from '/apps/lib/stopped.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereText } from '/apps/lib/where.js'
-import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js'
+import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js?v=2026-11-30'
 import { localFile, localResults } from '/apps/lib/local-results.js'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
-import { createStage } from '/apps/lib/create.js'
+import { createStage } from '/apps/lib/create.js?v=2026-11-30'
 import { showTab } from '/apps/lib/tabs.js'
 import { addSamples, examplesAsSamples, sampleAsFile } from '/apps/lib/media-input.js'
 import { addRecent, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
-import { byUser } from '/apps/lib/panel.js'
+import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
 import { keepText } from '/apps/lib/keep.js'
 import { t as copy } from '/apps/lib/copy.js'
 import { showExamples } from '/apps/lib/example-grid.js'
@@ -749,7 +750,7 @@ function onDownload(d) {
 }
 async function getModels(t) {
   for (const m of t.needs) {
-    const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
+    const r = await desk.localDownload(modelAsk(m, t))
     if (r?.state !== 'done') throw new Error(r?.error || `Couldn't download ${m.label}.`)
   }
   await readLocalFiles()
@@ -1308,7 +1309,7 @@ function drawEditor() {
   for (const b of frameTools) b.toggleAttribute('disabled', !can[b.dataset.act])
 }
 function grab(e, kind, v) {
-  if (!picture || active.size || e.button) return
+  if (!picture || e.button) return
   if (kind === 'move' && pads.l + pads.r + pads.t + pads.b === 0) return
   e.preventDefault()
   e.currentTarget.setPointerCapture(e.pointerId)
@@ -1359,7 +1360,7 @@ function letGo() {
 function nudgeEdge(e, s, v) {
   const out = { l: 'ArrowLeft', t: 'ArrowUp', r: 'ArrowRight', b: 'ArrowDown' }[s]
   const back = { l: 'ArrowRight', t: 'ArrowDown', r: 'ArrowLeft', b: 'ArrowUp' }[s]
-  if (!picture || active.size || (e.key !== out && e.key !== back)) return
+  if (!picture || (e.key !== out && e.key !== back)) return
   e.preventDefault()
   const size = s === 'l' || s === 'r' ? picture.w : picture.h
   const by = Math.max(1, Math.round(size * (e.shiftKey ? 0.1 : 0.02)))
@@ -1372,7 +1373,7 @@ function nudgeEdge(e, s, v) {
 }
 function nudgeCorner(e, v) {
   const out = e.key === 'ArrowUp' || e.key === 'ArrowRight', back = e.key === 'ArrowDown' || e.key === 'ArrowLeft'
-  if (!picture || active.size || (!out && !back)) return
+  if (!picture || (!out && !back)) return
   e.preventDefault()
   const by = e.shiftKey ? 0.1 : 0.03
   const before = snapshot()
@@ -1393,7 +1394,7 @@ const ACTS = {
 }
 for (const b of frameTools)
   b.addEventListener('click', () => {
-    if (!picture || active.size) return
+    if (!picture) return
     const act = b.dataset.act
     if (act === 'undo') step(past, future)
     else if (act === 'redo') step(future, past)
@@ -1406,7 +1407,7 @@ for (const b of frameTools)
     if (b.closest('.panel')) openStage()
   })
 addEventListener('keydown', (e) => {
-  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || !picture || active.size) return
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || !picture) return
   if (e.target.closest?.('input, textarea, select, comfy-text-input, comfy-textarea, comfy-select')) return
   e.preventDefault()
   if (e.shiftKey) step(future, past)
@@ -1544,6 +1545,7 @@ function askNow() {
   }
 }
 function fail(t, error, pay, cause) {
+  if (t.stopping) Object.assign(t, { stopped: true, endedAt: Date.now() })
   Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
@@ -1551,7 +1553,7 @@ async function finish(t) {
   runs.end(t)
   wakes.get(t.id)?.()
   if (isText(t)) liveCards.delete(t.id)
-  if (isText(t) && t.state === 'failed') say(t.error || 'It failed.', true)
+  if (isText(t) && t.state === 'failed' && !t.stopped) say(t.error || 'It failed.', true)
   try {
     if (spent(t)) await dbOf(t).drop(t)
     else await saveTake(t)
@@ -1600,19 +1602,23 @@ async function stopRun(t) {
 async function stopTake(t) {
   if (t.state !== 'waiting') return
   t.stopping = true
-  cancelStart(desk, t)
+  if (t.inLine) {
+    runs.end(t)
+    await takeDb.drop(t)
+    drawBusy()
+    return drawHistory()
+  }
+  cancelStart(desk, t, active.values())
   await stopRun(t)
   if (t.state === 'waiting') fail(t, 'You stopped it.')
 }
 
 function drawBusy() {
-  const busy = active.size > 0
   const panel = document.querySelector('.panel')
-  panel.classList.toggle('busy', busy)
-  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
-  for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
-  $('go').classList.toggle('working', busy)
-  $('go').firstChild.textContent = busy ? 'Extending ' : 'Extend '
+  panel.classList.toggle('busy', active.size > 0)
+  panel.dataset.runs = String(active.size)
+  const localGoing = [...active.values()].some((t) => t.where === 'local')
+  for (const id of ['addr', 'connect']) $(id).disabled = localGoing
 }
 
 const shapeText = (t) => {
@@ -1634,14 +1640,14 @@ function checkInputs(ask, where, engine) {
 
 $('go').addEventListener('click', () => startRun())
 async function startRun(where = state.where, engine = engineFor(where), retry = null) {
-  if (active.size) return showTab('history')
+  const pressed = Date.now()
   const ask = retry ?? askNow()
   const bad = checkInputs(ask, where, engine)
   if (bad) return say(bad, true)
   let plan = null
   if (where === 'local' && desk) {
     try {
-      plan = await startPlan(desk)
+      plan = await startPlan(desk, () => runs.localBusy())
       if (!plan.boot && !localReady) await openDesk(plan.local)
     } catch (err) {
       return say(err.message, true)
@@ -1654,11 +1660,11 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
   say('')
   const runner = where === 'cloud' ? cloud : here
   const input = ask.input ?? (await sendable(ask.picture, ask.settings.frame))
-  if (active.size) return showTab('history')
+  if (runs.startedSince(pressed)) return showTab('history')
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, engine, ...ask.settings, seed: Math.floor(Math.random() * 2 ** 31),
     model: engine === 'ideogram' ? IDEOGRAM_NAME : RECIPE[kindOf(engine, where)].name, input, inExt: input.type === 'image/png' ? 'png' : ask.inExt,
-    needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    needs, boot: !!plan?.boot, warm: !!plan?.warm, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -1669,9 +1675,12 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
   showTab('history')
   await drawHistory()
   try {
+    if (!(await runs.turn(take, plan?.ask?.build)) || take.stopping || !job.live) return
+    take.times = { [take.stage]: Date.now() }
     if (take.boot) {
       const stopEarly = take.installing ? downloadWhileInstalling(desk, localFor(take), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
       const started = await startDesk(desk, {
+        ask: plan.ask,
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
       }).finally(stopEarly)
@@ -1957,7 +1966,7 @@ let broughtBack = false
 function bringLocalBack() {
   if (broughtBack || localReady || (!desk && state.where === 'local')) return
   broughtBack = true
-  ;(desk ? startPlan(desk).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
+  ;(desk ? startPlan(desk, () => runs.localBusy()).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
 }
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
@@ -1973,7 +1982,7 @@ async function drawHistory() {
     }
     if (spent(t)) continue
     if (!board.shows(t)) continue
-    const run = { id: t.id, created: t.created, title: summaryOf(t), thumb: results.thumb(t) }
+    const run = { id: t.id, created: t.created, where: t.where, why: t.error, stopped: t.stopped ?? false, endedAt: t.endedAt, inLine: () => t.inLine ?? false, title: summaryOf(t), thumb: results.thumb(t) }
     if (t.state === 'waiting') { shown.push({ ...run, state: 'waiting', live: liveCard(t) }); continue }
     const where = whereText(t)
     const meta = [h('span', {}, ago(t.created)), h('span', {}, t.model ?? '')]
@@ -1986,8 +1995,8 @@ async function drawHistory() {
     }
     if (t.state === 'failed' || !t.pictures?.length) {
       const stage = stagesOf(t).find((x) => x.id === t.failedAt)
-      shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.', payLink(t.pay))), where ? h('span', { class: 'tag' }, where) : null),
-        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input && !isText(t) ? h('comfy-button', { class: 'first', size: 'sm', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
+      shown.push({ ...run, state: 'failed', view: h('div', {}, h('figure', { class: 'card' }, h('div', { class: 'shot' }, (t.stopped ? stoppedCard({ again: t.input && !isText(t) ? () => again(t, true) : null }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, stage ? h('b', {}, `Stopped at: ${stage.label}`) : null, t.error || 'It failed.', payLink(t.pay))), where ? h('span', { class: 'tag' }, where) : null),
+        h('figcaption', { class: 'cap' }, h('p', {}, summaryOf(t)), h('div', {}, ...meta, t.input && !isText(t) && !t.stopped ? h('comfy-button', { class: 'first', size: 'sm', onclick: () => again(t, false) }, 'Set it up again') : null)))) })
       continue
     }
     const cards = []

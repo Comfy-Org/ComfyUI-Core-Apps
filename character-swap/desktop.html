@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Character Swap · Comfy</title>
-<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/lib/app.css?v=2026-11-30">
 <script type="module" src="/apps/ui/ui.js"></script>
 <script type="module" src="/apps/lib/tabs.js"></script>
 <script type="module" src="/apps/lib/zoom.js"></script>
@@ -13,7 +13,7 @@
 <script type="module" src="/apps/lib/outputs.js"></script>
 <script type="module" src="/apps/lib/examples.js"></script>
 <script type="module" src="/apps/lib/how.js"></script>
-<script type="module" src="/apps/lib/panel.js"></script>
+<script type="module" src="/apps/lib/panel.js?v=2026-11-30"></script>
 <style>
   .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
   .trim-rail { position: relative; height: 100%; }
@@ -197,25 +197,26 @@
 <script type="module">
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { holdInputs, memoryFail } from '/apps/lib/gpu-fit.js'
+import { stoppedCard } from '/apps/lib/stopped.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js?v=2026-11-30'
 import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel, whereText } from '/apps/lib/where.js'
-import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
+import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js?v=2026-11-30'
 import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
 import { drawWords, fillCopy, t as copy } from '/apps/lib/copy.js'
 import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
 import { cutPart } from '/apps/lib/clip-cut.js'
 import { comfyFileAttr } from '/apps/lib/outputs.js'
 import { localFile, localResults } from '/apps/lib/local-results.js'
-import { createStage } from '/apps/lib/create.js'
+import { createStage } from '/apps/lib/create.js?v=2026-11-30'
 import { showTab } from '/apps/lib/tabs.js'
-import { byUser } from '/apps/lib/panel.js'
+import { byUser } from '/apps/lib/panel.js?v=2026-11-30'
 import { keepText } from '/apps/lib/keep.js'
 import { popoverFor } from '/apps/lib/try-examples.js'
 import { addSamples, mediaActions, mediaField, mediaZone, takeDrops } from '/apps/lib/media-input.js'
@@ -650,7 +651,7 @@ function onDownload(d) {
 async function getModels(t) {
   for (const m of t.needs) {
     if (t.stopping) return
-    const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
+    const r = await desk.localDownload(modelAsk(m, t))
     if (r?.state !== 'done') throw new Error(`${r?.error || `Couldn't download ${m.label}.`} Download ${m.name} into models/${m.folder} of your ComfyUI, then try again.`)
   }
   await readLocalFiles()
@@ -1170,6 +1171,7 @@ const cloudOffer = () => ({
   cloud
 })
 function fail(t, error, pay, cause) {
+  if (t.stopping) Object.assign(t, { stopped: true, endedAt: Date.now() })
   Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
@@ -1241,24 +1243,28 @@ async function stopRun(t) {
 async function stopTake(t) {
   if (t.state !== 'waiting') return
   t.stopping = true
-  cancelStart(desk, t)
+  if (t.inLine) {
+    runs.end(t)
+    await takeDb.drop(t)
+    drawBusy()
+    return drawHistory()
+  }
+  cancelStart(desk, t, active.values())
   await stopRun(t)
   if (t.state === 'waiting') fail(t, 'You stopped it.')
 }
 
 function drawBusy() {
-  const busy = active.size > 0
   const panel = document.querySelector('.panel')
-  panel.classList.toggle('busy', busy)
-  $('where').dataset.runsOn = [...active.values()][0]?.where ?? ''
-  for (const n of panel.children) if (n.id !== 'go' && n.id !== 'status') n.inert = busy
-  $('go').classList.toggle('working', busy)
-  $('go').firstChild.textContent = busy ? 'Generating ' : 'Generate '
+  panel.classList.toggle('busy', active.size > 0)
+  panel.dataset.runs = String(active.size)
+  const localGoing = [...active.values()].some((t) => t.where === 'local')
+  for (const id of ['addr', 'connect']) $(id).disabled = localGoing
 }
 
 $('go').addEventListener('click', () => { settle(); startRun() })
 async function startRun(where = state.where, same = () => true) {
-  if (active.size) return showTab('history')
+  const pressed = Date.now()
   const { model } = state
   if (!canRun(model, where)) return say(`${modelOf(model)[where]}.`, true)
   if (!state.clip) return say('Add a clip first.', true)
@@ -1269,10 +1275,15 @@ async function startRun(where = state.where, same = () => true) {
   if (!prompt) return say('Say what to do.', true)
   if (where === 'local' && !CLIP_EXT.test(state.clip.name)) return say('Pick an MP4, MOV or WEBM clip to run on this computer.', true)
   if (where === 'local' && state.refs.some((f) => f.blob.size > 50_000_000)) return say('Pick pictures under 50 MB to run on this computer.', true)
+  const secs = seconds()
+  const clip = state.clip
+  const from = tenth(state.start)
+  const others = [...state.refs]
+  const quality = state.quality
   let plan = null
   if (where === 'local' && desk) {
     try {
-      plan = await startPlan(desk)
+      plan = await startPlan(desk, () => runs.localBusy())
       if (!plan.boot && !localReady) await openDesk(plan.local)
       if (!plan.boot && tooOld(model)) throw new Error(OLD(model))
     } catch (err) {
@@ -1286,17 +1297,13 @@ async function startRun(where = state.where, same = () => true) {
   if (usesCredits(model, where) && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
   if (where === 'local' && modelOf(model).partner && (await runs.auth().catch(() => null))?.kind !== 'account') return say(`Sign in to your Comfy account to run ${modelOf(model).name} on This computer.`, true)
   say('')
-  if (active.size) return showTab('history')
+  if (runs.startedSince(pressed)) return showTab('history')
   if (!same()) return
   const stamp = Date.now().toString(36)
-  const secs = seconds()
-  const clip = state.clip
-  const from = tenth(state.start)
-  const others = state.refs
   const take = {
     id: `take-${stamp}`, created: Date.now(), where, model, prompt, secs, length: secs, start: from,
-    quality: state.quality,
-    pic: state.refs[0]?.blob ?? null, needs, boot: !!plan?.boot, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
+    quality,
+    pic: others[0]?.blob ?? null, needs, boot: !!plan?.boot, warm: !!plan?.warm, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0,
     bytes0: [clip, ...others].reduce((n, f) => n + f.blob.size, 0), state: 'waiting'
   }
   take.stage = stagesOf(take)[0].id
@@ -1310,9 +1317,12 @@ async function startRun(where = state.where, same = () => true) {
   await drawHistory()
   const runner = where === 'cloud' ? cloud : here
   try {
+    if (!(await runs.turn(take, plan?.ask?.build)) || take.stopping || !job.live) return
+    take.times = { [take.stage]: Date.now() }
     if (take.boot) {
       const stopEarly = take.installing ? downloadWhileInstalling(desk, LOCAL_FILES[model] ?? [], (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
       const started = await startDesk(desk, {
+        ask: plan.ask,
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
       }).finally(stopEarly)
@@ -1362,7 +1372,7 @@ async function startRun(where = state.where, same = () => true) {
     }
     move(take, 'queue')
     drawLive(take)
-    take.graph = graphOf(model, { where, clipName: part.uploaded[slot], start: offset, length: secs, w: clip.w, h: clip.h, quality: state.quality, refNames: state.refs.map((r) => r.uploaded[slot]), prompt, seed: Math.floor(Math.random() * 2 ** 31) })
+    take.graph = graphOf(model, { where, clipName: part.uploaded[slot], start: offset, length: secs, w: clip.w, h: clip.h, quality: take.quality, refNames: others.map((r) => r.uploaded[slot]), prompt, seed: Math.floor(Math.random() * 2 ** 31) })
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model, partner: where === 'local' && !!modelOf(take.model).partner }), lateRun(take))
@@ -1522,7 +1532,7 @@ let broughtBack = false
 function bringLocalBack() {
   if (broughtBack || localReady || (!desk && state.where === 'local')) return
   broughtBack = true
-  ;(desk ? startPlan(desk).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
+  ;(desk ? startPlan(desk, () => runs.localBusy()).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
 }
 async function drawHistory() {
   const takes = (await allTakes()).sort((a, b) => b.created - a.created)
@@ -1537,7 +1547,7 @@ async function drawHistory() {
       else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: 'The page closed before it finished.', failedAt: t.stage }); saveTake(t) }
     }
     if (!stage.shows(t)) continue
-    const run = { id: t.id, created: t.created, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: captionOf(t), thumb: results.thumb(stored) }
+    const run = { id: t.id, created: t.created, where: t.where, why: t.error, stopped: t.stopped ?? false, endedAt: t.endedAt, inLine: () => t.inLine ?? false, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: captionOf(t), thumb: results.thumb(stored) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t), wait: () => waitLines(t) }); continue }
     const tag = h('span', { class: 'tag' }, tagText(t))
     let shot
@@ -1549,7 +1559,7 @@ async function drawHistory() {
       dock = resultDock(t, result, pair)
     } else {
       const at = stagesOf(t).find((x) => x.id === t.failedAt)
-      shot = h('div', { class: 'shot' }, memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
+      shot = h('div', { class: 'shot' }, (t.stopped ? stoppedCard() : null) ?? memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, at ? h('b', {}, `Stopped at: ${labelOf(at, t)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
     }
     shown.push({ ...run, view: h('div', {}, h('figure', { class: 'card', style: 'margin:0' }, shot, dock,
       h('figcaption', { class: 'cap' }, h('p', {}, captionOf(t)), h('div', {}, h('span', {}, ago(t.created)), whereLabel(t), h('span', {}, modelOf(t.model).name), h('span', {}, `${t.secs} s`),
