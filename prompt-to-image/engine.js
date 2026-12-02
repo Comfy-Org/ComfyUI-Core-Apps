@@ -1,4 +1,5 @@
 import { localDesk } from '../lib/apps-build.js'
+import { instanceDesk } from './local-instances.js'
 import { comboOptions } from '../lib/object-info.js'
 import { readMessage } from '../lib/live.js'
 import { failStep, reportRunFailures } from '../lib/track.js'
@@ -128,19 +129,19 @@ async function connection(options, controls) {
     const client = await cloudConnection(controls?.status, controls?.signal)
     return reportRunFailures(client, 'cloud')
   }
-  return reportRunFailures(comfyClient(localDesk(), options.address ?? localAddress), 'local')
+  return reportRunFailures(comfyClient(instanceDesk(localDesk(), options.build), options.address ?? localAddress), 'local')
 }
 
-async function modelFiles(client, folder) {
-  const [loader, field] = loaders[folder]
+async function modelFiles(client, folder, filename, loader = loaders[folder][0]) {
+  const [, field] = loaders[folder]
   const info = await client.nodeInfo(loader)
   if (!info) throw new Error(loader + ' is unavailable on the selected destination.')
   const choices = comboOptions(info.input?.required?.[field])
-  return client.cloud ? [...new Set([...choices, ...(await client.files(folder))])] : choices
+  return client.cloud ? client.files(folder, choices, filename) : choices
 }
 
-export async function installedLoras(where) {
-  const client = await connection({ where })
+export async function installedLoras(where, build) {
+  const client = await connection({ where, build })
   await ensureRunning(client.desktop)
   return modelFiles(client, 'loras')
 }
@@ -179,7 +180,7 @@ export async function render(options, controls) {
   }
   const filenames = {},
     missing = []
-  if (options.loras?.length) {
+  if (!client.cloud && options.loras?.length) {
     const available = await modelFiles(client, 'loras')
     const missingLora = options.loras.find(({ name }) => !available.includes(name))
     if (missingLora)
@@ -197,18 +198,14 @@ export async function render(options, controls) {
       if (clipTypes.length && !clipTypes.includes(model.clip))
         throw new Error(model.label + ' needs a newer ComfyUI build on this destination.')
     }
-    const names = await modelFiles(client, file.folder)
+    const loader = file.folder === 'loras' ? 'LoraLoaderModelOnly' : undefined
+    const names = await modelFiles(client, file.folder, file.name, loader)
     const match = installedFilename(names, [file.name, ...(file.aliases ?? [])])
+    // Cloud validates the preset filename on submission even when its catalogs omit it.
     if (match) filenames[file.name] = match
-    else missing.push(file)
+    else if (!client.cloud) missing.push(file)
   }
   if (missing.length) {
-    if (client.cloud)
-      throw new Error(
-        model.label +
-          ' is unavailable in this Cloud workspace. Missing: ' +
-          missing.map((file) => file.name).join(', '),
-      )
     if (!approvedDuringInstall) await confirmFiles(desktop, missing, controls)
     await downloadFiles(desktop, missing, controls)
   }

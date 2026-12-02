@@ -4,7 +4,7 @@ import { ModelSetupCancelled } from './engine.js'
 import { setMeter } from './run-progress.js'
 
 // Preserve click order through setup and uploads. ComfyUI owns scheduling as soon as it returns a prompt ID.
-export function mountQueue($, report, onCount, projectSignal) {
+export function mountQueue($, report, onCount, projectSignal, buildName) {
   const panel = $('queue-panel')
   const list = $('jobs')
   const title = $('activity-job')
@@ -45,11 +45,14 @@ export function mountQueue($, report, onCount, projectSignal) {
     const state = document.createElement('small')
     const button = document.createElement('button')
     const job = { row, where, group, controller, waiting: true, fraction: null }
-    title.textContent = title.title = (where === 'cloud' ? 'Comfy Cloud · ' : 'This computer · ') + label
+    const destination = where === 'cloud' ? 'Comfy Cloud' : (options.build && buildName(options.build)) || 'This computer'
+    title.textContent = title.title = destination + ' · ' + label
     state.textContent = preparing.has(where) ? 'Waiting to submit…' : 'Preparing…'
     const activity = track?.(cancel)
     activity?.update(state.textContent, null, true)
     button.type = 'button'
+    button.className = 'ds-button'
+    button.setAttribute('data-size', 'sm')
     button.textContent = 'Cancel'
     button.setAttribute('aria-label', 'Cancel ' + label)
     function cancel() {
@@ -132,7 +135,8 @@ export function mountQueue($, report, onCount, projectSignal) {
         if (retryable) {
           const retry = document.createElement('button')
           retry.type = 'button'
-          retry.className = 'retry-job'
+          retry.className = 'ds-button retry-job'
+          retry.setAttribute('data-size', 'sm')
           retry.textContent = where === 'cloud' ? 'Retry on Cloud' : 'Retry'
           retry.title = 'Queue this run again with its original settings'
           retry.onclick = () => {

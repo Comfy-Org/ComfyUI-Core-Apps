@@ -42,6 +42,7 @@ const mossTurboLora = lora('comfyanonymous/rehost_MOSS', 'moss_sft_4step_lora_lv
 const mossTurboSigmas = [1.0000, 0.9100, 0.7170, 0.0240, 0.0000]
 const mossSft = {
   label: 'MOSS SFT',
+  logo: '/icons/ai-models/moss.svg',
   family: 'moss',
   example:
     'A screenprinted travel poster of a mountain lake at sunrise. Pine trees frame the water, a yellow canoe rests on the shore, and the title reads “LAKE DAY” in cream letters.',
@@ -79,6 +80,7 @@ export const models = {
   },
   qwen: {
     label: 'Qwen Image 2.1',
+    logo: '/icons/ai-models/qwen.svg',
     maxEditImages: 16,
     example:
       'A sunlit greenhouse filled with potted herbs, terracotta tiles and handwritten plant labels, photographed on a quiet spring morning.',
@@ -94,6 +96,7 @@ export const models = {
   },
   minimax: {
     label: 'MiniMax H3 Image',
+    logo: '/icons/ai-models/minimax.svg',
     maxEditImages: 100,
     example:
       'A colorful paper-cut illustration of a lighthouse above a calm blue bay, with tiny sailboats and a clear sky.',
@@ -123,6 +126,7 @@ export const models = {
   },
   'krea2-turbo': {
     label: 'Krea 2 Turbo',
+    logo: '/icons/ai-models/krea.svg',
     example:
       'A kingfisher lands on a willow branch above a quiet river. Its blue wings catch the morning light, and a single ripple breaks the reflection below. Close-up wildlife photograph.',
     modes: ['create'],
@@ -313,10 +317,12 @@ export function regenerationSettings(entry, selected, seed) {
   const { model, where } = selected
   const edit = recipeMode(entry) === 'edit' && models[model].modes.includes('edit')
   const sameModel = currentImageModel(original.model) === model && (original.where ?? 'local') === where
+    && (!original.build || original.build === selected.build)
   return {
     ...original,
     model,
     where,
+    build: selected.build,
     mode: edit ? 'edit' : 'create',
     negativePrompt: scopedNegativePrompt(selected, original),
     steps: selected.steps,

@@ -9,13 +9,6 @@ input[type='number'],
 [contenteditable='true'] {
   user-select: text;
 }
-button,
-input,
-select,
-textarea,
-summary {
-  font: inherit;
-}
 #lora-stack {
   list-style: none;
   margin: 0;
@@ -45,60 +38,29 @@ summary {
   margin-left: 4px;
   padding: 5px;
 }
-#lora-note,
-#lora-refresh,
-#lora-stack button {
-  font-size: 12px;
-}
 #lora-note {
+  font-size: 12px;
   margin: 8px 0;
   color: var(--muted-foreground);
-}
-button,
-select,
-summary {
-  cursor: pointer;
 }
 button,
 a {
   touch-action: manipulation;
 }
-button {
-  color: inherit;
-  background: var(--secondary);
-  border: 0;
-  border-radius: var(--radius-control);
-  padding: 6px 10px;
-  font-weight: 500;
-}
-button:hover:enabled {
-  background: var(--accent);
-}
-button:disabled {
-  opacity: 0.37;
-  cursor: default;
-}
-button:focus-visible,
 a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+.version:focus-visible,
+.board-photo:focus-visible,
+.source-link:focus-visible,
+#prompt-sources button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-button[aria-pressed='true'] {
-  color: var(--foreground);
 }
 [hidden] {
   display: none !important;
 }
 .top-actions {
   flex-wrap: wrap;
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 .wrap {
   grid-template-columns: minmax(0, 1fr);
@@ -160,21 +122,12 @@ button[aria-pressed='true'] {
 .toolbar-field select {
   width: auto;
   max-width: 250px;
-  font-size: 13px;
 }
 .toolbar-field > span {
   white-space: nowrap;
 }
 .run-destination {
   margin-left: auto;
-}
-.top .tabs button {
-  background: transparent;
-  white-space: nowrap;
-}
-.top .tabs button[aria-selected='true'] {
-  background: var(--accent);
-  color: var(--foreground);
 }
 .workspace {
   position: relative;
@@ -227,12 +180,7 @@ h2 {
   overflow: hidden;
 }
 .zoom button {
-  font-size: 12px;
-  padding: 5px 9px;
-  border: 0;
-  background: none;
   border-radius: 0;
-  min-width: 24px;
 }
 #back-to-board {
   position: absolute;
@@ -277,14 +225,6 @@ h2 {
   display: flex;
   gap: 4px;
 }
-.prompt-source-actions button {
-  padding: 2px 6px;
-  font-size: 12px;
-}
-#undo-prompt {
-  padding: 1px 6px;
-  font-size: 12px;
-}
 #prompt-label {
   margin: 0 0 3px;
   font-size: 12px;
@@ -313,11 +253,7 @@ h2 {
   padding: 14px 16px;
 }
 .composer-fields > .operation {
-  display: flex;
   margin-bottom: 8px;
-}
-.composer-fields .operation button {
-  flex: 1;
 }
 .composer-fields > #negative-options {
   margin: 5px 0 0;
@@ -399,13 +335,8 @@ h2 {
 .composer-actions .run-destination {
   margin: 0;
 }
-.composer-actions select.where-pick {
-  height: 36px;
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-}
 .composer-actions #run {
-  margin: 0;
-  border-radius: 0 0 var(--radius-control) var(--radius-control);
+  margin: 4px 0 0;
 }
 @media (max-width: 700px) {
   #image-panel {
@@ -484,10 +415,6 @@ h2 {
 }
 .size-fields input[type='number'] {
   width: 72px;
-  padding: 6px;
-}
-#swap-size {
-  padding: 5px 8px;
 }
 .tools {
   position: absolute;
@@ -503,15 +430,6 @@ h2 {
   box-shadow: 0 4px 12px #1115;
   cursor: default;
 }
-.tools button {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 20px;
-  line-height: 1;
-}
 .tools svg {
   display: block;
   width: 18px;
@@ -523,9 +441,6 @@ h2 {
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
-}
-.tools button[aria-pressed='true'] {
-  background: var(--accent);
 }
 .caption {
   flex-wrap: wrap;
@@ -549,9 +464,6 @@ h2 {
 }
 .version-actions #recipe {
   flex-basis: 100%;
-}
-.version-actions button {
-  font-size: 12px;
 }
 .history {
   display: flex;
@@ -607,58 +519,13 @@ h2 {
   padding: 0 3px;
   border-radius: 2px;
 }
-.modes {
-  display: flex;
-  padding: 3px;
-  background: var(--secondary);
-  border-radius: 10px;
-  gap: 2px;
-}
-.modes button {
-  width: 50%;
-  padding: 7px 3px;
-  color: var(--muted-foreground);
-  background: none;
-  border: 0;
-}
-.modes button[aria-pressed='true'] {
-  color: var(--foreground);
-  background: var(--accent);
-  border-color: transparent;
-}
-label {
+:where(label:not(.ds-segment, .ds-check-label)) {
   display: block;
   margin: 17px 0 7px;
   font-size: var(--text-body);
   line-height: 20px;
   color: var(--foreground);
   font-weight: 500;
-}
-input[type='number'] {
-  color: var(--foreground);
-  background: var(--secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  padding: 9px 10px;
-  width: 100%;
-}
-textarea {
-  resize: vertical;
-  min-height: 88px;
-  line-height: 1.6;
-  font-size: 13px;
-}
-select {
-  padding-right: 24px;
-  appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
-    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
-  background-position:
-    calc(100% - 12px) 50%,
-    calc(100% - 8px) 50%;
-  background-size: 4px 4px;
-  background-repeat: no-repeat;
 }
 .field-head {
   justify-content: space-between;
@@ -667,14 +534,7 @@ select {
   margin-bottom: 6px;
 }
 input[type='range'] {
-  accent-color: var(--foreground);
-  width: 100%;
   margin: 5px 0;
-}
-.field-head button {
-  font-size: 11px;
-  background: transparent;
-  padding: 3px 7px;
 }
 .field-head > span {
   margin-top: 4px;
@@ -686,18 +546,9 @@ details {
   border-bottom: 1px solid var(--border);
 }
 summary {
+  cursor: pointer;
   font-size: 12px;
   color: var(--muted-foreground);
-}
-.primary {
-  background: var(--foreground);
-  color: var(--on-primary);
-  border-color: transparent;
-  font-weight: 600;
-}
-.primary:hover:enabled,
-.go:hover:enabled {
-  background: color-mix(in oklch, var(--foreground) 88%, var(--surface));
 }
 .seed-field {
   display: grid;
@@ -713,15 +564,8 @@ summary {
   font: inherit;
   color: inherit;
 }
-.seed-lock {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
 #seed {
   min-width: 0;
-  padding: 6px 8px;
 }
 #run {
   flex: none;
@@ -830,17 +674,6 @@ details.flyout {
   margin-bottom: 8px;
   color: var(--muted-foreground);
 }
-dialog {
-  max-width: min(420px, 95vw);
-  background: var(--surface);
-  color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: 23px;
-}
-dialog::backdrop {
-  background: var(--media-overlay);
-}
 dialog p,
 dialog ul {
   font-size: 13px;
@@ -859,6 +692,11 @@ dialog a {
   gap: 8px;
   justify-content: flex-end;
   margin-top: 16px;
+}
+.ds-dialog > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 @media (max-width: 780px) {
   .top {
@@ -1095,8 +933,6 @@ dialog a {
 }
 #jobs button {
   flex: none;
-  font-size: 11px;
-  padding: 4px 7px;
 }
 #suggestion {
   margin-top: 7px;
@@ -1104,10 +940,6 @@ dialog a {
 #suggestion p {
   font-size: 12px;
   white-space: pre-wrap;
-}
-#suggestion button {
-  font-size: 11px;
-  padding: 4px 7px;
 }
 
 #board-count {
@@ -1119,10 +951,6 @@ dialog a {
   .top {
     flex-wrap: wrap;
     height: auto;
-  }
-  .view-switch button {
-    min-height: 30px;
-    padding: 3px 8px;
   }
 }
 #image-board {
@@ -1264,38 +1092,8 @@ dialog a {
   }
 }
 
-.version-actions .creative-action,
-.set-heading button,
-.mood-head button,
-.variation-actions > button {
-  font-size: 12px;
-  padding: 4px 9px;
-}
-.creative-action {
-  background: var(--border-strong);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--foreground);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.creative-action:hover:enabled {
-  background: color-mix(in srgb, var(--foreground) 24%, var(--card));
-}
-.workflow-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--muted-foreground);
-  background: transparent;
-  white-space: nowrap;
-}
 .workflow-action::after {
   content: '↗' / '';
-}
-.workflow-action:hover:enabled {
-  background: var(--secondary);
-  color: var(--foreground);
-  text-decoration: underline;
 }
 .mood-panel,
 .variation-set {
@@ -1349,7 +1147,6 @@ dialog a {
   flex: 3;
 }
 .mood-fields select {
-  display: block;
   margin-top: 3px;
 }
 @media (min-width: 800px) {
@@ -1386,9 +1183,6 @@ dialog a {
 }
 .variation-card textarea {
   min-height: 90px;
-  display: block;
-  background: var(--secondary);
-  border-color: var(--border);
 }
 .variation-card > small {
   white-space: normal;
@@ -1449,12 +1243,6 @@ dialog a {
 #generate-board {
   margin-left: auto;
 }
-#generate-board,
-.set-heading .generate-set {
-  font-size: 13px;
-  font-weight: 650;
-  padding: 7px 13px;
-}
 .set-progress {
   display: inline-block;
   margin-left: 10px;
@@ -1476,8 +1264,6 @@ dialog a {
 }
 .preview-picker select {
   width: auto;
-  font-size: 12px;
-  padding: 5px 23px 5px 9px;
 }
 .board-photo img,
 .board-card .pending-preview {
@@ -1560,55 +1346,12 @@ dialog a {
   flex: none;
   margin: 0;
 }
-.operation button {
-  width: auto;
-  padding-inline: 12px;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 500;
-}
 #prompt {
   display: block;
   width: 100%;
   overflow-y: hidden;
   font-size: 14px;
   min-height: 72px;
-}
-.run-destination .where-pick {
-  display: block;
-  height: 32px;
-  font-size: 13px;
-  padding: 0 32px 0 34px;
-  background-color: var(--secondary);
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
-    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
-  background-size: 4px 4px;
-  background-repeat: no-repeat;
-  background-position: calc(100% - 15px) 50%, calc(100% - 11px) 50%;
-}
-.run-destination .where-pick:hover {
-  background-color: var(--accent);
-}
-.destination-icon {
-  position: absolute;
-  left: 12px;
-  top: 8px;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-.run-destination[data-where='local'] .cloud-icon,
-.run-destination[data-where='cloud'] .local-icon {
-  display: none;
-}
-#focus-canvas {
-  background: transparent;
 }
 .canvas-expanded #image-composer,
 .canvas-expanded #history {
@@ -1692,8 +1435,6 @@ dialog a {
   margin-top: 6px;
   width: auto;
   max-width: 100%;
-  padding: 5px 23px 5px 9px;
-  font-size: 12px;
 }
 #reference-picker {
   margin: 8px 0;
@@ -1722,11 +1463,6 @@ dialog a {
 #reference-options label:has(:checked) {
   border-color: var(--ring);
   background: var(--surface);
-}
-#reference-options input[type='checkbox'] {
-  width: auto;
-  flex: none;
-  accent-color: var(--foreground);
 }
 #reference-options img {
   width: 72px;
@@ -1808,7 +1544,7 @@ dialog a {
   padding: 0 6px;
   background: var(--card);
   border: 1px solid var(--ring);
-  color: white;
+  color: var(--foreground);
 }
 .image-preview .card-select[aria-pressed='true'] {
   color: var(--on-primary);
@@ -1816,13 +1552,15 @@ dialog a {
   border-color: var(--foreground);
 }
 .image-preview .card-reroll {
+  display: inline-grid;
+  gap: 0;
   position: absolute;
   right: 6px;
   bottom: 6px;
 }
 .card-reroll::before {
   content: attr(data-queue-label);
-  display: block;
+  grid-area: 1 / 1;
   height: 0;
   visibility: hidden;
   white-space: nowrap;
@@ -1895,9 +1633,6 @@ dialog a {
 }
 .image-actions button {
   min-height: 31px;
-  margin: 0;
-  padding: 4px 8px;
-  font-size: 12px;
 }
 .regeneration-group {
   min-width: 0;
@@ -1944,10 +1679,6 @@ dialog a {
 }
 .version-navigation button {
   min-width: 28px;
-  min-height: 28px;
-  padding: 2px 5px;
-  background: transparent;
-  font-size: 16px;
 }
 .version-navigation .toggle-regenerations {
   font-size: 12px;
@@ -2078,17 +1809,10 @@ dialog a {
   background: var(--secondary);
 }
 #reference-library {
-  width: min(610px, 90vw);
+  max-width: min(610px, 90vw);
 }
 #prompt-library {
   width: min(500px, 90vw);
-}
-.prompt-library-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
 }
 #prompt-search {
   width: 100%;
@@ -2102,12 +1826,17 @@ dialog a {
   padding: 3px;
 }
 #prompt-sources button {
+  border-radius: var(--radius-control);
+  background: var(--secondary);
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 2px 10px;
   padding: 6px;
   text-align: left;
+}
+#prompt-sources button:hover:enabled {
+  background: var(--accent);
 }
 #prompt-sources img {
   grid-row: span 2;
@@ -2165,16 +1894,10 @@ dialog a {
   text-overflow: ellipsis;
 }
 #project-dialog {
-  width: min(380px, 90vw);
   overflow-wrap: anywhere;
 }
 #project-delete-note {
   margin: 8px 0 16px;
-}
-#project-save.project-delete {
-  color: var(--foreground);
-  border-color: var(--destructive);
-  background: var(--destructive-soft);
 }
 #project-dialog input {
   width: 100%;

@@ -183,7 +183,7 @@ export async function mountProjects(database, mountStudio) {
       action = value
       target = active
       const deleting = action === 'delete'
-      save.classList.toggle('project-delete', deleting)
+      save.dataset.variant = deleting ? 'destructive' : 'primary'
       field.disabled = field.hidden = field.labels[0].hidden = deleting
       note.hidden = !deleting
       if (deleting) {

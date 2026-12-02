@@ -1,6 +1,9 @@
-import { markLocalOff, startWhere } from '../lib/apps-build.js'
-import { blockWords, watchCloud } from '../lib/cloud-check.js'
-import { t } from '../lib/copy.js'
+import { mountBuildPicker, startWhere } from '../lib/apps-build.js'
+import { fillCopy } from '../lib/copy.js'
+import { byUser, whereRow } from '../lib/panel.js'
+import { openDialog } from '../lib/dialog.js'
+import { showLogos } from '../lib/select-logos.js'
+import { tabList } from '../lib/tab-list.js'
 import { openInComfy } from '../lib/open-in-comfy.js'
 import { track } from '../lib/track.js'
 import { projectImages } from './projects.js'
@@ -12,6 +15,7 @@ import { savedNegativeDetails } from './negative-prompt.js'
 import { embeddedGenerationPrompt, generationPrompt } from './source-prompt.js'
 import { mountBoardSelection } from './board-selection.js'
 import { Artboard, png } from './canvas.js'
+import { mountFilmstrip, thumbnailFromBitmap } from './filmstrip.js'
 import { expandPrompt, render, suggestVariations } from './engine.js'
 import { mergeExclusions, writers } from './prompt-writer.js'
 import { mountVariations, variationSetsKey } from './variation-board.js'
@@ -24,8 +28,36 @@ import { currentImageModel, defaultNegativePrompt, editSize, migrateModelDraft, 
 
 const defaultMoodDirection = 'scene'
 
-export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
+function destinationControls() {
+  const choices = document.getElementById('where')
+  return { choices, menu: whereRow(choices), builds: [], build: undefined }
+}
+
+export async function mountDestination(desk, destination = destinationControls()) {
+  await mountBuildPicker(desk, (selected, builds) => {
+    destination.builds = builds
+    if (destination.build === selected?.id) return
+    destination.build = selected?.id
+    const local = destination.choices.querySelector('[data-where="local"]')
+    if (selected && local.disabled) {
+      local.disabled = false
+      local.title = ''
+      local.style.opacity = ''
+    }
+    destination.menu.dispatchEvent(new Event('buildchange', { bubbles: true }))
+  })
+  return destination
+}
+
+export function mountStudio(root, { idb, key, onJobs, signal }, desk, destination) {
   const $ = (id) => root.querySelector('#' + id)
+  if (!destination) {
+    destination = destinationControls()
+    mountDestination(desk, destination).catch(fail)
+  }
+  const drawCopy = () => fillCopy(root)
+  drawCopy()
+  window.addEventListener('comfyappscopy', drawCopy, { signal })
   const fitMainPrompt = fitTextarea($('prompt'))
   const promptObserver = new ResizeObserver(() => requestAnimationFrame(fitMainPrompt))
   promptObserver.observe($('prompt'))
@@ -72,9 +104,21 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     ],
   }
   let savedLooks = []
-  const views = ['image', 'board']
-  const tabs = views.map((view) => $(view + '-view'))
-  const panels = Object.fromEntries(views.map((view, i) => [view, $(tabs[i].getAttribute('aria-controls'))]))
+  const panels = { image: $('image-panel'), board: $('image-board') }
+  const viewTabs = tabList({
+    value: 'image',
+    options: [
+      { value: 'image', id: 'image-view', label: 'Image', panel: panels.image },
+      { value: 'board', id: 'board-view', label: 'Board', panel: panels.board },
+    ],
+  })
+  viewTabs.setAttribute('aria-label', 'Canvas views')
+  $('canvas-views').replaceWith(viewTabs)
+  const boardCount = document.createElement('span')
+  boardCount.id = 'board-count'
+  boardCount.textContent = '0'
+  $('board-view').append(' ', boardCount)
+  let promptLibrary
   const viewPositions = new Map()
   const anchorBoardCard = mountBoardLayout($('image-board'), $('board-images'), signal)
   let lastBoardOrder = 0
@@ -93,6 +137,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   let boardOrigin
   let revealBoardVersion
   const versions = $('versions')
+  const observeThumbnail = mountFilmstrip(versions, idb, signal)
   let thumbnailFrame = 0
   function scrollToLatestThumbnail() {
     if (thumbnailFrame || canvasView !== 'image' || !root.isConnected) return
@@ -133,7 +178,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     }
     onJobs(count)
     updateRunLabel()
-  }, signal)
+  }, signal, (id) => destination.builds.find((build) => build.id === id)?.name)
   let promptModel
   let current,
     mode = 'create',
@@ -152,25 +197,10 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   )
   let where = 'cloud'
   startWhere(desk, 'riff:where', () => { where = 'local' })
-  const picker = $('where')
-  const localOption = picker.querySelector('[value="local"]')
-  const cloudOption = picker.querySelector('[value="cloud"]')
-  let cloudBlock
-  function drawDestination() {
-    const cloud = t('whereCloud', {}, 'Comfy Cloud')
-    const local = t('whereLocal', {}, 'This computer')
-    picker.setAttribute('aria-label', t('whereRunOn', {}, 'Run on'))
-    localOption.textContent = local + ' · ' + (localOption.title || t('whereLocalShort', {}, 'free'))
-    cloudOption.textContent = cloud + ' · ' + (blockWords(cloudBlock) || t('whereCloudShort', {}, 'uses credits'))
-  }
-  drawDestination()
-  const stopWatching = watchCloud((block) => {
-    cloudBlock = block
-    drawDestination()
-  })
-  signal.addEventListener('abort', stopWatching, { once: true })
-  window.addEventListener('comfyappscopy', drawDestination, { signal })
-  const loraPicker = mountLoras($, () => where, saveDraft)
+  const { choices, menu } = destination
+  const localOption = choices.querySelector('[data-where="local"]')
+  const localBuild = () => where === 'local' ? destination.build : undefined
+  const loraPicker = mountLoras($, () => where, saveDraft, localBuild)
   const samplingControls = mountSamplingControls($)
   const editRefs = mountEditReferences($, entries, {
     source: editSource,
@@ -184,6 +214,8 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     },
   })
   const boardHistory = mountBoardHistory(renderBoardVersion, saveDraft, removedFromBoard)
+  let boardReady = false
+  let savedVariationSets
   const boardSelection = mountBoardSelection({
     $,
     entries,
@@ -199,23 +231,42 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       openMood(entries.get(ids[0]), ids.length === 1 ? defaultMoodDirection : 'mix', { sources: ids })
     },
   })
+  let listedBuild
+  let refreshingLoras = false
+  function syncBuild() {
+    listedBuild = localBuild()
+    if (refreshingLoras) return
+    refreshingLoras = true
+    // The shared menu sets the location and build in the same click.
+    queueMicrotask(() => {
+      refreshingLoras = false
+      if (!signal.aborted) loraPicker.changeDestination()
+    })
+  }
+  root.addEventListener('buildchange', () => {
+    if (listedBuild !== localBuild()) syncBuild()
+  })
+  function showDestination() {
+    choices.dataset.runsOn = where
+    for (const button of choices.children) button.classList.toggle('on', button.dataset.where === where)
+  }
   function setDestination(next) {
     where = next === 'local' && !localOption.disabled ? 'local' : 'cloud'
-    picker.value = where
-    picker.parentElement.dataset.where = where
+    if (root.isConnected) showDestination()
     refreshRerollLabels()
-    loraPicker.changeDestination()
+    syncBuild()
     updatePromptSources()
   }
-  picker.onchange = (event) => {
-    const choice = picker.value
-    if (choice !== where) {
-      workRevision++
-      setDestination(choice)
+  function pickDestination(event) {
+    const choice = event.target.closest('[data-where]')?.dataset.where
+    if (!choice || choice === where) return
+    workRevision++
+    setDestination(choice)
+    if (byUser(event)) {
       localStorage.setItem('riff:where', choice)
-      if (event.isTrusted) track('click', { target: 'where-' + choice })
-      variations.refresh()
+      track('click', { target: 'where-' + choice })
     }
+    variations.refresh()
   }
   const macKeyboard = /Mac|iPhone|iPad/.test(navigator.platform)
   const runShortcut = macKeyboard ? '⌘ Enter' : 'Ctrl Enter'
@@ -393,8 +444,13 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     $('model').replaceChildren(
       ...Object.entries(models)
         .filter(([, spec]) => spec.modes.includes(mode))
-        .map(([id, spec]) => new Option(spec.label, id)),
+        .map(([id, spec]) => {
+          const option = new Option(spec.label, id)
+          if (spec.logo) option.dataset.logo = spec.logo
+          return option
+        }),
     )
+    showLogos($('model'))
     $('model').value = draft[mode].model
     loraPicker.useModel($('model').value)
     refreshRerollLabels()
@@ -403,8 +459,8 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     $('prompt').required = edit
     if (!edit) showGenerationPrompt()
     showModelSettings()
-    $('create').setAttribute('aria-pressed', String(!edit))
-    $('edit').setAttribute('aria-pressed', String(edit))
+    $('create').checked = !edit
+    $('edit').checked = edit
     $('prompt-label').textContent = edit ? 'Edit instruction' : 'Prompt'
     $('prompt').placeholder = edit ? 'What would you change in this image?' : 'Describe an image…'
     updateRunLabel()
@@ -422,6 +478,9 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     parents.forEach((parent, index) => {
       const link = document.createElement('button')
       link.type = 'button'
+      link.className = 'ds-button'
+      link.dataset.size = 'sm'
+      link.dataset.variant = 'textonly'
       link.textContent = String(parent.number)
       link.setAttribute('aria-label', 'Open source version ' + parent.number)
       link.onclick = () => {
@@ -533,7 +592,10 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     }
     workRevision++
     const image = next === 'image'
-    if (!image) imageDestination = undefined
+    if (!image) {
+      imageDestination = undefined
+      ensureBoard()
+    }
     if (!image && canvasView === 'image') resumeEdit = mode === 'edit'
     if (image && changed && resumeEdit) switchMode('edit')
     if (image) resumeEdit = false
@@ -559,12 +621,9 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     if (!image && mode === 'edit') switchMode('create')
     $('recipe').hidden = !image || !current?.graph
     $('workflow').hidden = !image
-    for (const [i, view] of views.entries()) {
-      const selected = view === next
-      panels[view].hidden = !selected
-      tabs[i].setAttribute('aria-selected', String(selected))
-      tabs[i].tabIndex = selected ? 0 : -1
-    }
+    viewTabs.value = next
+    panels.image.hidden = !image
+    panels.board.hidden = image
     $('board-actions').parentElement.hidden = image
     variations.updateQueueButton()
     for (const id of ['export', 'caption', 'zoom', 'dimensions']) $(id).hidden = !image || !current
@@ -589,10 +648,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     localStorage.setItem(key('riff:view'), next)
     saveDraft()
   }
-  function activateTab(view) {
-    if (view === canvasView) return
-    setView(view)
-  }
+  viewTabs.addEventListener('change', () => setView(viewTabs.value))
   $('back-to-board').onclick = () => {
     const { target, restorePosition } = boardOrigin
     setView('board')
@@ -607,25 +663,11 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       $('board-view').focus({ preventScroll: true })
     }
   }
-  for (const [i, tab] of tabs.entries()) {
+  for (const [i, tab] of Array.from(viewTabs.children).entries()) {
     const key = String(i + 1)
     const shortcut = (macKeyboard ? '⌘' : 'Alt+') + key
     tab.setAttribute('aria-keyshortcuts', (macKeyboard ? 'Meta+' : 'Alt+') + key)
     tab.title = 'Switch to ' + tab.firstChild.textContent.trim() + ' (' + shortcut + ')'
-    tab.onclick = () => activateTab(views[i])
-    tab.onkeydown = (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return
-      const index = {
-        ArrowLeft: (i + tabs.length - 1) % tabs.length,
-        ArrowRight: (i + 1) % tabs.length,
-        Home: 0,
-        End: tabs.length - 1,
-      }[event.key]
-      if (index === undefined) return
-      event.preventDefault()
-      activateTab(views[index])
-      tabs[index].focus()
-    }
   }
   function editSource() {
     return recipeBase ?? current
@@ -700,7 +742,8 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   function regenerateButton(entry) {
     const button = document.createElement('button')
     button.type = 'button'
-    button.className = 'card-reroll'
+    button.className = 'ds-button card-reroll'
+    button.dataset.size = 'sm'
     button.dataset.version = entry.number
     button.dataset.edit = String(recipeMode(entry) === 'edit')
     button.onclick = () => reroll(entry, false)
@@ -711,7 +754,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   function updateBoardCount() {
     let count = entries.size
     for (const id of removedFromBoard) if (entries.has(id)) count--
-    $('board-count').textContent = String(count)
+    boardCount.textContent = String(count)
     if (!count && entries.size) $('empty-board').textContent = 'Your Board is empty. Open an image in the Image tab and choose Add to Board to bring it back.'
   }
 
@@ -765,10 +808,12 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     preview.append(photo, quick)
     const actions = document.createElement('div')
     actions.className = 'image-actions'
-    function action(label, css, click) {
+    function action(label, css, click, variant = 'secondary') {
       const button = document.createElement('button')
       button.type = 'button'
-      button.className = css
+      button.className = 'ds-button ' + css
+      button.dataset.variant = variant
+      button.dataset.size = 'sm'
       button.textContent = button.title = label
       button.setAttribute('aria-label', label + ' · version ' + entry.number)
       button.onclick = () => click(button)
@@ -787,11 +832,11 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     preview.append(remove)
     if (entry.settings) preview.append(regenerateButton(entry))
     actions.append(
-      action('Create variations', 'card-mood creative-action', (button) => openMood(entry, defaultMoodDirection, undefined, button)),
-      action('Suggest prompts', 'card-ideas creative-action', (button) => openMood(entry, 'ideas', undefined, button)),
+      action('Create variations', 'card-mood', (button) => openMood(entry, defaultMoodDirection, undefined, button), 'outline'),
+      action('Suggest prompts', 'card-ideas', (button) => openMood(entry, 'ideas', undefined, button), 'outline'),
     )
     if (entry.graph)
-      actions.append(action('Open in ComfyUI', 'card-workflow workflow-action', () => openWorkflow(entry)))
+      actions.append(action('Open in ComfyUI', 'card-workflow workflow-action', () => openWorkflow(entry), 'muted-textonly'))
     return { preview, actions }
   }
   function renderBoardVersion(card, entry, activity) {
@@ -801,6 +846,8 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     open.title = 'Open version ' + entry.number + (entry.settings ? ' with its settings' : ' in Image')
     open.setAttribute('aria-label', open.title + ' · ' + entry.name)
     const img = document.createElement('img')
+    img.loading = 'lazy'
+    img.decoding = 'async'
     img.src = entry.url
     img.alt = entry.name
     open.append(img)
@@ -833,11 +880,16 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
 
   function register(record) {
     signal.throwIfAborted()
-    const entry = { ...record, number: entries.size + 1, url: URL.createObjectURL(record.blob) }
+    const entry = {
+      ...record,
+      number: entries.size + 1,
+      get url() {
+        return this.originalUrl ??= URL.createObjectURL(this.blob)
+      },
+    }
     entries.set(entry.id, entry)
-    $('from-image').hidden = entries.size < 2
-    if ($('prompt-library').open) {
-      $('prompt-sources').prepend(promptSourceButton(entry))
+    if (promptLibrary?.node.open) {
+      promptLibrary.sources.prepend(promptSourceButton(entry))
       filterPromptSources()
     }
     const button = document.createElement('button'),
@@ -849,31 +901,43 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     button.title = `Version ${entry.number} · ${entry.name}`
     button.setAttribute('aria-label', button.title)
     image.alt = ''
-    image.src = entry.url
+    observeThumbnail(image, entry)
     number.textContent = entry.number
     button.append(image, number)
     button.onclick = () => {
       workRevision++
       selectImage(entry)
     }
+    versions.append(button)
+    reserveBoardOrder(entry.boardOrder ?? entry.time ?? 0)
+    if (boardReady) registerBoardVersion(entry)
+    return entry
+  }
+  function updateVersionCounts() {
+    updateBoardCount()
+    $('count').textContent = String(entries.size)
+    $('from-image').hidden = $('history').hidden = entries.size < 2
+  }
+  function registerBoardVersion(entry) {
     const pending = $('board-images').querySelector('[data-pending-id="' + CSS.escape(entry.id) + '"]')
     const focusResult = pending?.contains(document.activeElement)
     pending?.remove()
-    const order = reserveBoardOrder(entry.boardOrder ?? entry.time ?? 0)
     const card = boardHistory.add(entry)
     if (!variations.register(entry) && !card.parentElement) {
-      placeOnBoard(card, order)
+      placeOnBoard(card, entry.boardOrder ?? entry.time ?? 0)
     }
     if (focusResult) {
       const next = getComputedStyle(card).visibility === 'hidden'
         ? card.closest('.regeneration-group').querySelector('.toggle-regenerations') : card.querySelector('.board-photo')
       next.focus({ preventScroll: true })
     }
-    updateBoardCount()
-    versions.append(button)
-    $('count').textContent = String(entries.size)
-    $('history').hidden = entries.size < 2
-    return entry
+  }
+  function ensureBoard() {
+    if (boardReady) return
+    boardReady = true
+    for (const entry of entries.values()) registerBoardVersion(entry)
+    variations.restore(savedVariationSets)
+    savedVariationSets = undefined
   }
   async function addVersion(blob, data, select = () => true) {
     const bitmap = await createImageBitmap(blob)
@@ -885,10 +949,17 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       height: bitmap.height,
       time: Date.now(),
     }
-    bitmap.close()
+    try {
+      record.thumbnail = await thumbnailFromBitmap(bitmap)
+    } catch {
+      // Save the original even if the preview must be retried from the filmstrip.
+    } finally {
+      bitmap.close()
+    }
     await idb.put('files', `riff:${record.id}`, record)
     await idb.update('versions', collection, (ids) => [...new Set([...(ids ?? []), record.id])])
     const entry = register(record)
+    updateVersionCounts()
     if (select() || !current) displayImage(entry)
     scrollToLatestThumbnail()
     return entry
@@ -1006,6 +1077,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   function sharedSettings() {
     return {
       where,
+      build: localBuild(),
       mode,
       model: $('model').value,
       width: $('width').valueAsNumber,
@@ -1024,6 +1096,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   function submitImage(settings, data, work, { track, retryable = false, group }) {
     const recipe = { ...data, settings }
     return submit(models[settings.model].label + ' · ' + settings.prompt, settings.where, work, {
+      build: settings.build,
       image: true,
       retryable,
       group,
@@ -1356,8 +1429,8 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       ? 'Load the prompt for version ' + current.number
       : 'Describe version ' + current.number + ' with the mood vision model' +
         (where === 'cloud' ? ' on Comfy Cloud (uses credits)' : ' on this computer')
-    if ($('prompt-library').open) {
-      for (const button of $('prompt-sources').children) labelPromptSource(button, entries.get(button.dataset.id))
+    if (promptLibrary?.node.open) {
+      for (const button of promptLibrary.sources.children) labelPromptSource(button, entries.get(button.dataset.id))
       filterPromptSources()
     }
   }
@@ -1372,7 +1445,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     const key = descriptionKey()
     const requestKey = entry.id + '/' + key
     if (pendingDescriptions.has(requestKey)) return
-    if ($('prompt-library').open) $('prompt-library').close()
+    if (promptLibrary?.node.open) promptLibrary.close()
     const revision = ++workRevision
     const text = sourcePrompt(entry, key)
     if (text) {
@@ -1385,6 +1458,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     const draftText = $('prompt').value
     const options = {
       where,
+      build: localBuild(),
       visionModel: preferredVisionModel(),
       imageModel: $('model').value,
       references: [entry],
@@ -1408,6 +1482,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       }))
     }
     const outcome = await submit(label, where, describe, {
+      build: options.build,
       track: () => trackRun({ imageId: entry.id, label }),
     })
     pendingDescriptions.delete(requestKey)
@@ -1437,46 +1512,50 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     button.type = 'button'
     button.dataset.id = entry.id
     const img = document.createElement('img')
-    img.src = entry.url
     img.alt = ''
     img.loading = 'lazy'
+    img.src = entry.thumbnailUrl ?? entry.url
     button.append(img, document.createElement('strong'), document.createElement('span'))
     labelPromptSource(button, entry)
     button.onclick = () => loadImagePrompt(entry)
     return button
   }
   function filterPromptSources() {
-    const search = $('prompt-search')
-    const buttons = $('prompt-sources').children
-    search.hidden = buttons.length < 7
+    const { search, sources, empty } = promptLibrary
+    search.hidden = sources.childElementCount < 7
     const query = search.value.trim().toLowerCase()
-    for (const button of buttons) button.hidden = !button.textContent.toLowerCase().includes(query)
-    $('no-matching-prompts').hidden = Boolean($('prompt-sources').querySelector('button:not([hidden])'))
+    for (const button of sources.children) button.hidden = !button.textContent.toLowerCase().includes(query)
+    empty.hidden = Boolean(sources.querySelector('button:not([hidden])'))
   }
   $('from-image').onclick = () => {
     workRevision++
-    const sources = Array.from(entries.values()).reverse()
-    const first = sources.indexOf(current)
-    if (first > 0) sources.unshift(...sources.splice(first, 1))
-    $('prompt-sources').replaceChildren(...sources.map(promptSourceButton))
-    $('prompt-search').value = ''
+    const items = Array.from(entries.values()).reverse()
+    const first = items.indexOf(current)
+    if (first > 0) items.unshift(...items.splice(first, 1))
+    const content = $('prompt-library-content').content.cloneNode(true)
+    const sources = content.querySelector('#prompt-sources')
+    const search = content.querySelector('#prompt-search')
+    const empty = content.querySelector('#no-matching-prompts')
+    sources.append(...items.map(promptSourceButton))
+    const dialog = openDialog({ heading: 'Use a prompt from an image' }, content)
+    dialog.node.id = 'prompt-library'
+    promptLibrary = { ...dialog, sources, search, empty }
+    dialog.node.addEventListener('close', () => {
+      if (promptLibrary?.node === dialog.node) promptLibrary = undefined
+    }, { once: true })
     filterPromptSources()
-    $('prompt-library').showModal()
-    const focus = $('prompt-search').hidden
-      ? $('prompt-sources').querySelector('button:enabled') ?? $('prompt-library-close')
-      : $('prompt-search')
-    focus.focus()
+    search.oninput = filterPromptSources
+    search.onkeydown = (event) => {
+      if (event.isComposing || (event.key !== 'Enter' && event.key !== 'ArrowDown')) return
+      const first = sources.querySelector('button:enabled:not([hidden])')
+      if (!first) return
+      event.preventDefault()
+      if (event.key === 'ArrowDown') first.focus()
+      else first.click()
+    }
+    if (search.hidden) sources.querySelector('button:enabled')?.focus()
+    else search.focus()
   }
-  $('prompt-search').oninput = filterPromptSources
-  $('prompt-search').onkeydown = (event) => {
-    if (event.isComposing || (event.key !== 'Enter' && event.key !== 'ArrowDown')) return
-    const first = $('prompt-sources').querySelector('button:enabled:not([hidden])')
-    if (!first) return
-    event.preventDefault()
-    if (event.key === 'ArrowDown') first.focus()
-    else first.click()
-  }
-  $('prompt-library-close').onclick = () => $('prompt-library').close()
   function showSuggestion() {
     const result = suggestionsToReview.get(promptContext())?.[0]
     $('suggestion').hidden = !result
@@ -1528,6 +1607,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       action,
       writer: $('prompt-writer').value,
       where,
+      build: localBuild(),
     }
     message()
     await submit(
@@ -1545,6 +1625,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
         }
         showSuggestion()
       },
+      { build: options.build },
     )
   }
   $('expand').onclick = () => rewritePrompt('expand')
@@ -1595,10 +1676,12 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     switchMode('create')
     $('prompt').focus()
   }
-  $('edit').onclick = () => {
+  $('edit').onclick = (event) => {
     if (mode !== 'edit') previewRevision++
-    if (!current) $('edit-files').click()
-    else {
+    if (!current) {
+      event.preventDefault()
+      $('edit-files').click()
+    } else {
       switchMode('edit')
       focusCanvas(false)
       $('prompt').focus()
@@ -1710,9 +1793,9 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       /^[12]$/.test(e.key)
     ) {
       e.preventDefault()
-      const i = Number(e.key) - 1
-      activateTab(views[i])
-      tabs[i].focus()
+      const tab = viewTabs.children[Number(e.key) - 1]
+      tab.click()
+      tab.focus()
       return
     }
     if (e.key === 'Escape') {
@@ -1823,6 +1906,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     const edit = settings.mode === 'edit'
     const source = edit ? entries.get(entry.parent ?? entry.parents?.[0]) : null
     if (edit && !source) return message('The source image for this edit is unavailable.', true)
+    ensureBoard()
     const restorePosition = anchorBoardCard(boardHistory.card(entry.id))
     const boardReroll = boardHistory.request(entry.id)
     const data = {
@@ -1846,7 +1930,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     recipeBase = editing ? entries.get(entry.parent ?? entry.parents?.[0]) : undefined
     switchMode(editing ? 'edit' : 'create')
     $('model').value = s.model
-    loraPicker.useModel(s.model, s.loras ?? [])
+    loraPicker.useModel(s.model, !s.build || s.build === localBuild() ? s.loras ?? [] : undefined)
     samplingControls.loadRecipe({ settings: s, graph: entry.graph })
     if (!editing) promptModel = s.model
     editRefs.set(editing ? (entry.parents ?? []).slice(1) : [])
@@ -1890,6 +1974,7 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       const result = await openInComfy({
         graph: entry.graph,
         where: entry.settings.where ?? 'local',
+        build: entry.settings.build ?? destination.build,
         when: entry.time,
       })
       message(result.opened ? 'Workflow opened in ComfyUI.' : result.note || 'Workflow JSON exported.')
@@ -1974,7 +2059,9 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     boardHistory.restore(saved?.collapsedRegenerations)
     for (const id of removed ?? []) removedFromBoard.add(id)
     const images = projectImages(records, sets, legacyCanvas, editing ? activeId : null)
+    for (const set of Object.values(sets ?? {})) reserveBoardOrder(set.boardOrder ?? 0)
     for (const record of restoreBoardOrders(images)) register(record)
+    updateVersionCounts()
     if (entries.size) displayImage(entries.get(activeId) ?? Array.from(entries.values()).at(-1))
     else {
       $('empty-image').hidden = $('empty-board').hidden = false
@@ -1987,7 +2074,8 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
       recipeBase = entries.get(saved.editInputs.base)
       editRefs.set(saved.editInputs.references ?? [])
     }
-    variations.restore(sets)
+    if (boardReady) variations.restore(sets)
+    else savedVariationSets = sets
     boardSelection.replace((saved?.selectedImages ?? []).filter((id) => !removedFromBoard.has(id)))
     const view = localStorage.getItem(key('riff:view'))
     if (current && editing) switchMode('edit')
@@ -1996,10 +2084,18 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
   }
   let scroll
   root.addEventListener('prompt-to-image-deactivate', () => {
+    promptLibrary?.close()
     const panel = panels[canvasView]
     scroll = [panel.scrollLeft, panel.scrollTop]
   })
   root.addEventListener('prompt-to-image-activate', () => {
+    $('run-destination').append(menu)
+    choices.onclick = pickDestination
+    if (where === 'local' && localOption.disabled) setDestination('cloud')
+    else {
+      showDestination()
+      if (listedBuild !== localBuild()) syncBuild()
+    }
     updatePromptSources()
     const panel = panels[canvasView]
     if (scroll) {
@@ -2012,21 +2108,14 @@ export function mountStudio(root, { idb, key, onJobs, signal }, desk) {
     }
   })
   signal.addEventListener('abort', () => {
+    promptLibrary?.close()
     cancelAnimationFrame(thumbnailFrame)
     promptObserver.disconnect()
     board.observer.disconnect()
-    for (const entry of entries.values()) URL.revokeObjectURL(entry.url)
-  }, { once: true })
-  start().then(async () => {
-    if (!desk?.getLocal || signal.aborted) return
-    const reason = await markLocalOff(desk)
-    if (!reason || signal.aborted) return
-    localOption.disabled = true
-    localOption.title = reason
-    drawDestination()
-    if (where === 'local') {
-      setDestination('cloud')
-      variations.refresh()
+    for (const entry of entries.values()) {
+      if (entry.originalUrl) URL.revokeObjectURL(entry.originalUrl)
+      if (entry.thumbnailUrl) URL.revokeObjectURL(entry.thumbnailUrl)
     }
-  }).catch(fail)
+  }, { once: true })
+  start().catch(fail)
 }

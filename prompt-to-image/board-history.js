@@ -64,6 +64,9 @@ export function mountBoardHistory(renderVersion, saveDraft, removed) {
     function button(label, symbol, click) {
       const el = document.createElement('button')
       el.type = 'button'
+      el.className = 'ds-button'
+      el.dataset.variant = 'textonly'
+      el.dataset.size = 'icon-sm'
       el.title = label
       el.setAttribute('aria-label', label)
       el.textContent = symbol
@@ -86,7 +89,8 @@ export function mountBoardHistory(renderVersion, saveDraft, removed) {
       update(group)
       saveDraft()
     })
-    toggle.className = 'toggle-regenerations'
+    toggle.classList.add('toggle-regenerations')
+    toggle.dataset.size = 'sm'
     const next = button('Next version', '›', () => step(1))
     nav.append(previous, toggle, next)
     group.container.prepend(nav)

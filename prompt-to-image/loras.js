@@ -1,14 +1,25 @@
 import { installedLoras } from './engine.js'
 import { includedLoraNames, installedFilename } from './workflows.js'
 
-export function mountLoras($, destination, onChange) {
+export function mountLoras($, destination, onChange, localBuild) {
   const selections = new Map()
   let model,
     names = [],
     listedDestination,
     requestNumber = 0
-  const key = () => destination() + '/' + model
-  const selected = () => selections.get(key()) ?? []
+  function key() {
+    const build = localBuild()
+    return build ? JSON.stringify(['local', build, model]) : destination() + '/' + model
+  }
+  function selected() {
+    const current = key()
+    const legacy = destination() + '/' + model
+    if (current !== legacy && !selections.has(current) && selections.has(legacy)) {
+      selections.set(current, selections.get(legacy))
+      selections.delete(legacy)
+    }
+    return selections.get(current) ?? []
+  }
 
   function draw() {
     const stack = selected()
@@ -36,6 +47,7 @@ export function mountLoras($, destination, onChange) {
         label.textContent = 'Strength'
         const strength = document.createElement('input')
         Object.assign(strength, {
+          className: 'ds-input',
           type: 'number',
           min: '-100',
           max: '100',
@@ -51,6 +63,8 @@ export function mountLoras($, destination, onChange) {
         label.append(strength)
         const remove = document.createElement('button')
         remove.type = 'button'
+        remove.className = 'ds-button'
+        remove.dataset.size = 'sm'
         remove.textContent = 'Remove'
         remove.setAttribute('aria-label', 'Remove ' + entry.name)
         remove.onclick = () => {
@@ -76,7 +90,7 @@ export function mountLoras($, destination, onChange) {
     draw()
     $('lora-note').textContent = 'Reading LoRAs from ComfyUI…'
     try {
-      const files = await installedLoras(where)
+      const files = await installedLoras(where, localBuild())
       if (request !== requestNumber) return
       names = files
       listedDestination = where

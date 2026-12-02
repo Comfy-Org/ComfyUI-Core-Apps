@@ -65,7 +65,7 @@ export function mountBoardSelection({
           : ids.length === 1
             ? 'Edit image'
             : 'Edit together'
-      mixButton.classList.toggle('creative-action', ids.length === 1)
+      mixButton.dataset.variant = ids.length === 1 ? 'outline' : 'secondary'
       mixButton.textContent = mixButton.disabled
         ? 'Mix (max ' + maxReferences + ')'
         : ids.length === 1
@@ -105,7 +105,8 @@ export function mountBoardSelection({
     button(entry) {
       const button = document.createElement('button')
       button.type = 'button'
-      button.className = 'card-select'
+      button.className = 'ds-button card-select'
+      button.dataset.size = 'sm'
       button.dataset.id = entry.id
       button.setAttribute('aria-label', 'Select image ' + entry.number + ' · ' + entry.name)
       displayButton(button, Array.from(references ?? selected).indexOf(entry.id))

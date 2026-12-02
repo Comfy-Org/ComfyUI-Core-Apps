@@ -13,6 +13,8 @@ export function negativePromptDetails(label, onInput) {
   const field = document.createElement(onInput ? 'textarea' : 'p')
   const note = document.createElement('small')
   if (onInput) {
+    field.className = 'ds-textarea'
+    field.dataset.resize = 'vertical'
     field.rows = 2
     field.placeholder = 'Things to leave out, separated by commas'
     field.setAttribute('aria-label', label)

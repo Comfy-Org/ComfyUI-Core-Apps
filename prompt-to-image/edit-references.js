@@ -30,6 +30,9 @@ export function mountEditReferences($, entries, { source, viewingResult, openSou
       item.title = entry.name
       if (item.tagName === 'BUTTON') {
         item.type = 'button'
+        item.className = 'ds-button'
+        item.dataset.size = 'sm'
+        item.dataset.variant = 'textonly'
         item.title = 'View the original source and edit its selection'
         item.onclick = openSource
       }
@@ -37,6 +40,9 @@ export function mountEditReferences($, entries, { source, viewingResult, openSou
       if (i) {
         const remove = document.createElement('button')
         remove.type = 'button'
+        remove.className = 'ds-button'
+        remove.dataset.size = 'icon-sm'
+        remove.dataset.variant = 'textonly'
         remove.textContent = '×'
         remove.setAttribute('aria-label', 'Remove reference v' + entry.number)
         remove.onclick = () => {
@@ -72,8 +78,10 @@ export function mountEditReferences($, entries, { source, viewingResult, openSou
     for (const entry of Array.from(entries.values()).reverse()) {
       if (entry.id === source()?.id) continue
       const label = document.createElement('label')
+      label.className = 'ds-check-label'
       const check = document.createElement('input')
       check.type = 'checkbox'
+      check.className = 'ds-checkbox'
       check.checked = picked.has(entry.id)
       check.onchange = () => {
         if (check.checked) picked.add(entry.id)

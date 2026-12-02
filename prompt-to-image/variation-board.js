@@ -8,6 +8,8 @@ export const variationSetsKey = 'riff:variation-sets:v1'
 function button(label, action) {
   const el = document.createElement('button')
   el.type = 'button'
+  el.className = 'ds-button'
+  el.dataset.size = 'md'
   el.textContent = label
   el.onclick = action
   return el
@@ -62,8 +64,10 @@ export function mountVariations({
 
   function addReferenceOption(entry) {
     const label = document.createElement('label')
+    label.className = 'ds-check-label'
     const check = document.createElement('input')
     check.type = 'checkbox'
+    check.className = 'ds-checkbox'
     check.value = entry.id
     check.checked = referenceIds.has(entry.id)
     check.disabled = !check.checked && referenceIds.size >= maxReferences
@@ -150,8 +154,8 @@ export function mountVariations({
         ? 'Suggest ' + n + (n === 1 ? ' prompt' : ' prompts')
         : 'Preview prompts'
       $('auto-variations').textContent = 'Generate ' + n + (n === 1 ? ' image' : ' images')
-      $('write-variations').classList.toggle('primary', ideas)
-      $('auto-variations').classList.toggle('primary', !ideas)
+      $('write-variations').dataset.variant = ideas ? 'primary' : 'secondary'
+      $('auto-variations').dataset.variant = ideas ? 'secondary' : 'primary'
     }
   }
   function open(entry, direction, retry) {
@@ -268,7 +272,9 @@ export function mountVariations({
       if (!image) continue
       const refButton = button('Source · v' + image.number, (event) => openSource(image, event.currentTarget))
       refButton.title = image.name
-      refButton.className = 'source-link'
+      refButton.classList.add('source-link')
+      refButton.dataset.size = 'sm'
+      refButton.dataset.variant = 'textonly'
       const thumb = document.createElement('img')
       thumb.alt = ''
       thumb.src = image.url
@@ -286,7 +292,8 @@ export function mountVariations({
     const more = button('', () => repeatSet(view))
     more.hidden = true
     header.append(more, all)
-    all.className = 'generate-set primary'
+    all.classList.add('generate-set')
+    all.dataset.variant = 'primary'
     all.textContent = 'Generate all'
     all.disabled = true
     const progress = document.createElement('small')
@@ -395,6 +402,8 @@ export function mountVariations({
       pending.hidden = true
       const label = document.createElement('label')
       const editor = document.createElement('textarea')
+      editor.className = 'ds-textarea'
+      editor.dataset.resize = 'vertical'
       label.textContent = (batch.direction === 'ideas' ? 'Prompt ' : 'Variation ') + (index + 1)
       label.htmlFor = editor.id = 'prompt-' + item.id
       editor.rows = 4
@@ -406,7 +415,8 @@ export function mountVariations({
         const saved = images.get(item.id)?.settings
         usePrompt(saved?.prompt ?? editor.value.trim(), saved ? recipeNegativePrompt(saved) : getNegative())
       })
-      use.className = 'use-prompt'
+      use.classList.add('use-prompt')
+      use.dataset.variant = 'textonly'
       let busy = false
       let queuedSettings
       function getNegative() {
@@ -509,6 +519,7 @@ export function mountVariations({
         const response = await write(
           {
             where: batch.settings.where,
+            build: batch.settings.build,
             imageModel: batch.settings.model,
             direction: batch.direction,
             guidance: batch.guidance,
@@ -528,7 +539,7 @@ export function mountVariations({
         cards(batch, view)
         if (auto) runReady([view], batch.settings)
       },
-      { track: (cancel) => trackRun({ boardHost: activity, label: setTitle(batch) }, cancel) },
+      { build: batch.settings.build, track: (cancel) => trackRun({ boardHost: activity, label: setTitle(batch) }, cancel) },
     )
     activity.remove()
     if (!outcome.ok) {

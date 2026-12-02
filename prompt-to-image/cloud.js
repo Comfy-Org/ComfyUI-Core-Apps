@@ -4,8 +4,29 @@ import { copyReady, goSignIn, inDesktop, signInToRun, webAuth, webSignedIn } fro
 import { openLive } from '../lib/live.js'
 import { cloudRunState } from '../lib/run-state.js'
 import { cloudPrompt, failStep } from '../lib/track.js'
+import { installedFilename } from './workflows.js'
 
 const streams = new Map()
+
+function validationDetail(result) {
+  const details = Object.values(result?.node_errors ?? {}).flatMap((node) =>
+    (node.errors ?? []).map((error) => error.details || error.message),
+  )
+  return details.filter(Boolean).join(' · ') || result?.error?.message
+}
+
+function cloudFailure(status, body) {
+  const fallback = 'Comfy Cloud returned ' + status + '. ' + body.slice(0, 450)
+  if (status !== 400) return fallback
+  let result
+  try {
+    result = JSON.parse(body)
+  } catch {
+    return fallback
+  }
+  const detail = result?.node_errors && validationDetail(result)
+  return detail ? 'Comfy Cloud rejected the workflow. ' + detail.slice(0, 450) : fallback
+}
 
 export class CloudSignInCancelled extends Error {
   constructor() {
@@ -111,7 +132,7 @@ export async function cloudConnection(status, signal) {
     signInAgain: 'Comfy Cloud could not authorize this request. Check your sign-in and workspace.',
     busy: 'Comfy Cloud is busy. Try this run again shortly.',
     tooBig: 'This input is too large for Comfy Cloud.',
-    failed: (status, body) => 'Comfy Cloud returned ' + status + '. ' + body.slice(0, 450),
+    failed: cloudFailure,
     noName: 'Comfy Cloud did not return a filename for the uploaded image.',
     uploadName: (file) => [file.subfolder, file.name].filter(Boolean).join('/'),
   })
@@ -128,14 +149,47 @@ export async function cloudConnection(status, signal) {
     json,
     upload: api.upload,
     async nodeInfo(name) {
-      definitions ??= json('/object_info')
+      definitions ??= json('/object_info?include_user_models=true', { signal })
       const all = await definitions
       return all[name]
     },
-    async files(folder) {
-      const response = await request('/experiment/models/' + folder)
-      if (response.status === 404) return []
-      return (await response.json()).map((file) => file.name)
+    async files(folder, choices, filename) {
+      const names = new Set(choices)
+      const known = () => filename && installedFilename([...names], [filename])
+      if (known()) return [...names]
+      const index = await request('/experiment/models/' + folder, { signal })
+      if (index.ok) {
+        for (const file of await index.json()) names.add(file.name)
+        if (known()) return [...names]
+      }
+
+      // Some public weights and workspace uploads are listed only in the asset library.
+      const query = new URLSearchParams({
+        include_tags: 'models,' + folder,
+        exclude_tags: 'missing',
+        include_public: 'true',
+        include_total: 'false',
+        limit: '500',
+      })
+      const folderPrefix = 'models/' + folder + '/'
+      const seenCursors = new Set()
+      for (;;) {
+        const response = await request('/assets?' + query, { signal })
+        if (response.status === 404) break
+        const page = await response.json()
+        for (const asset of page.assets) {
+          const relativePath = asset.file_path?.startsWith(folderPrefix) ? asset.file_path.slice(folderPrefix.length) : undefined
+          const path = [asset.loader_path, relativePath, asset.user_metadata?.filename, asset.metadata?.filename, asset.name]
+            .find((value) => typeof value === 'string' && value.length > 0)
+          if (path) names.add(path)
+        }
+        if (known() || !page.has_more) break
+        const cursor = page.next_cursor
+        if (!cursor || seenCursors.has(cursor)) throw new Error('Comfy Cloud returned an incomplete model list. Try again.')
+        seenCursors.add(cursor)
+        query.set('after', cursor)
+      }
+      return [...names]
     },
     image: (file) => cloudOutput(request, file),
     watch: (listener) => watchRuns(account, listener),
@@ -144,7 +198,7 @@ export async function cloudConnection(status, signal) {
       if (!response.ok) throw failStep(new Error('Comfy Cloud could not start this workflow.'), response.status)
       const result = await response.json()
       if (!result.prompt_id) {
-        const detail = JSON.stringify(result.node_errors ?? result.error ?? '')
+        const detail = validationDetail(result) || JSON.stringify(result.node_errors ?? result.error ?? '')
         throw failStep(new Error('Comfy Cloud rejected this workflow. ' + detail), 'rejected')
       }
       return result.prompt_id

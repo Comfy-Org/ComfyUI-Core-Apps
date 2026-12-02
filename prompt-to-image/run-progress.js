@@ -23,7 +23,8 @@ export function runProgress(label, cancel) {
   if (cancel) {
     button = document.createElement('button')
     button.type = 'button'
-    button.className = 'cancel-generation'
+    button.className = 'ds-button cancel-generation'
+    button.dataset.size = 'sm'
     button.textContent = 'Cancel'
     button.setAttribute('aria-label', 'Cancel ' + label)
     button.onclick = cancel
