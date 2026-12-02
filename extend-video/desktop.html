@@ -1,0 +1,2484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Extend Video · Comfy</title>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/ui/controls.css">
+<script type="module" src="/apps/lib/tabs.js"></script>
+<script type="module" src="/apps/lib/zoom.js"></script>
+<script type="module" src="/apps/lib/example-wait.js"></script>
+<script type="module" src="/apps/lib/outputs.js"></script>
+<script type="module" src="/apps/lib/examples.js"></script>
+<script type="module" src="/apps/lib/how.js"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
+<style>
+  .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .trim-rail { position: relative; height: 100%; }
+  .trim-film { position: absolute; top: 4px; left: 0; display: block; width: 100%; height: calc(100% - 8px); border-radius: 3px; }
+  .trim-off { position: absolute; top: 4px; bottom: 4px; background: oklch(0 0 0 / 0.62); pointer-events: none; }
+  .trim-off.after { right: 0; }
+  .trim-keep { position: absolute; top: 0; bottom: 0; border-block: 3px solid var(--foreground); cursor: grab; }
+  .trim-keep:active { cursor: grabbing; }
+  .trim-grip { position: absolute; top: 0; bottom: 0; width: 14px; display: grid; place-items: center; background: var(--foreground); cursor: ew-resize; touch-action: none; }
+  .trim-grip::after { content: ''; width: 2px; height: 16px; border-radius: 1px; background: var(--window); }
+  .trim-grip.from { border-radius: 8px 0 0 8px; transform: translateX(-100%); }
+  .trim-grip.to { border-radius: 0 8px 8px 0; }
+  .trim-play { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.45); pointer-events: none; }
+  .trim.short { cursor: default; }
+  .trim.short .trim-keep, .trim.short .trim-grip { display: none; }
+  .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 8px 2px 0; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
+  .trim-note b { color: var(--foreground); font-weight: 600; }
+  .trim-note.err { color: var(--destructive); }
+  .turbo-row { margin-top: 10px; }
+  .turbo-row[hidden] { display: none; }
+  .turbo-face { display: inline-flex; align-items: center; gap: 6px; }
+  .ask-files { margin: 8px 0 0; padding-left: 18px; color: var(--muted-foreground); font-size: 12px; overflow-wrap: anywhere; }
+  .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .adv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .adv-grid > .wide { grid-column: 1 / -1; }
+  .adv-grid .label { margin-bottom: 6px; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .adv-reset { margin: 12px 0 0; text-align: right; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ed { display: flex; flex-direction: column; gap: 10px; flex: 1 1 0; min-height: 0; padding: 12px; overflow-y: auto; container-type: inline-size; }
+  .ed [hidden] { display: none; }
+  .ed-view { position: relative; flex: 1 0 0; min-height: 160px; display: grid; place-items: center; overflow: hidden; border-radius: var(--radius-card); background: var(--window); }
+  .ed-view.over { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .ed-view > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .ed-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; color: var(--muted-foreground); font-size: var(--text-body); text-align: center; }
+  .ed-empty p { margin: 0; }
+  .ed-over { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; background: var(--window); }
+  .ed-over > .card { width: min(100%, 560px); }
+  .ed-bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ed-clock { color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ed-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-left: auto; }
+  @container (max-width: 860px) { .ed-acts { flex-basis: 100%; min-height: 32px; margin-left: 0; } }
+  @container (max-width: 560px) { .ed-acts { min-height: 70px; align-content: flex-start; } }
+  .tl { position: relative; flex: none; padding-top: 24px; user-select: none; -webkit-user-select: none; }
+  .tl-ruler { position: relative; height: 18px; margin: 0 14px; color: var(--muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: none; }
+  .tl-ruler:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+  .tl-ruler span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .tl-lanes { display: flex; flex-direction: column; gap: 4px; max-height: 176px; margin: 0 14px; overflow-y: auto; touch-action: none; }
+  .tl-lane { position: relative; flex: none; height: 40px; border-radius: 8px; background: var(--card); }
+  .tl-clip { position: absolute; top: 0; bottom: 0; min-width: 8px; display: flex; align-items: flex-end; padding: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--secondary); color: var(--muted-foreground); font-size: 11px; text-align: left; cursor: pointer; }
+  .tl-clip.on { border: 2px solid var(--foreground); color: var(--foreground); }
+  .tl-clip:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  .tl-clip canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tl-clip b { position: relative; max-width: calc(100% - 8px); margin: 4px; padding: 0 5px; overflow: hidden; border-radius: 4px; background: var(--media-overlay); font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+  .tl-clip.plan { align-items: center; border: 1px dashed var(--foreground); background: repeating-linear-gradient(135deg, var(--accent) 0 6px, transparent 6px 12px); color: var(--foreground); cursor: grab; touch-action: none; }
+  .tl-clip.plan b { max-width: calc(100% - 20px); background: none; }
+  .tl-clip.wait { background: repeating-linear-gradient(135deg, var(--accent) 0 6px, transparent 6px 12px); }
+  .tl-clip.bad { border-color: var(--destructive); color: var(--destructive); }
+  .tl-grip { position: absolute; top: 0; bottom: 0; right: 0; width: 12px; display: grid; place-items: center; background: var(--foreground); cursor: ew-resize; touch-action: none; }
+  .tl-grip::after { content: ''; width: 2px; height: 14px; border-radius: 1px; background: var(--window); }
+  .tl-grip:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+  .tl-lanes:has(.tl-clip.on) .tl-clip:not(.on) canvas { opacity: 0.4; }
+  .tl-source { position: relative; margin: 4px 0 28px; }
+  .tl-reads { position: absolute; top: 100%; height: 8px; margin-top: 2px; border: 2px solid var(--muted-foreground); border-top: 0; border-radius: 0 0 4px 4px; }
+  .tl-reads b { position: absolute; top: 100%; left: 50%; margin-top: 3px; transform: translateX(-50%); color: var(--muted-foreground); font-size: 11px; font-weight: 400; white-space: nowrap; }
+  .tl-x { position: absolute; top: 8px; z-index: 2; }
+  .tl-bin { display: grid; place-items: center; }
+  .tl-source .trim { margin-top: 0; }
+  .tl-source .trim-play { display: none; }
+  .tl-old { position: relative; height: 48px; margin: 4px 14px 0; overflow: hidden; border-radius: 10px; background: var(--secondary); }
+  .tl-old canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tl-head { position: absolute; top: 0; bottom: 0; z-index: 3; width: 2px; margin-left: -1px; background: var(--foreground); box-shadow: 0 0 0 1px var(--media-overlay); pointer-events: none; }
+  .tl-head b { position: absolute; top: 0; left: 50%; padding: 1px 6px; transform: translateX(-50%); border-radius: 8px; background: var(--foreground); color: var(--window); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+  .add-now { margin-left: auto; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
+  .addr .ds-input { flex: 1; min-width: 0; }
+  .card { overflow: hidden; }
+  .live-pic { position: relative; background: var(--window); min-height: 220px; }
+  .live-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .85; }
+  .live-pic .nopic { position: absolute; inset: 0; background: linear-gradient(110deg, var(--surface) 30%, var(--secondary) 50%, var(--surface) 70%) 0 0 / 200% 100%; animation: shine 1.6s linear infinite; }
+  .live-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .fail p { margin: 0; }
+  .how ol { padding-left: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="panel">
+    <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b id="appName">Extend Video</b><span data-copy="extendVideoTagline">Make your video longer.</span></div></div>
+
+    <div>
+      <div class="label" data-copy="whereRunOn">Run on</div>
+      <div class="seg run-on" id="where">
+        <button class="on" data-where="cloud" data-track="where-cloud"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" data-track="where-local"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
+      </div>
+    </div>
+
+    <div class="local" id="localBox" hidden>
+      <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
+      <div class="addr"><input type="text" class="ds-input" id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"><button type="button" class="ds-button" data-size="lg" data-control id="connect"><span data-copy="productSwapConnect">Connect</span></button></div>
+      <p class="conn" id="conn"></p>
+      <div class="help" id="help" hidden></div>
+    </div>
+
+    <div>
+      <div class="field-head" id="clipHead">
+        <div class="label" data-copy="extendVideoVideo">Video</div>
+      </div>
+      <div id="clipPick">
+        <label class="drop" id="clipDrop">
+          <input type="file" accept="video/*" id="clipFile">
+          <span class="drop-hint"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg><span data-copy="importVideo">Import video</span></span>
+        </label>
+      </div>
+      <div id="clipShow" hidden>
+        <div class="media-shown"><video id="clipVideo" muted loop playsinline autoplay controls></video></div>
+        <div class="trim" id="trim">
+          <div class="trim-rail" id="trimRail">
+            <canvas class="trim-film" id="trimFilm" aria-hidden="true"></canvas>
+            <div class="trim-off" id="trimBefore"></div>
+            <div class="trim-off after" id="trimAfter"></div>
+            <div class="trim-keep" id="trimKeep"></div>
+            <i class="trim-play" id="trimPlay"></i>
+            <span class="trim-grip from" id="trimFrom" data-edge="start" role="slider" tabindex="0" aria-label="Start of the selected part" data-copy-label="extendVideoTrimStart"></span>
+            <span class="trim-grip to" id="trimTo" data-edge="end" role="slider" tabindex="0" aria-label="End of the selected part" data-copy-label="extendVideoTrimEnd"></span>
+          </div>
+        </div>
+        <p class="trim-note" id="clipNote"><span id="trimLength"></span><span id="trimSpan"></span></p>
+        <p class="media-caption" id="clipInfo"></p>
+      </div>
+    </div>
+
+    <div>
+      <div class="field-head">
+        <div class="label" data-copy="extendVideoAdd">Add</div>
+        <span class="add-now" id="addNow"></span>
+      </div>
+      <input type="range" class="ds-slider" id="add" min="4" max="15" step="1" value="5" aria-label="Seconds to add" data-copy-label="extendVideoAddLabel">
+    </div>
+
+    <div>
+      <div class="label"><span data-copy="productAdsPrompt">Prompt</span><span class="optional" data-copy="optional">Optional</span></div>
+      <textarea class="ds-textarea" id="prompt" rows="3" data-resize="vertical" aria-label="Prompt" data-copy-label="productAdsPrompt" placeholder="Describe what happens next in the scene and describe the audio." data-copy-placeholder="extendVideoPromptHint"></textarea>
+    </div>
+
+    <div id="modelBox">
+      <div class="label" data-copy="productSwapModel">Model</div>
+      <select class="ds-select" id="model" aria-label="Model" data-copy-label="productSwapModel"><option value="seedance" data-logo="/icons/ai-models/bytedance.svg">Seedance 2.5</option><option value="pika" data-logo="/icons/ai-models/pika.svg">Pika H3 Flex</option><option value="h3" selected data-logo="/icons/ai-models/minimax.svg">MiniMax H3</option></select>
+      <div class="turbo-row" id="turboBox" hidden><button type="button" class="ds-button" id="turbo" aria-pressed="true" title="Turbo makes the new clip with MiniMax H3 in 8 steps instead of 20. It is faster and a little less detailed." data-copy-title="extendVideoHowTurbo" data-track="turbo"><span class="turbo-face"><svg id="turboZap" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span data-copy="textToImageTurbo">Turbo</span></span></button></div>
+    </div>
+
+    <div id="opts">
+      <div class="label" data-copy="extendQuality">Quality</div>
+      <select class="ds-select" id="quality" aria-label="Quality" data-copy-label="extendQuality"><option>480p</option><option selected>720p</option><option>1080p</option></select>
+    </div>
+
+    <div id="seedBox" hidden>
+      <div class="label" data-copy="textToImageSeed">Seed</div>
+      <input type="text" class="ds-input" id="seed" inputmode="numeric" spellcheck="false" aria-label="Seed" data-copy-label="textToImageSeed" placeholder="Random" data-copy-placeholder="textToImageRandom">
+    </div>
+
+    <div><label class="ds-check-label"><input type="checkbox" class="ds-checkbox" id="sound" checked><span data-copy="sound">Sound</span></label></div>
+
+    <details class="adv" id="advBox" hidden>
+      <summary data-copy="advanced">Advanced</summary>
+      <div class="adv-grid">
+        <div>
+          <div class="label" data-copy="textToImageSampler">Sampler</div>
+          <select class="ds-select" data-size="md" id="sampler" aria-label="Sampler" data-copy-label="textToImageSampler"></select>
+        </div>
+        <div>
+          <div class="label" data-copy="textToImageScheduler">Scheduler</div>
+          <select class="ds-select" data-size="md" id="scheduler" aria-label="Scheduler" data-copy-label="textToImageScheduler"></select>
+        </div>
+        <div>
+          <div class="label" data-copy="textToImageSteps">Steps</div>
+          <input type="text" class="ds-input" id="steps" inputmode="numeric" spellcheck="false" aria-label="Steps" data-copy-label="textToImageSteps">
+        </div>
+      </div>
+      <div class="adv-reset"><button type="button" class="ds-button" data-size="md" id="advReset"><span data-copy="reset">Reset</span></button></div>
+    </details>
+
+    <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
+    <p class="status" id="status"></p>
+  </aside>
+
+  <main class="main">
+    <div class="tab-row"></div>
+    <template id="how-short" data-models="minimax-h3" data-title="How Extend Video works" data-title-line="extendVideoHowTitle">
+      <ol class="how-steps">
+        <li data-icon="film"><b data-line="extendVideoHowAdd">Import your video</b><p data-line="extendVideoHowAddNote">Select the part to extend. The new clip starts where it ends.</p></li>
+        <li data-icon="frame"><b data-line="extendVideoHowLong">Pick how much to add</b><p data-line="extendVideoHowLongNote" data-min="4" data-max="15" data-how-add>Add 4 to 15 seconds.</p></li>
+        <li data-icon="sparkles"><b data-line="howPressGenerate">Press Generate</b><p data-line="extendVideoHowPressNote">You get one video: the selected part, then the new clip.</p></li>
+      </ol>
+      <div class="how-good">
+        <b data-line="howGoodToKnow">Good to know</b>
+        <ul>
+          <li data-line="extendVideoHowPrompt">Say what happens next and what you hear. With Prompt empty, the video and its sound simply carry on.</li>
+          <li data-line="extendVideoHowTimeline">On the timeline, drag the end of the new clip to set its length. Each result is a layer above your video.</li>
+          <li data-line="extendVideoHowTurbo">Turbo makes the new clip with MiniMax H3 in 8 steps instead of 20. It is faster and a little less detailed.</li>
+          <li data-line="extendVideoHowReads">Seedance 2.5 reads the whole selected part. Pika H3 Flex and MiniMax H3 read its last 1.6 seconds.</li>
+          <li data-line="extendVideoHowSize">The whole video comes back at the size of the new clip.</li>
+          <li data-line="howCloudCredits" data-how-where>It runs on Comfy Cloud and uses credits.</li>
+        </ul>
+      </div>
+    </template>
+    <template id="edParts"><div class="ed" id="editor">
+      <div class="ed-view" id="edView">
+        <video id="edSource" playsinline hidden></video>
+        <video id="edResult" playsinline hidden></video>
+        <div class="ed-empty" id="edEmpty"><p data-copy="extendVideoEmpty">Import a video, then add a new clip on the timeline.</p></div>
+        <div class="ed-over" id="edOver" hidden></div>
+        <div class="cs-view" id="edAsset" hidden></div>
+      </div>
+      <div class="ed-bar" id="edBar" hidden>
+        <button type="button" class="ds-button" data-size="icon" id="edPlay" title="Play"><span aria-hidden="true">▶</span><span class="sr" data-copy="extendVideoPlayPause">Play or pause</span></button>
+        <button type="button" class="ds-button" data-size="md" id="edSound" aria-pressed="false"><span>Mute</span></button>
+        <span class="ed-clock" id="edClock"></span>
+        <button type="button" class="ds-button" data-size="md" id="edCut" title="Start the new clip at the playhead"><span data-copy="extendVideoCut">Start new clip here</span></button>
+        <div class="ed-acts" id="edActions"></div>
+      </div>
+      <div class="tl" id="tl" hidden>
+        <div class="tl-ruler" id="tlRuler" role="slider" tabindex="0" aria-label="Playhead" data-copy-label="extendVideoPlayhead" aria-valuemin="0"></div>
+        <div class="tl-lanes" id="tlLanes"></div>
+        <div class="tl-source" id="tlSource"><span class="tl-reads" id="tlReads" hidden><b id="tlReadsText"></b></span></div>
+        <div class="tl-old" id="tlOld" hidden></div>
+        <span class="tl-head" id="tlHead"><b id="tlHeadTime"></b></span>
+      </div>
+    </div></template>
+    <section id="history"></section>
+    <section id="examples" hidden></section>
+    <section id="how" class="how" hidden></section>
+  </main>
+</div>
+
+<script type="module">
+import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
+import { holdInputs, memoryFail } from '/apps/lib/gpu-fit.js'
+import { stoppedCard } from '/apps/lib/stopped.js'
+import { nativeMenu } from '/apps/lib/menu.js'
+import { openDialog } from '/apps/lib/dialog.js'
+import { showLogos } from '/apps/lib/select-logos.js'
+import { openLive, readMessage } from '/apps/lib/live.js'
+import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
+import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
+import { payLink } from '/apps/lib/credits.js'
+import { cloudClient } from '/apps/lib/cloud-client.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { drawQueueLine, queueLine, queueTag } from '/apps/lib/local-queue.js'
+import { comboOptions } from '/apps/lib/object-info.js'
+import { ownedRuns, takeOwner, takeStore, uploadKey } from '/apps/lib/takes.js'
+import { localFile, localResults } from '/apps/lib/local-results.js'
+import { comfyFileAttr } from '/apps/lib/outputs.js'
+import { icon } from '/apps/lib/icons.js'
+import { whereLabel } from '/apps/lib/where.js'
+import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { cutPart } from '/apps/lib/clip-cut.js'
+import { t as copy } from '/apps/lib/copy.js'
+import { createStage } from '/apps/lib/create.js'
+import { showTab } from '/apps/lib/tabs.js'
+import { addSamples, mediaActions, takeDrops } from '/apps/lib/media-input.js'
+import { addRecent, assetRef, attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
+import { sampleFile, samplesFor } from '/apps/lib/samples.js'
+import { byUser } from '/apps/lib/panel.js'
+import { showExamples } from '/apps/lib/example-grid.js'
+import { seekPreview } from '/apps/lib/preview-seek.js'
+await copyReady()
+const runs = ownedRuns(ownerChanged)
+
+const APP = 'extend-video'
+const GPU_SECONDS = 20
+const PAID = ['ByteDance2ReferenceNodeV2']
+const MODELS = [
+  { id: 'seedance', name: 'Seedance 2.5', node: 'Seedance 2.5', logo: '/icons/ai-models/bytedance.svg', cloud: true, partner: true },
+  { id: 'pika', name: 'Pika H3 Flex', logo: '/icons/ai-models/pika.svg', cloud: true, local: true },
+  { id: 'h3', name: 'MiniMax H3', logo: '/icons/ai-models/minimax.svg', cloud: true, local: true }
+]
+const DEFAULT_MODEL = { cloud: 'h3', local: 'h3' }
+const modelOf = (id) => MODELS.find((m) => m.id === id) ?? MODELS[0]
+const canRun = (id, where) => modelOf(id)[where] === true
+const LIMITS = { seedance: { min: 2, max: 15 }, pika: { min: 2, max: 15 }, h3: { min: 2, max: 15 } }
+const LOCAL_MAX = 10
+const ADD = { seedance: { min: 4, max: 15, start: 5 }, pika: { min: 4, max: 13, start: 5 }, h3: { min: 4, max: 13, start: 5 } }
+const QUALITIES = { seedance: ['480p', '720p', '1080p'], pika: ['480p', '768p'], h3: ['480p', '768p'] }
+const DEFAULT_QUALITY = { seedance: '720p', pika: '768p', h3: '768p' }
+const H3_SIZES = { '480p': { edge: 480, most: 864 * 480 }, '768p': { edge: 768, most: 1344 * 768 } }
+const H3_FPS = 24
+const H3_CONTEXT = 39
+const H3_CLIP = 17
+const SAMPLERS = ['euler', 'euler_ancestral', 'er_sde', 'dpmpp_2m', 'dpmpp_2m_sde', 'dpmpp_sde', 'res_multistep', 'lcm', 'uni_pc', 'heun', 'dpmpp_2s_ancestral', 'dpmpp_3m_sde', 'ddim', 'deis', 'sa_solver']
+const SCHEDULERS = ['simple', 'normal', 'karras', 'exponential', 'sgm_uniform', 'beta', 'linear_quadratic', 'kl_optimal', 'ddim_uniform']
+const PIKA_STEPS = 'pika'
+const TUNED = {
+  pika: { sampler: 'lcm', scheduler: PIKA_STEPS, steps: 6 },
+  h3: { sampler: 'res_multistep', scheduler: 'simple', steps: 20 },
+  h3turbo: { sampler: 'res_multistep', scheduler: 'simple', steps: 8 }
+}
+const tuneKey = (model, turbo) => (model === 'h3' && turbo ? 'h3turbo' : model)
+const settingsOf = (model, turbo) => TUNED[tuneKey(model, turbo)] ?? null
+const schedulersOf = (model) => (model === 'pika' ? [PIKA_STEPS, ...SCHEDULERS] : SCHEDULERS)
+const whole = (text, lo, hi, fallback) => { const n = Math.round(Number(text)); return Number.isFinite(n) && String(text ?? '').trim() !== '' ? Math.min(hi, Math.max(lo, n)) : fallback }
+const seedOf = (model, text) => (settingsOf(model) ? whole(text, 0, 4294967295, null) : null)
+function tuneOf(model, { turbo, sampler, scheduler, steps } = {}) {
+  const base = settingsOf(model, turbo)
+  if (!base) return null
+  const plan = schedulersOf(model).includes(scheduler) ? scheduler : base.scheduler
+  return {
+    turbo: model === 'h3' && !!turbo,
+    sampler: SAMPLERS.includes(sampler) ? sampler : base.sampler,
+    scheduler: plan,
+    steps: plan === PIKA_STEPS ? TUNED.pika.steps : whole(steps, 1, 100, base.steps)
+  }
+}
+const PIKA_SIGMAS = '1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0'
+const BASE_FPS = 30
+const FRAME_BYTES = 12
+const MEMORY = { cloud: 40e9, local: 12e9 }
+const SEEDANCE_PIXELS = { '480p': 480 * 854, '720p': 720 * 1280, '1080p': 1080 * 1920 }
+const SEEDANCE_FPS = 24
+const OPEN_GPU = {
+  pika: { '480p': { base: 22, perSecond: 3.6 }, '768p': { base: 24, perSecond: 9 } },
+  h3: { '480p': { base: 22, perSecond: 13 }, '768p': { base: 24, perSecond: 32 } },
+  h3turbo: { '480p': { base: 22, perSecond: 5.2 }, '768p': { base: 24, perSecond: 13 } }
+}
+const SAMPLE_CLIP = '/apps/samples/neon-walk.mp4'
+
+const HF_H3 = 'https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main'
+const FILES = {
+  h3: { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: 'minimax_h3_fl2va_pruned_int8_convrot.safetensors', get label() { return copy('extendVideoFileModel', {}, 'MiniMax H3') }, size: 20970379616, url: `${HF_H3}/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors` },
+  h3Text: { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors', get label() { return copy('extendVideoFileText', {}, 'its text encoder') }, size: 15687142551, url: `${HF_H3}/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` },
+  h3Vae: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'minimax_h3_video_vae_int8_convrot.safetensors', get label() { return copy('extendVideoFileVae', {}, 'its video VAE') }, size: 2811065184, url: `${HF_H3}/vae/minimax_h3_video_vae_int8_convrot.safetensors` },
+  h3Audio: { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'minimax_h3_audio_vae_fp32.safetensors', get label() { return copy('extendVideoFileSound', {}, 'its sound VAE') }, size: 605254808, url: `${HF_H3}/vae/minimax_h3_audio_vae_fp32.safetensors` },
+  pika: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'pika_h3_flex_fl2va_v1_bf16.safetensors', get label() { return copy('extendVideoFilePika', {}, 'the Pika H3 Flex LoRA') }, size: 1956172304, url: `${HF_H3}/loras/pika_h3_flex_fl2va_v1_bf16.safetensors` },
+  fast: { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: 'minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors', get label() { return copy('extendVideoFileFast', {}, 'its Turbo LoRA') }, size: 1956193000, url: `${HF_H3}/loras/minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors` }
+}
+const CLOUD_VAE = 'minimax_h3_video_vae_fp16.safetensors'
+const H3_FILES = [FILES.h3, FILES.h3Text, FILES.h3Vae, FILES.h3Audio]
+const LOCAL_FILES = { pika: [...H3_FILES, FILES.pika], h3: H3_FILES, h3turbo: [...H3_FILES, FILES.fast] }
+const filesFor = (model, turbo) => LOCAL_FILES[tuneKey(model, turbo)] ?? []
+const LOCAL_NODES = ['MiniMaxH3ImageToVideo', 'MiniMaxH3AddGuide', 'VideoFrameSample', 'GetImageSize', 'ComfyMathExpression', 'RebatchImages', 'RepeatImageBatch', 'ComfySwitchNode', 'ImageFromBatch', 'BatchImagesNode', 'ImageScale', 'TrimAudioDuration', 'EmptyAudio', 'AudioMerge', 'AudioConcat', 'VAEDecodeAudio']
+const SAVE_AUTO = { format: 'auto', codec: 'auto', 'format.codec': 'auto' }
+
+function pipeOf(id, turbo, steps = settingsOf(id, turbo)?.steps) {
+  if (id !== 'seedance') return [
+    { title: copy('extendVideoReadTitle', {}, 'Read your video'), how: copy('extendVideoH3ReadHow', {}, 'The selected part is set to 24 frames a second. MiniMax H3 gets its last 39 frames and their sound as the start of the new video.') },
+    { title: copy('extendVideoMakeTitle', {}, 'Make the new clip'), how: id === 'pika'
+      ? copy('extendVideoPikaMakeHow', { steps }, `MiniMax H3 with the Pika H3 Flex LoRA keeps those frames as they are and makes what comes next in ${steps} steps. With Sound on, it makes the sound too.`)
+      : turbo
+        ? copy('extendVideoTurboMakeHow', { steps }, `MiniMax H3 with its Turbo LoRA keeps those frames as they are and makes what comes next in ${steps} steps. With Sound on, it makes the sound too.`)
+        : copy('extendVideoH3MakeHow', { steps }, `MiniMax H3 keeps those frames as they are and makes what comes next in ${steps} steps. With Sound on, it makes the sound too.`) },
+    { title: copy('extendVideoJoinTitle', {}, 'Join the two parts'), how: copy('extendVideoJoinHow', {}, 'The new clip is put after the selected part, as one video.') }
+  ]
+  return [
+    { title: copy('extendVideoReadTitle', {}, 'Read your video'), how: copy('extendVideoSeedanceReadHow', {}, 'Comfy Cloud cuts the selected part and sends it to Seedance 2.5.') },
+    { title: copy('extendVideoMakeTitle', {}, 'Make the new clip'), how: copy('extendVideoSeedanceMakeHow', {}, 'Seedance 2.5 continues the video and returns only the new clip.') },
+    { title: copy('extendVideoJoinTitle', {}, 'Join the two parts'), how: copy('extendVideoSeedanceJoinHow', {}, 'The selected part is set to the size and frame rate of the new clip, and the two are joined as one video.') }
+  ]
+}
+const makingLabel = (name) => () => copy('extendVideoMaking', { model: name }, `${name} is making the new clip`)
+const stagesFor = (make, name, loads) => [
+  { id: 'prep', label: () => (loads ? copy('extendVideoPreparing', { model: name }, `Reading your video and loading ${name}`) : copy('extendVideoReading', {}, 'Reading your video')) },
+  { id: make, label: makingLabel(name) },
+  { id: 'join', label: () => copy('extendVideoJoining', {}, 'Joining the two parts') },
+  { id: 'save', label: () => copy('extendVideoSaving', {}, 'Saving the video') }
+]
+const RUN_STAGES = { seedance: stagesFor('gen', 'Seedance 2.5'), pika: stagesFor('make', 'Pika H3 Flex', true), h3: stagesFor('make', 'MiniMax H3', true) }
+const KEY_NODES = {
+  seedance: [[/^(clip|cut|parts|a_quiet|a_src|s_(count|frames|repeat|slow|same|in_fps|each|repeated|joined|frames_in|timed|rated|src|out))$/, 'prep'], [/^gen$/, 'gen'], [/^(n_parts|n_size|s_fit|j_frames|a_all|out_video)$/, 'join'], [/^(save|new_save)$/, 'save']],
+  h3: [[/^(clip|cut|parts|a_quiet|a_src|p_\w+|c_\w+)$/, 'prep'], [/^h_sample$/, 'make'], [/^(n_frames|n_audio|j_frames|a_all|new_video|out_video)$/, 'join'], [/^(save|new_save)$/, 'save']]
+}
+KEY_NODES.pika = KEY_NODES.h3
+const SAMPLING = { seedance: { node: 'gen', stage: 'gen' }, pika: { node: 'h_sample', stage: 'make' }, h3: { node: 'h_sample', stage: 'make' } }
+const runStages = (t) => RUN_STAGES[t.model] ?? RUN_STAGES.seedance
+
+const o = (id, i = 0) => [id, i]
+function h3Size(w, h, { edge, most }, step = 32) {
+  const k = edge / Math.min(w, h)
+  const fit = Math.min(1, Math.sqrt(most / (w * k * h * k)))
+  return [Math.max(step, Math.round((w * k * fit) / step) * step), Math.max(step, Math.round((h * k * fit) / step) * step)]
+}
+const h3NewFrames = (add) => Math.max(1, Math.round(add * H3_FPS))
+const h3Length = (add) => H3_CONTEXT + Math.ceil(h3NewFrames(add) / H3_CLIP) * H3_CLIP
+
+const SAME_RATE = 0.5
+const SLOWER = 0.9
+function sourceCopies(fps, rate) {
+  if (Math.abs(fps - rate) < SAME_RATE) return 1
+  const resampled = rate / fps
+  return fps < rate * SLOWER ? 1 + 2 * Math.ceil(rate / fps) + resampled : 1 + resampled
+}
+function frameBytes(model, clip, quality, add) {
+  const h3 = model !== 'seedance'
+  const [w, h] = h3 ? h3Size(clip.w, clip.h, H3_SIZES[quality] ?? H3_SIZES['768p']) : [SEEDANCE_PIXELS[quality] ?? SEEDANCE_PIXELS['720p'], 1]
+  const rate = h3 ? H3_FPS : SEEDANCE_FPS
+  const made = h3 ? H3_CONTEXT + h3Length(add) + h3NewFrames(add) : add * rate
+  return {
+    fixed: FRAME_BYTES * w * h * (made + add * rate),
+    perSecond: FRAME_BYTES * (clip.w * clip.h * clip.fps * sourceCopies(clip.fps, rate) + w * h * rate * 2)
+  }
+}
+function atRate(g, p, frames, fromRate, rate) {
+  const fixed = typeof rate === 'number'
+  g[`${p}_count`] = { class_type: 'GetImageSize', inputs: { image: frames } }
+  g[`${p}_frames`] = { class_type: 'ComfyMathExpression', inputs: fixed
+    ? { expression: `max(1, round(a * ${rate} / b))`, 'values.a': o(`${p}_count`, 2), 'values.b': fromRate }
+    : { expression: 'max(1, round(a * c / b))', 'values.a': o(`${p}_count`, 2), 'values.b': fromRate, 'values.c': rate } }
+  g[`${p}_repeat`] = { class_type: 'ComfyMathExpression', inputs: fixed
+    ? { expression: `max(1, ceil(${rate} / a))`, 'values.a': fromRate }
+    : { expression: 'max(1, ceil(b / a))', 'values.a': fromRate, 'values.b': rate } }
+  g[`${p}_slow`] = { class_type: 'ComfyMathExpression', inputs: fixed
+    ? { expression: `a < ${rate * SLOWER}`, 'values.a': fromRate }
+    : { expression: `a < b * ${SLOWER}`, 'values.a': fromRate, 'values.b': rate } }
+  g[`${p}_same`] = { class_type: 'ComfyMathExpression', inputs: fixed
+    ? { expression: `(a - ${rate}) * (a - ${rate}) < ${SAME_RATE * SAME_RATE}`, 'values.a': fromRate }
+    : { expression: `(a - b) * (a - b) < ${SAME_RATE * SAME_RATE}`, 'values.a': fromRate, 'values.b': rate } }
+  g[`${p}_in_fps`] = { class_type: 'ComfyMathExpression', inputs: { expression: 'a * b', 'values.a': fromRate, 'values.b': o(`${p}_repeat`, 1) } }
+  g[`${p}_each`] = { class_type: 'RebatchImages', inputs: { images: frames, batch_size: 1 } }
+  g[`${p}_repeated`] = { class_type: 'RepeatImageBatch', inputs: { image: o(`${p}_each`), amount: o(`${p}_repeat`, 1) } }
+  g[`${p}_joined`] = { class_type: 'RebatchImages', inputs: { images: o(`${p}_repeated`), batch_size: 4096 } }
+  g[`${p}_frames_in`] = { class_type: 'ComfySwitchNode', inputs: { switch: o(`${p}_slow`, 2), on_false: frames, on_true: o(`${p}_joined`) } }
+  g[`${p}_timed`] = { class_type: 'CreateVideo', inputs: { images: o(`${p}_frames_in`), fps: o(`${p}_in_fps`, 0) } }
+  g[`${p}_rated`] = { class_type: 'VideoFrameSample', inputs: { video: o(`${p}_timed`), num_frames: o(`${p}_frames`, 1), strategy: 'uniform', seed: 0 } }
+  g[`${p}_src`] = { class_type: 'GetVideoComponents', inputs: { video: o(`${p}_rated`) } }
+  g[`${p}_out`] = { class_type: 'ComfySwitchNode', inputs: { switch: o(`${p}_same`, 2), on_false: o(`${p}_src`), on_true: frames } }
+  return o(`${p}_out`)
+}
+
+function joinNodes(g, { kept, fresh, freshSound, rate, length, sound }) {
+  g.j_frames = { class_type: 'BatchImagesNode', inputs: { 'images.image0': kept, 'images.image1': fresh } }
+  g.a_quiet = { class_type: 'EmptyAudio', inputs: { duration: length, sample_rate: 44100, channels: 2 } }
+  g.a_src = { class_type: 'AudioMerge', inputs: { audio1: o('a_quiet'), audio2: o('parts', 1), merge_method: 'add' } }
+  if (sound) g.a_all = { class_type: 'AudioConcat', inputs: { audio1: o('a_src'), audio2: freshSound, direction: 'after' } }
+  g.out_video = { class_type: 'CreateVideo', inputs: { images: o('j_frames'), audio: o(sound ? 'a_all' : 'a_src'), fps: rate } }
+  g.save = { class_type: 'SaveVideo', inputs: { video: o('out_video'), filename_prefix: `apps/${APP}/result`, ...SAVE_AUTO } }
+}
+
+const H3_NEXT = 'The video carries on from its opening frames: the same subjects in the same place and light keep moving naturally, and the camera keeps its movement.'
+const H3_SOUND = 'The same ambient sound as in the opening frames continues at the same level.'
+function h3Prompt(text) {
+  const said = (text ?? '').trim().replace(/\s*\n\s*\n\s*/g, '\n')
+  if (/^(integrated_multimodal_description|subject_definitions)\s*:/i.test(said)) return (text ?? '').trim()
+  const shot = /^\[Shot 1\]/i.test(said) ? said : `[Shot 1] One continuous shot with no cuts. ${said || H3_NEXT}`
+  const fields = [`integrated_multimodal_description: ${shot}`, `overall_soundscape: ${H3_SOUND}`]
+  const music = /\b(music|score|soundtrack)\b/i.test(said.replace(/\b(?:no|without|not any|(?:do not|don't|never) (?:add|use|play|include)(?: any)?)\s+(?:background\s+)?(?:music|score|soundtrack)\b|\b(?:music|score|soundtrack)-free\b/gi, ''))
+  if (!music) fields.push('non_diegetic_music: N/A')
+  return fields.join('\n\n')
+}
+function h3Graph({ model = 'h3', where, clipName, start, length, add, w, h, quality = '768p', sound = true, prompt, seed, turbo, sampler, scheduler, steps }) {
+  const pika = model === 'pika'
+  const set = tuneOf(model, { turbo, sampler, scheduler, steps })
+  const tuned = o(pika ? 'h_pika' : set.turbo ? 'h_fast' : 'h_unet')
+  const [W, H] = h3Size(w, h, H3_SIZES[quality] ?? H3_SIZES['768p'])
+  const fresh = h3NewFrames(add)
+  const lead = H3_CONTEXT / H3_FPS
+  const g = {
+    clip: { class_type: 'LoadVideo', inputs: { file: clipName } },
+    cut: { class_type: 'Video Slice', inputs: { video: o('clip'), start_time: start, duration: length, strict_duration: false } },
+    parts: { class_type: 'GetVideoComponents', inputs: { video: o('cut') } }
+  }
+  const frames = atRate(g, 'p', o('parts', 0), o('parts', 2), H3_FPS)
+  Object.assign(g, {
+    p_fit: { class_type: 'ImageScale', inputs: { image: frames, upscale_method: 'lanczos', width: W, height: H, crop: 'center' } },
+    c_frames: { class_type: 'ImageFromBatch', inputs: { image: o('p_fit'), batch_index: -H3_CONTEXT, length: H3_CONTEXT } },
+    c_sound: { class_type: 'TrimAudioDuration', inputs: { audio: o('parts', 1), start_index: -lead, duration: lead } },
+    h_unet: { class_type: 'UNETLoader', inputs: { unet_name: FILES.h3.name, weight_dtype: 'default' } },
+    h_clip: { class_type: 'CLIPLoader', inputs: { clip_name: FILES.h3Text.name, type: 'minimax', device: 'default' } },
+    h_vae: { class_type: 'VAELoader', inputs: { vae_name: where === 'cloud' ? CLOUD_VAE : FILES.h3Vae.name } },
+    h_audio_vae: { class_type: 'VAELoader', inputs: { vae_name: FILES.h3Audio.name } },
+    h_i2v: { class_type: 'MiniMaxH3ImageToVideo', inputs: { clip: o('h_clip'), vae: o('h_vae'), prompt: h3Prompt(prompt), width: W, height: H, length: h3Length(add) } },
+    h_context: { class_type: 'MiniMaxH3AddGuide', inputs: { positive: o('h_i2v', 0), latent: o('h_i2v', 1), frame_idx: 0, vae: o('h_vae'), audio_vae: o('h_audio_vae'), image: o('c_frames'), audio: o('c_sound') } },
+    h_noise: { class_type: 'RandomNoise', inputs: { noise_seed: seed } },
+    h_guide: { class_type: 'BasicGuider', inputs: { model: tuned, conditioning: o('h_context') } },
+    h_pick: { class_type: 'KSamplerSelect', inputs: { sampler_name: set.sampler } },
+    h_steps: set.scheduler === PIKA_STEPS
+      ? { class_type: 'ManualSigmas', inputs: { sigmas: PIKA_SIGMAS } }
+      : { class_type: 'BasicScheduler', inputs: { model: tuned, scheduler: set.scheduler, steps: set.steps, denoise: 1 } },
+    h_sample: { class_type: 'SamplerCustomAdvanced', inputs: { noise: o('h_noise'), guider: o('h_guide'), sampler: o('h_pick'), sigmas: o('h_steps'), latent_image: o('h_i2v', 1) } },
+    h_frames: { class_type: 'VAEDecode', inputs: { samples: o('h_sample'), vae: o('h_vae') } },
+    n_frames: { class_type: 'ImageFromBatch', inputs: { image: o('h_frames'), batch_index: H3_CONTEXT, length: fresh } },
+    new_video: { class_type: 'CreateVideo', inputs: { images: o('n_frames'), ...(sound ? { audio: o('n_audio') } : {}), fps: H3_FPS } },
+    new_save: { class_type: 'SaveVideo', inputs: { video: o('new_video'), filename_prefix: `apps/${APP}/new`, ...SAVE_AUTO } }
+  })
+  if (sound) {
+    g.h_sound = { class_type: 'VAEDecodeAudio', inputs: { samples: o('h_sample'), vae: o('h_audio_vae') } }
+    g.n_audio = { class_type: 'TrimAudioDuration', inputs: { audio: o('h_sound'), start_index: lead, duration: fresh / H3_FPS } }
+  }
+  if (pika) g.h_pika = { class_type: 'LoraLoaderModelOnly', inputs: { model: o('h_unet'), lora_name: FILES.pika.name, strength_model: 1 } }
+  else if (set.turbo) g.h_fast = { class_type: 'LoraLoaderModelOnly', inputs: { model: o('h_unet'), lora_name: FILES.fast.name, strength_model: 1 } }
+  joinNodes(g, { kept: o('p_fit'), fresh: o('n_frames'), freshSound: o('n_audio'), rate: H3_FPS, length, sound })
+  return g
+}
+
+const SEEDANCE_LEAD = 'Extend the video forward. Continue from its last frame.'
+const SEEDANCE_NEXT = 'The shot continues naturally.'
+function seedanceGraph({ clipName, start, length, add, quality = '720p', sound = true, prompt, seed }) {
+  const g = {
+    clip: { class_type: 'LoadVideo', inputs: { file: clipName } },
+    cut: { class_type: 'Video Slice', inputs: { video: o('clip'), start_time: start, duration: length, strict_duration: false } },
+    parts: { class_type: 'GetVideoComponents', inputs: { video: o('cut') } },
+    gen: { class_type: 'ByteDance2ReferenceNodeV2', inputs: {
+      model: MODELS[0].node,
+      'model.prompt': `${SEEDANCE_LEAD} ${prompt || SEEDANCE_NEXT}`,
+      'model.resolution': quality,
+      'model.ratio': 'adaptive',
+      'model.duration': Math.min(30, Math.max(4, Math.round(add))),
+      'model.generate_audio': sound,
+      'model.task_type': 'extend',
+      'model.output_format': 'mp4',
+      'model.auto_downscale': true,
+      'model.auto_upscale': true,
+      'model.reference_videos.video_1': o('cut'),
+      seed,
+      watermark: false
+    } },
+    new_save: { class_type: 'SaveVideo', inputs: { video: o('gen'), filename_prefix: `apps/${APP}/new`, ...SAVE_AUTO } },
+    n_parts: { class_type: 'GetVideoComponents', inputs: { video: o('gen') } },
+    n_size: { class_type: 'GetImageSize', inputs: { image: o('n_parts', 0) } }
+  }
+  const frames = atRate(g, 's', o('parts', 0), o('parts', 2), o('n_parts', 2))
+  g.s_fit = { class_type: 'ImageScale', inputs: { image: frames, upscale_method: 'lanczos', width: o('n_size', 0), height: o('n_size', 1), crop: 'center' } }
+  joinNodes(g, { kept: o('s_fit'), fresh: o('n_parts', 0), freshSound: o('n_parts', 1), rate: o('n_parts', 2), length, sound })
+  return g
+}
+const graphOf = (model, args) => (model === 'seedance' ? seedanceGraph(args) : h3Graph({ ...args, model }))
+
+const bridge = window.comfyDesktopApps
+const desk = localDesk(bridge)
+const $ = (id) => document.getElementById(id)
+const h = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
+  n.append(...kids.filter((k) => k != null))
+  return n
+}
+const dsButton = ({ variant, size = 'lg', tooltip, class: extra, ...attrs } = {}, ...kids) => h('button', { type: 'button', class: extra ? `ds-button ${extra}` : 'ds-button', ...(variant ? { 'data-variant': variant } : {}), 'data-size': size, ...(tooltip ? { title: tooltip } : {}), ...attrs }, ...kids)
+if (bridge || inDesktop()) {
+  document.body.classList.add('in-desktop')
+}
+else if (inHubPage()) document.body.classList.add('in-hub')
+const editor = $('edParts').content.firstElementChild.cloneNode(true)
+const stage = createStage({ root: $('history'), editor, onSelect: (run) => pickTake(run.id, true), assets: typeof bridge?.showAssets === 'function' ? () => bridge.showAssets() : null })
+const signedInHere = async () => (await webAuth()).kind !== 'none'
+const say = (text, bad) => { $('status').textContent = text; $('status').className = bad ? 'status err' : 'status' }
+
+const mmss = (s) => s < 60 ? copy('seconds', { n: Math.max(0, Math.round(s)) }, `${Math.max(0, Math.round(s))} s`) : copy('minutesSeconds', { m: Math.floor(s / 60), s: String(Math.round(s % 60)).padStart(2, '0') }, `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`)
+const mb = (n) => copy('megabytes', { n: num(n / 1e6) }, `${num(n / 1e6)} MB`)
+const readable = (t) => (t?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? t ?? '').trim()
+function filesOf(outputs) {
+  const files = []
+  for (const [node, out] of Object.entries(outputs ?? {}))
+    for (const list of Object.values(out ?? {}))
+      if (Array.isArray(list)) for (const f of list) if (f?.filename && f.type !== 'input' && f.type !== 'temp') files.push({ ...f, node })
+  return files
+}
+const cloudApi = cloudClient({
+  auth: () => runs.auth(),
+  signInFirst: () => copy('removeBackgroundSignInFirst'),
+  signInAgain: () => copy('removeBackgroundSignInAgain'),
+  failed: (status, body) => copy('removeBackgroundCloudAnswered', { status, body: body.slice(0, 200) }),
+  noName: () => copy('removeBackgroundCloudNoName')
+})
+
+const cloud = bridge
+  ? {
+      live: false,
+      signedIn: async () => !!(await bridge.getAuthState()).signedIn,
+      signIn: () => bridge.signIn(),
+      upload: async (blob, name) => (await bridge.uploadFile(new Uint8Array(await blob.arrayBuffer()), name)).name,
+      run: async (g, _client, _tag, opts) => (await deskRun(bridge, g, opts)).runId,
+      async status(id) {
+        const r = await bridge.getRun(id)
+        if (r.state !== 'waiting' || r.createdAt == null) return null
+        return { status: r.running ? 'in_progress' : 'pending', createdAt: r.createdAt, startedAt: r.startedAt ?? null }
+      },
+      poll: async (id) => {
+        const r = await bridge.getRun(id)
+        return { state: r.state, error: r.error, files: r.outputs ?? [] }
+      },
+      fetch: async (f) => {
+        const got = await bridge.getOutput({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        return new Blob([got.bytes], { type: got.type || 'video/mp4' })
+      }
+    }
+  : {
+      live: true,
+      signedIn: signedInHere,
+      async signIn() {
+        const auth = await webAuth()
+        if (auth.kind === 'none' && auth.canSignIn) await goSignIn()
+      },
+      upload: (blob, name, onProgress) => cloudApi.upload(blob, name, onProgress),
+      async run(g, clientId, _tag, opts) {
+        const res = await cloudApi.submit(cloudPrompt(g, clientId, opts))
+        const body = await res.json()
+        const bad = Object.values(body.node_errors ?? {})[0]
+        if (bad) throw failStep(new Error(copy('removeBackgroundCloudRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
+        if (!body.prompt_id) throw new Error(copy('removeBackgroundCloudNoStart'))
+        return body.prompt_id
+      },
+      async status(id) {
+        const res = await cloudApi.request(`/jobs/${id}`)
+        if (!res.ok) return null
+        const j = await res.json()
+        return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
+      },
+      async poll(id) {
+        const r = await cloudRunState(cloudApi.request, id)
+        return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs) } : r
+      },
+      fetch: (f, onProgress) => cloudOutput(cloudApi.request, f, onProgress, 'video/mp4')
+    }
+
+const ADDR_KEY = `${APP}:comfyui`
+const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
+let localFiles = {}
+let localNodes = {}
+let localReady = false
+let localVersion = ''
+let localGpu = ''
+const connText = () => copy(localGpu ? 'productSwapConnectedOn' : 'productSwapConnected', { version: localVersion, gpu: localGpu })
+let localLive = null
+let localOff = ''
+let localPlace = ''
+async function local(path, init = {}) {
+  if (desk) {
+    let got
+    try {
+      got = await desk.localFetch({ method: init.method ?? 'GET', path, body: init.body, fileName: init.fileName })
+    } catch {
+      throw Object.assign(new Error(copy('productSwapDesktopUnreachable')), { off: true })
+    }
+    const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
+    if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
+    return res
+  }
+  let res
+  try {
+    res = await fetch(`${localUrl()}${path}`, { ...init, credentials: 'omit' })
+  } catch {
+    const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
+    throw up
+      ? Object.assign(new Error(copy('productSwapLocalBlocks', { url: localUrl() })), { blocked: true })
+      : Object.assign(new Error(copy('productSwapNothingAt', { urls: localUrl() })), { off: true })
+  }
+  if (res.status === 403) throw failStep(Object.assign(new Error(copy('productSwapTurnedAway')), { blocked: true }), 403)
+  if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
+  return res
+}
+const here = {
+  live: true,
+  async upload(blob, name) {
+    let init
+    if (desk) init = { method: 'POST', body: new Uint8Array(await blob.arrayBuffer()), fileName: name }
+    else {
+      const form = new FormData()
+      form.append('image', blob, name)
+      form.append('overwrite', 'true')
+      init = { method: 'POST', body: form }
+    }
+    const got = await (await local('/upload/image', init)).json()
+    return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
+  },
+  async run(g, clientId, tag) {
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+    const body = await res.json()
+    const bad = Object.values(body.node_errors ?? {})[0]
+    if (bad) throw failStep(new Error(copy('productSwapLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message || '' })), 'rejected')
+    return body.prompt_id
+  },
+  status: async () => null,
+  async poll(id) {
+    const r = await localRunState(local, id)
+    return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs).map((f) => ({ ...f, runId: id })) } : r
+  },
+  async fetch(f, onProgress) {
+    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output', prompt_id: f.runId })
+    return readBlob(await local(`/view?${q}`), onProgress, 'video/mp4')
+  }
+}
+reportRunFailures(cloud, 'cloud')
+reportRunFailures(here, 'local')
+
+function showHelp(err) {
+  const site = location.origin
+  $('help').hidden = false
+  $('help').replaceChildren(
+    h('b', {}, err.message), h('br'),
+    ...(err.off
+      ? rich('productSwapStartHelp', { comfyui: h('b', {}, 'http://127.0.0.1:8188'), desktop: h('b', {}, 'http://127.0.0.1:8000') })
+      : []),
+    ...(err.blocked
+      ? [copy('productSwapAllowHelp'), h('code', {}, `--enable-cors-header ${site}`),
+         h('p', { style: 'margin:8px 0 0' }, ...rich('productSwapDesktopCors', { site: h('b', {}, site) }))]
+      : [])
+  )
+}
+function showModelHelp(missing, lead) {
+  $('help').hidden = false
+  $('help').replaceChildren(h('b', {}, lead), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, ...rich('productSwapIntoFolder', { name: h('a', { href: m.url, style: 'text-decoration:underline' }, m.name), folder: m.folder }))))
+}
+const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+const LOADERS = [...new Set(Object.values(FILES).map((m) => `${m.node}|${m.field}`))]
+const missingModels = (model, turbo) => filesFor(model, turbo).filter((m) => !(localFiles[`${m.node}|${m.field}`] ?? []).includes(m.name))
+const tooOld = () => LOCAL_NODES.some((n) => !localNodes[n])
+const OLD = () => (desk ? copy('productSwapDesktopTooOld') : copy('extendVideoComfyTooOld', {}, 'Update your ComfyUI to v0.34 or newer to use MiniMax H3.'))
+async function readLocalFiles() {
+  localFiles = {}
+  localNodes = {}
+  for (const n of LOCAL_NODES) localNodes[n] = !!(await (await local(`/object_info/${n}`)).json())[n]
+  for (const key of LOADERS) {
+    const [node, field] = key.split('|')
+    const info = await (await local(`/object_info/${node}`)).json()
+    localFiles[key] = comboOptions(info[node]?.input?.required?.[field])
+  }
+}
+function onDownload(d) {
+  const t = [...active.values()].find((x) => x.stage === 'models' && x.needs?.some((m) => m.name === d.name))
+  if (!t) return
+  t.got ??= {}
+  t.got[d.name] = { done: d.done ?? 0, total: d.total || t.needs.find((m) => m.name === d.name).size }
+  const all = t.needs.map((m) => t.got[m.name] ?? { done: 0, total: m.size })
+  t.bytes = { done: all.reduce((n, x) => n + x.done, 0), total: all.reduce((n, x) => n + x.total, 0) }
+  const now = t.needs.find((m) => (t.got[m.name]?.done ?? 0) < (t.got[m.name]?.total ?? m.size))
+  t.note = now ? copy('removeBackgroundDownloading', { name: now.label }) : ''
+  drawLive(t)
+}
+const gigabytes = (files) => num(files.reduce((n, m) => n + m.size, 0) / 1e9)
+const downloadSkipped = () => copy('extendVideoDownloadSkipped', {}, 'Nothing was downloaded. Press Generate again to download, or pick Comfy Cloud.')
+function askDownload(files, model) {
+  return new Promise((done) => {
+    let yes = false
+    const name = modelOf(model).name
+    const win = openDialog({ heading: copy('extendVideoDownloadTitle', { size: gigabytes(files) }, `Download ${gigabytes(files)} GB of models?`), size: 'sm' },
+      h('p', {}, copy('extendVideoDownloadNote', { model: name }, `${name} needs these files on this computer before it can run. Comfy Desktop downloads them once and keeps them for your next runs.`)),
+      h('ul', { class: 'ask-files' }, ...files.map((m) => h('li', {}, copy('extendVideoDownloadFile', { name: m.name, size: gigabytes([m]) }, `${m.name} · ${gigabytes([m])} GB`)))),
+      h('div', { class: 'ask-actions' },
+        dsButton({ variant: 'secondary', size: 'md', onclick: () => win.close() }, copy('extendVideoDownloadNo', {}, 'Not now')),
+        dsButton({ variant: 'primary', size: 'md', onclick: () => { yes = true; win.close() } }, copy('extendVideoDownloadGo', {}, 'Download'))))
+    win.node.addEventListener('close', () => done(yes), { once: true })
+  })
+}
+async function getModels(t, alive) {
+  for (const m of t.needs) {
+    if (!alive()) return
+    const r = await desk.localDownload(modelAsk(m, t))
+    if (r?.state !== 'done') throw new Error(copy('productSwapDownloadYourself', { why: r?.error || copy('productSwapCouldNotDownload', { name: m.label }), file: m.name, folder: m.folder }))
+  }
+  await readLocalFiles()
+}
+function deskLive(clientId) {
+  const off = desk.onLocalEvent((msg) => (msg?.type === 'download' ? onDownload(msg.data ?? {}) : readMessage(msg, onLive)))
+  return { clientId, close: off }
+}
+const deskPlace = (local) => (local?.name ? `desktop:${local.name}` : '')
+const placeNow = () => (desk ? localPlace : localUrl())
+async function openDesk(started) {
+  await readLocalFiles()
+  localPlace = deskPlace(started)
+  localReady = true
+  localLive?.close()
+  localLive = deskLive(started.clientId)
+  drawChoices()
+  drawHistory()
+}
+async function connect(tried = []) {
+  localStorage.setItem(ADDR_KEY, localUrl())
+  $('conn').className = 'conn'
+  $('conn').textContent = copy('productSwapConnecting')
+  $('help').hidden = true
+  localReady = false
+  localPlace = ''
+  try {
+    const stats = await (await local('/system_stats')).json()
+    await readLocalFiles()
+    localVersion = stats.system?.comfyui_version ?? ''
+    localGpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
+    $('conn').className = 'conn ok'
+    $('conn').textContent = connText()
+    localLive?.close()
+    localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
+    localPlace = localUrl()
+    localReady = true
+    drawChoices()
+    drawHistory()
+  } catch (err) {
+    const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
+    if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
+    if (err.off && tried.length) { $('addr').value = tried[0]; err.message = copy('productSwapNothingAt', { urls: new Intl.ListFormat(document.documentElement.lang || 'en', { type: 'disjunction' }).format([...tried, KNOWN.find((u) => !tried.includes(u))]) }) }
+    $('conn').className = 'conn bad'
+    $('conn').textContent = copy('productSwapNotConnected')
+    showHelp(err)
+  }
+}
+function drawMissing() {
+  if (desk || !localReady || state.where !== 'local') return
+  if (tooOld()) {
+    $('help').hidden = true
+    $('conn').className = 'conn bad'
+    $('conn').textContent = copy('extendVideoConnectedTooOld', { version: localVersion }, `Connected, but ComfyUI ${localVersion} is too old for MiniMax H3. Update it to v0.34 or newer, then press Connect.`)
+    return
+  }
+  const missing = missingModels(state.model, state.turbo)
+  $('help').hidden = !missing.length
+  if (!missing.length) { $('conn').className = 'conn ok'; $('conn').textContent = connText(); return }
+  $('conn').className = 'conn bad'
+  $('conn').textContent = missing.length === 1 ? copy('productSwapMissingModel') : copy('productSwapMissingModels', { count: missing.length })
+  showModelHelp(missing, copy('productSwapDownloadThen'))
+}
+
+const results = localResults([{ blob: 'result', file: 'file' }, { blob: 'added', file: 'addedFile', optional: true }])
+const takeDb = takeStore(APP, { stored: results.stored })
+const saveTake = (t) => takeDb.save(t)
+const allTakes = async () => results.fill(await takeDb.all())
+const dropTake = (t) => takeDb.drop(t)
+
+const WHERE_KEY = `${APP}:where`
+const modelKey = (where) => `${APP}:${where}-model`
+const state = { where: 'cloud', model: DEFAULT_MODEL.cloud, clip: null, start: 0, end: 0, length: LIMITS[DEFAULT_MODEL.cloud].max, add: ADD[DEFAULT_MODEL.cloud].start, quality: DEFAULT_QUALITY[DEFAULT_MODEL.cloud], sound: true, turbo: true, sampler: '', scheduler: '', steps: 0, seed: '', tuned: '' }
+const current = () => modelOf(state.model)
+const lang = () => document.documentElement.lang || 'en'
+const num = (n, digits = 1) => new Intl.NumberFormat(lang(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n)
+function limitsOf(model, where, clip, quality, add) {
+  const { min, max } = LIMITS[model] ?? LIMITS[DEFAULT_MODEL.cloud]
+  const most = where === 'local' ? Math.min(max, LOCAL_MAX) : max
+  if (!clip) return { min, max: most, fits: most }
+  const { fixed, perSecond } = frameBytes(model, clip, quality, add)
+  const fits = Math.floor(((MEMORY[where === 'local' ? 'local' : 'cloud'] - fixed) / perSecond) * 10) / 10
+  return { min, max: Math.max(min, Math.min(most, fits)), fits }
+}
+const limits = () => limitsOf(state.model, state.where, state.clip, state.quality, state.add)
+const addRange = () => ADD[state.model] ?? ADD[DEFAULT_MODEL.cloud]
+const tuneNow = () => tuneOf(state.model, state)
+const storedModel = (where) => {
+  let id = null
+  try { id = localStorage.getItem(modelKey(where)) } catch {}
+  return id && canRun(id, where) ? id : DEFAULT_MODEL[where]
+}
+const tenth = (s) => Math.round(s * 10) / 10
+const clipEnd = () => Math.floor(state.clip.duration * 10) / 10
+const clipShort = () => !!state.clip && clipEnd() < limits().min
+const clipBig = () => !!state.clip && limits().fits < limits().min
+const clipStuck = () => clipShort() || clipBig()
+const needsText = () => copy('productSwapNeeds', { model: current().name, min: limits().min, max: limits().max }, `${current().name} needs ${limits().min} to ${limits().max} seconds.`)
+const shortText = () => `${copy('extendVideoIs', { secs: num(clipEnd()) }, `This video is ${num(clipEnd())} s.`)} ${needsText()}`
+const bigText = () => copy('extendVideoTooBig', { w: state.clip.w, h: state.clip.h }, `This video is ${state.clip.w} × ${state.clip.h}. That is too much to extend with these settings. Pick a lower quality, add less, or use a smaller video.`)
+const seconds = () => (state.clip ? tenth(state.end - state.start) : state.length)
+function settle() {
+  if (state.where === 'local' && localOff) state.where = 'cloud'
+  if (!canRun(state.model, state.where)) state.model = storedModel(state.where)
+  state.length = Math.max(limits().min, Math.min(limits().max, state.length))
+  const { min, max } = addRange()
+  state.add = Math.max(min, Math.min(max, Math.round(state.add)))
+}
+
+const askOf = (over = {}) => ({ model: state.model, where: state.where, clipName: 'clip.mp4', start: 0, length: seconds(), add: state.add, w: state.clip?.w ?? 1280, h: state.clip?.h ?? 720, quality: state.quality, sound: state.sound, prompt: '', ...tuneNow(), seed: 0, ...over })
+let priceTurn = 0
+function priceItem() {
+  const ask = askOf({ where: 'cloud' })
+  if (!current().partner) {
+    const rates = OPEN_GPU[tuneKey(state.model, state.turbo)] ?? OPEN_GPU.pika
+    const rate = rates[state.quality] ?? rates['768p']
+    const longer = tuneNow().steps / settingsOf(state.model, state.turbo).steps
+    return { workflow: graphOf(state.model, ask), gpu: rate.base + rate.perSecond * longer * (H3_CONTEXT / H3_FPS + state.add) }
+  }
+  return { workflow: graphOf(state.model, ask), hints: { gen: { inputSeconds: ask.length } }, gpu: GPU_SECONDS }
+}
+async function drawPrice() {
+  const turn = ++priceTurn
+  if (state.where === 'local') { $('goPrice').textContent = `· ${copy('whereLocalShort', {}, 'free')}`; $('goPrice').title = ''; return }
+  const est = await priceWhole([priceItem()], PAID).catch(() => null)
+  if (turn !== priceTurn) return
+  $('goPrice').textContent = est ? `✦ ${credits(est.lo).toLocaleString(lang())}` : ''
+  $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
+}
+function drawHow() {
+  $('how').replaceChildren(
+    h('h2', {}, copy('productSwapHowHeading', { model: current().name, where: copy(state.where === 'local' ? 'whereLocal' : 'whereCloud') })),
+    h('ol', {}, ...pipeOf(state.model, state.turbo, tuneNow()?.steps).map((s) => h('li', {}, h('b', {}, s.title), h('p', {}, s.how)))))
+}
+function drawHowWhere() {
+  const local = state.where === 'local'
+  const key = local ? 'extendVideoHowLocal' : 'howCloudCredits'
+  const line = local
+    ? said('extendVideoHowLocal', 'It runs on your ComfyUI on this computer with Pika H3 Flex or MiniMax H3 and uses no credits.')
+    : said('howCloudCredits', 'It runs on Comfy Cloud and uses credits.')
+  for (const n of [...$('how-short').content.querySelectorAll('[data-how-where]'), ...document.querySelectorAll('[data-how-where]')]) {
+    n.dataset.line = key
+    n.textContent = line
+  }
+  const { min, max } = addRange()
+  const add = copy('extendVideoHowLongNote', { min, max }, `Add ${min} to ${max} seconds.`)
+  for (const n of [...$('how-short').content.querySelectorAll('[data-how-add]'), ...document.querySelectorAll('[data-how-add]')]) {
+    n.dataset.min = String(min)
+    n.dataset.max = String(max)
+    n.textContent = add
+  }
+}
+function drawQuality() {
+  const list = QUALITIES[state.model] ?? QUALITIES.seedance
+  if (!list.includes(state.quality)) state.quality = DEFAULT_QUALITY[state.model] ?? list[0]
+  $('quality').replaceChildren(...list.map((value) => h('option', {}, value)))
+  $('quality').value = state.quality
+}
+function drawTune() {
+  const base = settingsOf(state.model, state.turbo)
+  const key = tuneKey(state.model, state.turbo)
+  if (base && state.tuned !== key) Object.assign(state, base, { tuned: key })
+  $('turboBox').hidden = state.model !== 'h3'
+  $('turbo').setAttribute('aria-pressed', String(state.turbo))
+  if (state.turbo) $('turbo').removeAttribute('data-variant')
+  else $('turbo').setAttribute('data-variant', 'outline')
+  $('turboZap').setAttribute('fill', state.turbo ? 'currentColor' : 'none')
+  $('advBox').hidden = !base
+  $('seedBox').hidden = !base
+  $('seed').value = state.seed
+  if (!base) return
+  const tune = tuneNow()
+  $('scheduler').replaceChildren(...schedulersOf(state.model).map((value) => h('option', { value }, value === PIKA_STEPS ? copy('extendVideoSchedulerDefault', {}, 'Default') : value)))
+  $('sampler').value = tune.sampler
+  $('scheduler').value = tune.scheduler
+  $('steps').value = String(tune.steps)
+}
+function setScheduler(value) {
+  state.scheduler = value
+  if (value === PIKA_STEPS) state.steps = TUNED.pika.steps
+}
+function setSteps(text) {
+  const steps = whole(text, 1, 100, settingsOf(state.model, state.turbo).steps)
+  if (state.scheduler === PIKA_STEPS && steps !== TUNED.pika.steps) state.scheduler = SCHEDULERS[0]
+  state.steps = steps
+}
+function drawModels() {
+  $('model').replaceChildren(...MODELS.map((m) => h('option', { value: m.id, 'data-logo': m.logo, ...(canRun(m.id, state.where) ? {} : { disabled: '', title: copy('whereCloudOnly', {}, 'Runs on Comfy Cloud') }) }, m.name)))
+  $('model').value = state.model
+  showLogos($('model'))
+}
+const secsWord = (n) => copy('extendVideoSeconds', { n }, `${n} s`)
+function refit() {
+  if (!state.clip) return drawPlan()
+  const end = state.end
+  fitSpan(state.length)
+  if (end) moveSpan(end - (state.end - state.start))
+  drawTrim()
+}
+function setAdd(value, done) {
+  state.add = Number(value)
+  $('addNow').textContent = secsWord(state.add)
+  refit()
+  if (done) drawPrice()
+}
+function drawAdd() {
+  const { min, max } = addRange()
+  const slider = $('add')
+  $('addNow').textContent = secsWord(state.add)
+  slider.min = String(min)
+  slider.max = String(max)
+  slider.value = String(state.add)
+  slider.setAttribute('aria-valuetext', secsWord(state.add))
+}
+$('add').addEventListener('input', (e) => setAdd(Number(e.target.value), false))
+$('add').addEventListener('change', (e) => setAdd(Number(e.target.value), true))
+function drawPlan() {
+  drawTimeline()
+}
+function drawChoices() {
+  settle()
+  const local = state.where === 'local'
+  for (const b of $('where').children) b.classList.toggle('on', b.dataset.where === state.where)
+  $('localBox').hidden = !local || !!desk
+  drawModels()
+  drawTune()
+  drawQuality()
+  drawAdd()
+  $('clipDrop').title = copy('extendVideoClipHint', { min: limits().min, max: limits().max }, `The video to make longer. You select ${limits().min} to ${limits().max} seconds of it.`)
+  refit()
+  drawPartner()
+  drawPrice()
+  drawHow()
+  drawHowWhere()
+  drawMissing()
+}
+function setWhere(where, save = true) {
+  state.where = where === 'local' && !localOff ? 'local' : 'cloud'
+  if (save) localStorage.setItem(WHERE_KEY, state.where)
+  state.model = storedModel(state.where)
+  drawChoices()
+  if (state.where === 'local' && !localReady && !desk) connect()
+}
+function setModel(id) {
+  if (!canRun(id, state.where)) return
+  state.model = id
+  try { localStorage.setItem(modelKey(state.where), id) } catch {}
+  drawChoices()
+}
+$('where').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) setWhere(b.dataset.where, byUser(e)) })
+$('model').addEventListener('change', (e) => setModel(e.target.value))
+$('quality').addEventListener('change', (e) => { state.quality = e.target.value; refit(); drawPrice() })
+$('sound').addEventListener('change', () => { state.sound = $('sound').checked; drawPrice() })
+const TURBO_KEY = `${APP}:turbo`
+try { state.turbo = localStorage.getItem(TURBO_KEY) !== 'off' } catch {}
+$('sampler').replaceChildren(...SAMPLERS.map((value) => h('option', { value }, value)))
+$('turbo').addEventListener('click', () => {
+  state.turbo = !state.turbo
+  try { localStorage.setItem(TURBO_KEY, state.turbo ? 'on' : 'off') } catch {}
+  drawChoices()
+})
+$('sampler').addEventListener('change', (e) => { state.sampler = e.target.value })
+$('scheduler').addEventListener('change', (e) => { setScheduler(e.target.value); drawTune(); drawPrice(); drawHow() })
+$('steps').addEventListener('change', (e) => { setSteps(e.target.value); drawTune(); drawPrice(); drawHow() })
+$('seed').addEventListener('input', (e) => { state.seed = e.target.value.replace(/[^\d]/g, '').slice(0, 10) })
+$('seed').addEventListener('change', () => { $('seed').value = state.seed })
+$('advReset').addEventListener('click', () => { state.tuned = ''; drawChoices() })
+$('connect').addEventListener('click', () => connect())
+$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
+
+const CLIP_EXT = /\.(mp4|mov|webm)$/i
+async function frameRate(blob) {
+  try {
+    const mb = await import('/apps/vendor/mediabunny.min.mjs')
+    const input = new mb.Input({ source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS })
+    try {
+      const rate = (await (await input.getPrimaryVideoTrack())?.computePacketStats(120))?.averagePacketRate
+      return rate > 1 && rate <= 240 ? rate : BASE_FPS
+    } finally {
+      input.dispose()
+    }
+  } catch {
+    return BASE_FPS
+  }
+}
+function framePicture(video) {
+  if (!video.videoWidth || !video.videoHeight) return Promise.resolve(null)
+  const k = Math.min(1, 640 / video.videoWidth)
+  const canvas = h('canvas', { width: String(Math.round(video.videoWidth * k)), height: String(Math.round(video.videoHeight * k)) })
+  try {
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+    return new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.8))
+  } catch {
+    return Promise.resolve(null)
+  }
+}
+const clipChoice = latestChoice()
+async function setClip(blob, name, length = null) {
+  const chosen = clipChoice.choose()
+  const refused = await attachRef(blob, ['video'])
+  if (!chosen()) return
+  if (refused) return say(refused, true)
+  const url = URL.createObjectURL(blob)
+  const v = document.createElement('video')
+  v.muted = true
+  v.preload = 'metadata'
+  v.src = url
+  const rate = Promise.race([frameRate(blob), new Promise((done) => setTimeout(() => done(BASE_FPS), 4000))])
+  const [ok, fps] = await Promise.all([new Promise((done) => { v.onloadedmetadata = () => done(true); v.onerror = () => done(false) }), rate])
+  if (!chosen()) return URL.revokeObjectURL(url)
+  if (!ok || !Number.isFinite(v.duration)) return refuseClip(url, copy('extendVideoWouldNotPlay', {}, 'This video would not play here. Try an MP4.'))
+  if (state.clip) URL.revokeObjectURL(state.clip.url)
+  const clip = { blob, name, ext: (name.match(CLIP_EXT)?.[1] ?? 'mp4').toLowerCase(), url, duration: v.duration, fps, w: v.videoWidth || 1280, h: v.videoHeight || 720, pic: null, uploaded: {}, pieces: {} }
+  $('clipVideo').addEventListener('loadeddata', () => framePicture($('clipVideo')).then((pic) => { if (state.clip === clip) clip.pic = pic }), { once: true })
+  $('clipVideo').src = url
+  srcV.src = url
+  Object.assign(ed, { t: 0, pick: null, lone: null, shown: '' })
+  stage.showInput()
+  $('clipInfo').textContent = v.videoWidth && v.videoHeight ? `${v.videoWidth} × ${v.videoHeight}` : ''
+  state.clip = clip
+  stage.remember($('clipFile'), [new File([blob], name, { type: blob.type })])
+  state.start = 0
+  state.end = 0
+  state.length = length ?? limits().max
+  fitSpan(state.length)
+  moveSpan(clipEnd())
+  $('clipPick').hidden = true
+  $('clipShow').hidden = false
+  $('clipActions').hidden = false
+  drawTrim()
+  drawFilm()
+  drawPrice()
+  say('')
+}
+function refuseClip(url, text) {
+  URL.revokeObjectURL(url)
+  say(text, true)
+  $('clipFile').value = ''
+  if (!state.clip) clearClip()
+}
+function clearClip() {
+  if (state.clip) URL.revokeObjectURL(state.clip.url)
+  state.clip = null
+  filmTurn++
+  $('clipVideo').removeAttribute('src')
+  $('clipVideo').load()
+  srcV.removeAttribute('src')
+  srcV.load()
+  Object.assign(ed, { t: 0, shown: null, pick: null, lone: null })
+  $('clipPick').hidden = false
+  $('clipShow').hidden = true
+  $('clipActions').hidden = true
+  $('clipFile').value = ''
+  stage.remember($('clipFile'), [])
+  drawPlan()
+  drawPrice()
+}
+
+function fitSpan(length = state.end - state.start) {
+  const { min, max } = limits()
+  const top = clipEnd()
+  if (top < min) { state.start = 0; state.end = top; return }
+  const len = tenth(Math.min(max, top, Math.max(min, length)))
+  state.start = tenth(Math.max(0, Math.min(state.start, top - len)))
+  state.end = tenth(state.start + len)
+}
+function moveEdge(edge, t) {
+  const { min, max } = limits()
+  if (edge === 'start') state.start = tenth(Math.min(state.end - min, Math.max(state.end - max, 0, t)))
+  else state.end = tenth(Math.max(state.start + min, Math.min(state.start + max, clipEnd(), t)))
+}
+function moveSpan(start) {
+  const len = tenth(state.end - state.start)
+  state.start = tenth(Math.max(0, Math.min(clipEnd() - len, start)))
+  state.end = tenth(state.start + len)
+}
+const clock = (s) => `${Math.floor(tenth(s) / 60)}:${num(tenth(s) % 60).padStart(4, '0')}`
+function drawTrim() {
+  drawPlan()
+  const clip = state.clip
+  if (!clip) return
+  const { min, max } = limits()
+  const at = (s) => `${(s / clip.duration) * 100}%`
+  const short = clipStuck()
+  $('trim').classList.toggle('short', short)
+  $('trim').title = short ? '' : copy('removeBackgroundUsesSeconds', { model: current().name, min, max }, `${current().name} uses ${min} to ${max} seconds`)
+  $('trimKeep').style.left = $('trimFrom').style.left = $('trimBefore').style.width = at(state.start)
+  $('trimKeep').style.width = at(state.end - state.start)
+  $('trimTo').style.left = $('trimAfter').style.left = at(state.end)
+  $('clipNote').classList.toggle('err', short)
+  if (short) {
+    $('trimLength').textContent = clipBig() ? bigText() : shortText()
+    $('trimSpan').textContent = ''
+    return
+  }
+  $('trimLength').replaceChildren(...rich('removeBackgroundSelected', { secs: h('b', {}, num(seconds())) }, [h('b', {}, `${num(seconds())} s`), ' selected']))
+  $('trimSpan').textContent = `${clock(state.start)} – ${clock(state.end)}`
+  const edges = { trimFrom: [Math.max(0, state.end - max), state.end - min, state.start, 'removeBackgroundTrimStartsAt', 'Starts'], trimTo: [state.start + min, Math.min(clipEnd(), state.start + max), state.end, 'removeBackgroundTrimEndsAt', 'Ends'] }
+  for (const [id, [lo, hi, now, key, word]] of Object.entries(edges)) {
+    $(id).setAttribute('aria-valuemin', tenth(lo).toFixed(1))
+    $(id).setAttribute('aria-valuemax', tenth(hi).toFixed(1))
+    $(id).setAttribute('aria-valuenow', now.toFixed(1))
+    $(id).setAttribute('aria-valuetext', copy(key, { at: clock(now), secs: num(seconds()) }, `${word} at ${clock(now)}, ${num(seconds())} seconds selected`))
+  }
+}
+function spanChanged(edge) {
+  state.length = seconds()
+  drawTrim()
+  pause()
+  showAt(edge === 'end' ? state.end : state.start)
+  seekPreview($('clipVideo'), edge === 'end' ? Math.max(state.start, state.end - 1) : state.start)
+}
+
+let filmTurn = 0
+async function drawFilm() {
+  const clip = state.clip
+  const turn = ++filmTurn
+  const canvas = $('trimFilm')
+  if (!clip || !canvas.clientWidth || !canvas.clientHeight) return
+  const scale = devicePixelRatio || 1
+  canvas.width = Math.round(canvas.clientWidth * scale)
+  canvas.height = Math.round(canvas.clientHeight * scale)
+  const g = canvas.getContext('2d')
+  const tile = Math.max(8, canvas.height * (clip.w / clip.h))
+  const v = h('video', { muted: '', playsinline: '', preload: 'auto' })
+  v.muted = true
+  v.src = clip.url
+  const settled = (event) => new Promise((ok) => { v.addEventListener(event, ok, { once: true }); v.addEventListener('error', ok, { once: true }); setTimeout(ok, 3000) })
+  try {
+    await settled('loadeddata')
+    for (let x = 0; x < canvas.width && turn === filmTurn; x += tile) {
+      v.currentTime = Math.min(clip.duration - 0.05, ((x + tile / 2) / canvas.width) * clip.duration)
+      await settled('seeked')
+      if (turn === filmTurn && v.readyState >= 2) g.drawImage(v, x, 0, tile, canvas.height)
+    }
+  } finally {
+    v.removeAttribute('src')
+    v.load()
+  }
+}
+new ResizeObserver(() => drawFilm()).observe($('trimFilm'))
+
+let drag = null
+const timeAt = (e) => {
+  const box = $('trimRail').getBoundingClientRect()
+  return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * state.clip.duration
+}
+$('trim').addEventListener('pointerdown', (e) => {
+  if (!state.clip || clipStuck() || e.button !== 0) return
+  if (ed.pick || ed.lone) pickTake(null)
+  const t = timeAt(e)
+  const grip = e.target.closest('.trim-grip')?.dataset.edge
+  if (grip) drag = { edge: grip, from: t - (grip === 'start' ? state.start : state.end) }
+  else if (t >= state.start && t <= state.end) drag = { span: true, from: t - state.start }
+  else {
+    drag = { edge: Math.abs(t - state.start) <= Math.abs(t - state.end) ? 'start' : 'end', from: 0 }
+    moveEdge(drag.edge, t)
+  }
+  e.currentTarget.setPointerCapture(e.pointerId)
+  $('clipVideo').pause()
+  spanChanged(drag.edge)
+})
+$('trim').addEventListener('pointermove', (e) => {
+  if (!drag) return
+  const t = timeAt(e) - drag.from
+  if (drag.span) moveSpan(t)
+  else moveEdge(drag.edge, t)
+  spanChanged(drag.edge)
+})
+const endDrag = () => {
+  if (!drag) return
+  drag = null
+  seekPreview($('clipVideo'), state.start)
+  $('clipVideo').play().catch(() => {})
+  drawPrice()
+}
+$('trim').addEventListener('pointerup', endDrag)
+$('trim').addEventListener('pointercancel', endDrag)
+$('trim').addEventListener('keydown', (e) => {
+  const edge = e.target.dataset?.edge
+  if (!edge || !state.clip || clipStuck()) return
+  const now = edge === 'start' ? state.start : state.end
+  const step = e.shiftKey ? 1 : 0.1
+  const to = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step, PageDown: now - 1, PageUp: now + 1, Home: 0, End: state.clip.duration }[e.key]
+  if (to == null) return
+  if (ed.pick || ed.lone) pickTake(null)
+  e.preventDefault()
+  moveEdge(edge, to)
+  spanChanged(edge)
+  drawPrice()
+})
+let following = false
+function followPlayback() {
+  const v = $('clipVideo')
+  if (state.clip && !drag) {
+    if (!clipStuck() && (v.currentTime >= state.end || v.currentTime < state.start - 0.3)) v.currentTime = state.start
+    $('trimPlay').style.left = `${(v.currentTime / state.clip.duration) * 100}%`
+  }
+  following = !v.paused
+  if (following) requestAnimationFrame(followPlayback)
+}
+$('clipVideo').addEventListener('playing', () => { if (!following) { following = true; requestAnimationFrame(followPlayback) } })
+$('clipVideo').addEventListener('seeked', () => { if (state.clip) $('trimPlay').style.left = `${($('clipVideo').currentTime / state.clip.duration) * 100}%` })
+$('clipFile').addEventListener('change', (e) => e.target.files[0] && setClip(e.target.files[0], e.target.files[0].name))
+const CLIP_SAMPLES = [{ src: SAMPLE_CLIP, label: said('productSwapNeonWalk', 'Neon street walk'), kind: 'video' }]
+function drawClipSamples(samples) {
+  addSamples($('clipDrop'), samples, async (s) => setClip(...(await sampleFile(s))))
+}
+addRecent($('clipDrop'), { kinds: ['video'], choice: clipChoice, onPick: (file) => setClip(file, file.name), onError: (text) => say(text, true) })
+drawClipSamples(CLIP_SAMPLES)
+const clipActions = mediaActions({ label: copy('stageYourVideo', {}, 'Your video'), replaceKey: 'importNewVideo', replaceTitle: copy('importNewVideo', {}, 'Import a new video'), onReplace: () => $('clipFile').click(), onRemove: () => { clipChoice.clear(); clearClip(); $('clipFile').focus() } })
+clipActions.id = 'clipActions'
+clipActions.hidden = !state.clip
+$('clipHead').append(clipActions)
+takeDrops($('clipVideo').parentElement, ([f]) => setClip(f, f.name))
+
+const READER = '/apps/vendor/mediabunny.min.mjs'
+const importReader = (url) => import(url)
+let reader = null
+let readerTries = 0
+function mediabunny() {
+  reader ??= importReader(readerTries ? `${READER}${READER.includes('?') ? '&' : '?'}retry=${readerTries}` : READER).catch((err) => {
+    reader = null
+    readerTries++
+    throw err
+  })
+  return reader
+}
+async function tracksOf(blob) {
+  const mb = await mediabunny()
+  const input = new mb.Input({ source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS })
+  try {
+    const [video, audio] = await Promise.all([input.getPrimaryVideoTrack(), input.getAudioTracks()])
+    return { video: !!video, sounds: audio.map((track) => track.numberOfChannels) }
+  } finally {
+    input.dispose()
+  }
+}
+const surround = (tracks) => Math.max(0, ...tracks.sounds)
+const keepsTracks = (made, source) => !!made?.video && (!source.sounds.length || (made.sounds.length > 0 && made.sounds.every((n) => n >= 1 && n <= 2)))
+async function stereoOf(blob) {
+  const mb = await mediabunny()
+  const input = new mb.Input({ source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS })
+  try {
+    const needed = [await input.getPrimaryVideoTrack(), ...(await input.getAudioTracks())]
+    const output = new mb.Output({ format: new mb.Mp4OutputFormat(), target: new mb.BufferTarget() })
+    const conversion = await mb.Conversion.init({ input, output, audio: { numberOfChannels: 2 } })
+    if (!conversion.isValid || conversion.discardedTracks.some(({ track }) => needed.includes(track))) return null
+    await conversion.execute()
+    return new Blob([output.target.buffer], { type: 'video/mp4' })
+  } finally {
+    input.dispose()
+  }
+}
+async function stereoClip(clip) {
+  if (clip.tracks === undefined) {
+    await mediabunny().catch(() => {
+      throw new Error(copy('extendVideoReaderFailed', {}, 'Your video’s sound could not be checked, so nothing was sent. Check your connection and try again.'))
+    })
+    clip.tracks = await tracksOf(clip.blob).catch(() => null)
+  }
+  if (!clip.tracks || surround(clip.tracks) <= 2) return clip
+  clip.stereo ??= (async () => {
+    const blob = await stereoOf(clip.blob)
+    const tracks = blob ? await tracksOf(blob) : null
+    return keepsTracks(tracks, clip.tracks) ? { ...clip, blob, tracks, stereo: null, name: `${clip.name.replace(/\.[^.]*$/, '')}-stereo.mp4`, ext: 'mp4', uploaded: {}, pieces: {} } : null
+  })().catch(() => null)
+  const made = await clip.stereo
+  if (!made) {
+    clip.stereo = null
+    const n = surround(clip.tracks)
+    throw new Error(copy('extendVideoSurround', { n }, `This video has ${n} sound channels, and they could not be mixed down to stereo here. Save it with stereo sound and try again.`))
+  }
+  return made
+}
+async function pieceOf(given, from, to) {
+  const clip = await stereoClip(given)
+  const key = `${from}-${to}`
+  if (clip.pieces[key]) return clip.pieces[key]
+  const cut = clip.duration - (to - from) > 1 ? await cutPart(clip.blob, from, to).catch(() => null) : null
+  const smaller = !!cut && cut.blob.size < clip.blob.size * 0.9
+  const fits = smaller && keepsTracks(await tracksOf(cut.blob).catch(() => null), clip.tracks ?? { sounds: [] })
+  clip.pieces[key] = fits
+    ? { file: { blob: cut.blob, name: `${clip.name.replace(/\.[^.]*$/, '')}-part.${cut.ext}`, ext: cut.ext, uploaded: {} }, offset: Math.round(cut.offset * 1000) / 1000 }
+    : { file: clip, offset: from }
+  return clip.pieces[key]
+}
+
+const BEFORE = [
+  { id: 'models', label: () => copy('productSwapGettingModels') },
+  { id: 'upload', label: () => copy('extendVideoUploading', {}, 'Uploading your video') },
+  { id: 'queue', label: (t) => (t.where === 'cloud' ? copy('stageWaitingCloud', {}, 'Waiting for Comfy Cloud') : copy('productSwapWaitingLocal')) }
+]
+const AFTER = [{ id: 'fetch', label: copy('stageGettingResult', {}, 'Getting your result') }]
+const labelOf = (x, t) => (typeof x.label === 'function' ? x.label(t) : x.label)
+const stagesOf = (t) => [...startStages(t), ...BEFORE.filter((x) => x.id !== 'models' || t.needs?.length), ...runStages(t), ...AFTER]
+const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
+
+const active = runs.active
+const wakes = new Map()
+function move(t, stage, at = Date.now()) {
+  if (order(t, stage) <= order(t, t.stage)) return
+  t.times ??= {}
+  for (const x of stagesOf(t).slice(order(t, t.stage) + 1, order(t, stage))) t.times[x.id] ??= at
+  t.times[stage] = at
+  t.stage = stage
+  t.note = ''
+  t.real = null
+  if (stage !== 'upload' && stage !== 'fetch' && stage !== 'models') t.bytes = null
+  saveTake(t)
+}
+function cloudTimes(t, s) {
+  t.times ??= {}
+  const first = runStages(t)[0].id
+  if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
+  if (s.startedAt && order(t, t.stage) >= order(t, first)) t.times[first] = s.startedAt
+}
+const inputsOf = (model, quality, start, end, add, sound, prompt, clip, tune, seed) => [model, quality, start, end, add, sound, prompt, clip, tune?.turbo ?? null, tune?.sampler ?? null, tune?.scheduler ?? null, tune?.steps ?? null, seed ?? null]
+const inputsNow = () => inputsOf(state.model, state.quality, tenth(state.start), tenth(state.end), state.add, state.sound, $('prompt').value.trim(), state.clip, tuneNow(), seedOf(state.model, state.seed))
+const cloudOffer = () => ({
+  inputs: inputsNow,
+  run: () => startRun('cloud'),
+  cloud
+})
+function fail(t, error, pay, cause) {
+  if (t.stopping) Object.assign(t, { stopped: true, endedAt: Date.now() })
+  Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
+  finish(t)
+}
+const unsaved = new Map()
+async function allShown() {
+  const [stored, owner] = await Promise.all([allTakes().catch(() => []), takeOwner().catch(() => null)])
+  const kept = [...unsaved.values()].filter((t) => !t.owner || t.owner === owner)
+  return [...kept, ...stored.filter((t) => !kept.some((k) => k.id === t.id))]
+}
+async function finish(t) {
+  runs.end(t)
+  wakes.get(t.id)?.()
+  wakes.delete(t.id)
+  liveCards.delete(t.id)
+  try {
+    await saveTake(t)
+    if (t.owner) unsaved.delete(t.id)
+    else unsaved.set(t.id, t)
+  } catch {
+    unsaved.set(t.id, t)
+  }
+  drawBusy()
+  try {
+    await drawHistory()
+  } catch {}
+}
+
+const cloudLive = cloud.live
+  ? runs.socket((owner, mine) => openLive(async () => {
+      const auth = await runs.auth()
+      return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
+    }, (runId, e) => onLive(runId, e, mine())))
+  : null
+function stageOfNode(t, node) {
+  for (const [re, stage] of KEY_NODES[t.model] ?? KEY_NODES.seedance) if (re.test(String(node))) return stage
+  return null
+}
+function onLive(runId, e, cloudRuns) {
+  const running = cloudRuns ?? [...active.values()]
+  const t = runId ? running.find((x) => x.runId === runId) : cloudRuns?.find((x) => modelOf(x.model).partner && x.stage === 'gen')
+  if (!t || t.state !== 'waiting') return
+  const sampling = SAMPLING[t.model] ?? SAMPLING.seedance
+  if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
+  if (e.kind === 'start') move(t, runStages(t)[0].id)
+  if (e.kind === 'node' && e.node) {
+    const stage = stageOfNode(t, e.node)
+    if (stage) move(t, stage)
+  }
+  if (e.kind === 'progress' && e.max > 1 && String(e.node) === sampling.node && order(t, sampling.stage) >= order(t, t.stage)) {
+    move(t, sampling.stage)
+    t.real = Math.min(1, e.value / e.max)
+    if (!modelOf(t.model).partner) t.note = copy('productSwapSamplingStep', { n: e.value, total: e.max })
+  }
+  if (e.kind === 'text' && e.node === 'gen' && e.text) t.note = e.text.split('\n').filter(Boolean).pop()
+  if (e.kind === 'success') wakes.get(t.id)?.()
+  if (e.kind === 'error') fail(t, readable(e.text) || copy('removeBackgroundRunFailed', {}, 'The run failed.'), undefined, e.cause)
+  drawLive(t)
+}
+
+async function stopRun(t) {
+  if (!t.runId) return
+  try {
+    if (t.where === 'cloud') {
+      if (bridge) await bridge.cancelRun?.(t.runId)
+      else await cloudApi.request(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    } else {
+      await local('/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [t.runId] }) })
+      await local('/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: t.runId }) })
+    }
+  } catch {}
+}
+async function stopTake(t) {
+  if (t.state !== 'waiting') return
+  t.stopping = true
+  if (t.inLine) {
+    runs.end(t)
+    await takeDb.drop(t)
+    drawBusy()
+    return drawHistory()
+  }
+  cancelStart(desk, t, active.values())
+  await stopRun(t)
+  if (t.state === 'waiting') fail(t, copy('removeBackgroundStopped', {}, 'You stopped it.'))
+}
+
+function drawBusy() {
+  const panel = document.querySelector('.panel')
+  panel.classList.toggle('busy', active.size > 0)
+  panel.dataset.runs = String(active.size)
+  const localGoing = [...active.values()].some((t) => t.where === 'local')
+  for (const id of ['addr', 'connect']) $(id).disabled = localGoing
+}
+
+async function openPlan(plan) {
+  if (plan.boot) return
+  if (!localReady || localPlace !== deskPlace(plan.local)) await openDesk(plan.local)
+  if (tooOld()) throw new Error(OLD())
+}
+const uploadSlot = (take) => uploadKey(take.owner, take.where, take.where === 'local' ? take.place || `once:${take.id}` : undefined)
+
+function readAsk(where) {
+  const { model, add, sound } = state
+  const tune = tuneOf(model, state)
+  if (!state.clip) return say(copy('extendVideoAddFirst', {}, 'Import a video first.'), true)
+  if (clipShort()) return say(`${shortText()} ${copy('extendVideoPickLonger', {}, 'Pick a longer video.')}`, true)
+  const clip = state.clip
+  if (where === 'local' && !CLIP_EXT.test(clip.name)) return say(copy('extendVideoLocalType', {}, 'Pick an MP4, MOV or WEBM video to run on this computer.'), true)
+  const adds = ADD[model] ?? ADD[DEFAULT_MODEL.cloud]
+  const adding = Math.max(adds.min, Math.min(adds.max, Math.round(add)))
+  const quality = (QUALITIES[model] ?? []).includes(state.quality) ? state.quality : DEFAULT_QUALITY[model]
+  const range = limitsOf(model, where, clip, quality, adding)
+  if (range.fits < range.min) return say(bigText(), true)
+  return {
+    model, sound, clip, quality, tune,
+    seed: seedOf(model, state.seed),
+    add: adding,
+    prompt: $('prompt').value.trim(),
+    from: tenth(state.start),
+    secs: Math.max(range.min, Math.min(range.max, seconds()))
+  }
+}
+
+const urls = new Map()
+const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
+
+const lengthsText = (t) => copy('extendVideoLengths', { kept: num(t.secs), add: num(t.add, 0) }, `${num(t.secs)} s + ${num(t.add, 0)} s`)
+const captionOf = (t) => t.prompt || copy('extendVideoNoPrompt', {}, 'No prompt')
+const clipKeyOf = (clip) => (clip ? `${clip.name}|${clip.blob.size}|${clip.duration.toFixed(2)}` : '')
+const ed = { t: 0, pick: null, lone: null, playing: false, muted: false, shown: '', acts: '', turn: 0 }
+let takesNow = []
+const films = new Map()
+const srcV = $('edSource')
+const resV = $('edResult')
+const takeOf = (id) => takesNow.find((t) => t.id === id) ?? null
+const layers = () => (state.clip && !ed.lone ? takesNow.filter((t) => t.clipKey === clipKeyOf(state.clip)) : [])
+const picked = () => ed.lone ?? layers().find((t) => t.id === ed.pick) ?? null
+const playable = () => { const t = picked(); return t?.state === 'done' && t.result ? t : null }
+const fromOf = (t) => (ed.lone ? 0 : t.start)
+function axisNow() {
+  if (ed.lone) return ed.lone.secs + ed.lone.add
+  if (!state.clip) return 1
+  const ends = layers().map((t) => t.start + t.secs + t.add)
+  return Math.max(state.clip.duration + (clipStuck() ? 0 : addRange().max), ...ends)
+}
+const spot = (t) => `calc(14px + (100% - 28px) * ${Math.max(0, Math.min(1, t / axisNow()))})`
+const share = (secs) => `${Math.max(0, Math.min(1, secs / axisNow())) * 100}%`
+
+async function paintFilm(canvas, url, from, to) {
+  const v = h('video', { muted: '', playsinline: '', preload: 'auto' })
+  v.muted = true
+  v.src = url
+  const settled = (event) => new Promise((ok) => { v.addEventListener(event, ok, { once: true }); v.addEventListener('error', ok, { once: true }); setTimeout(ok, 3000) })
+  try {
+    await settled('loadeddata')
+    const g = canvas.getContext('2d')
+    const tile = Math.max(8, canvas.height * (v.videoWidth / v.videoHeight || 1))
+    const end = Math.min(to ?? v.duration, v.duration || to || 0)
+    for (let x = 0; x < canvas.width && films.has(canvas.dataset.film); x += tile) {
+      v.currentTime = Math.max(0, Math.min(end - 0.05, from + ((x + tile / 2) / canvas.width) * (end - from)))
+      await settled('seeked')
+      if (v.readyState >= 2) g.drawImage(v, x, 0, tile, canvas.height)
+    }
+  } finally {
+    v.removeAttribute('src')
+    v.load()
+  }
+}
+let filmLine = Promise.resolve()
+function filmOf(key, url, from, to) {
+  if (!films.has(key)) {
+    const canvas = h('canvas', { width: '640', height: '80', 'aria-hidden': 'true', 'data-film': key })
+    films.set(key, canvas)
+    filmLine = filmLine.then(() => (films.get(key) === canvas ? paintFilm(canvas, url, from, to) : null)).catch(() => {})
+  }
+  return films.get(key)
+}
+function forgetFilms(id) {
+  for (const key of [...films.keys()]) if (!id || key.startsWith(id)) films.delete(key)
+  for (const key of [...lanes.keys()]) if (!id || key === id) lanes.delete(key)
+}
+
+const planClip = h('div', { class: 'tl-clip plan' }, h('b', {}), h('span', { class: 'tl-grip', role: 'slider', tabindex: '0' }))
+const planLane = h('div', { class: 'tl-lane' }, planClip)
+function drawPlanClip() {
+  const { min, max } = addRange()
+  planClip.style.left = share(state.end)
+  planClip.style.width = share(state.add)
+  planClip.firstChild.textContent = copy('extendVideoPlanNew', { secs: num(state.add, 0) }, `New ${num(state.add, 0)} s`)
+  const reads = current().partner
+    ? copy('extendVideoReadsAll', { model: current().name }, `${current().name} reads all of the selected part.`)
+    : copy('extendVideoReadsLast', { model: current().name, secs: num(H3_CONTEXT / H3_FPS) }, `${current().name} reads the last ${num(H3_CONTEXT / H3_FPS)} s of the selected part.`)
+  planClip.title = `${copy('extendVideoPlanLabel', { kept: num(seconds()), add: num(state.add, 0), total: num(seconds() + state.add) }, `${num(seconds())} seconds of your video, then ${num(state.add, 0)} new seconds: ${num(seconds() + state.add)} seconds in all.`)} ${reads}`
+  const grip = planClip.lastChild
+  grip.setAttribute('aria-label', copy('extendVideoAddLabel', {}, 'Seconds to add'))
+  grip.setAttribute('aria-valuemin', String(min))
+  grip.setAttribute('aria-valuemax', String(max))
+  grip.setAttribute('aria-valuenow', String(state.add))
+  grip.setAttribute('aria-valuetext', secsWord(state.add))
+}
+function addTo(secs, done) {
+  const { min, max } = addRange()
+  const next = Math.max(min, Math.min(max, Math.round(secs)))
+  if (next !== state.add) setAdd(next, false)
+  drawAdd()
+  if (done) drawPrice()
+}
+planClip.lastChild.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return
+  e.stopPropagation()
+  e.currentTarget.setPointerCapture(e.pointerId)
+})
+planClip.lastChild.addEventListener('pointermove', (e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) addTo(timeAtX(e) - state.end, false) })
+planClip.lastChild.addEventListener('pointerup', () => drawPrice())
+planClip.lastChild.addEventListener('keydown', (e) => {
+  const { min, max } = addRange()
+  const to = { ArrowLeft: state.add - 1, ArrowDown: state.add - 1, ArrowRight: state.add + 1, ArrowUp: state.add + 1, Home: min, End: max }[e.key]
+  if (to == null) return
+  e.preventDefault()
+  addTo(to, true)
+})
+let planDrag = null
+planClip.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || e.target.closest('.tl-grip') || !state.clip) return
+  if (ed.pick || ed.lone) pickTake(null)
+  planDrag = { by: timeAtX(e) - state.end, moved: false }
+  planClip.setPointerCapture(e.pointerId)
+})
+planClip.addEventListener('pointermove', (e) => {
+  if (!planDrag || !planClip.hasPointerCapture(e.pointerId)) return
+  const was = state.end
+  moveEdge('end', timeAtX(e) - planDrag.by)
+  if (state.end === was) return
+  planDrag.moved = true
+  spanChanged('end')
+})
+planClip.addEventListener('pointerup', () => {
+  if (planDrag?.moved) drawPrice()
+  planDrag = null
+})
+planClip.addEventListener('click', () => pickTake(null))
+
+const nameOf = (t) => (t.turbo ? copy('extendVideoTurboName', { model: modelOf(t.model).name }, `${modelOf(t.model).name} Turbo`) : modelOf(t.model).name)
+const layerText = (t) => {
+  const name = nameOf(t)
+  if (t.state === 'waiting') return copy('extendVideoLayerMaking', { model: name, percent: Math.round(progressOf(t).done * 100) }, `${Math.round(progressOf(t).done * 100)}% · ${name}`)
+  if (t.stopped) return copy('extendVideoLayerStopped', { model: name }, `Stopped · ${name}`)
+  if (t.state !== 'done') return copy('extendVideoLayerFailed', { model: name }, `Failed · ${name}`)
+  return copy('extendVideoLayerDone', { model: name, secs: num(t.add, 0) }, `${num(t.add, 0)} s · ${name}`)
+}
+const lanes = new Map()
+function takeLane(t) {
+  const key = `${t.state}:${!!t.stopped}:${!!t.result}:${!!ed.lone}`
+  let kept = lanes.get(t.id)
+  if (kept?.key !== key) {
+    const clip = h('button', { type: 'button', class: `tl-clip${t.state === 'waiting' ? ' wait' : t.state === 'done' ? '' : t.stopped ? ' stop' : ' bad'}`, 'data-take': t.id })
+    if (t.state === 'done' && (t.added || t.result)) clip.append(t.added ? filmOf(`${t.id}a`, urlOf(`${t.id}a`, t.added), 0) : filmOf(`${t.id}r`, urlOf(`${t.id}r`, t.result), t.secs))
+    clip.append(h('b', {}))
+    clip.addEventListener('click', () => pickTake(t.id))
+    const drop = t.state === 'waiting' ? null : deleteButton(t)
+    clip.addEventListener('keydown', (e) => {
+      if (!drop || (e.key !== 'Delete' && e.key !== 'Backspace')) return
+      e.preventDefault()
+      pickTake(t.id)
+      drop.click()
+      drop.focus()
+    })
+    kept = { key, drop, lane: h('div', { class: 'tl-lane' }, clip, drop) }
+    lanes.set(t.id, kept)
+  }
+  const clip = kept.lane.firstChild
+  const on = t.id === picked()?.id
+  const end = fromOf(t) + t.secs + t.add
+  clip.classList.toggle('on', on)
+  clip.setAttribute('aria-pressed', String(on))
+  clip.style.left = share(fromOf(t) + t.secs)
+  clip.style.width = share(t.add)
+  if (kept.drop) {
+    const inside = end / axisNow() > 0.8
+    kept.drop.hidden = !on
+    kept.drop.style.left = inside ? 'auto' : `calc(${share(end)} + 4px)`
+    kept.drop.style.right = inside ? `calc(100% - ${share(end)} + 4px)` : 'auto'
+  }
+  drawLayer(t, clip)
+  return kept.lane
+}
+function drawLayer(t, clip = $('tlLanes').querySelector(`[data-take="${t.id}"]`)) {
+  if (!clip) return
+  clip.querySelector('b').textContent = layerText(t)
+  clip.title = `${layerText(t)}\n${captionOf(t)}`
+}
+
+function drawRuler(axis) {
+  const step = axis <= 12 ? 1 : axis <= 30 ? 2 : axis <= 75 ? 5 : 10
+  const ticks = []
+  for (let s = 0; s <= axis + 0.001; s += step) ticks.push(h('span', { style: `left:${(s / axis) * 100}%` }, clock(s).replace(/[.,]0$/, '')))
+  $('tlRuler').replaceChildren(...ticks)
+  $('tlRuler').setAttribute('aria-valuemax', axis.toFixed(1))
+}
+function placeHead() {
+  $('tlHead').style.left = spot(ed.t)
+  $('tlHeadTime').textContent = clock(ed.t)
+  $('tlRuler').setAttribute('aria-valuenow', ed.t.toFixed(1))
+  $('tlRuler').setAttribute('aria-valuetext', clock(ed.t))
+  $('edClock').textContent = `${clock(ed.t)} / ${clock(playEnd())}`
+  drawCut()
+}
+function drawCut() {
+  const ready = !!state.clip && !ed.lone && !clipStuck()
+  const off = !ready || ed.t > clipEnd() || ed.t < limits().min
+  const tip = ready && off
+    ? copy('extendVideoCutOff', { min: limits().min }, `Put the playhead on your video, ${limits().min} s or later.`)
+    : copy('extendVideoCutTitle', {}, 'Start the new clip at the playhead')
+  if ($('edCut').hasAttribute('disabled') !== off) $('edCut').toggleAttribute('disabled', off)
+  if ($('edCut').title !== tip) $('edCut').title = tip
+}
+function drawTimeline() {
+  if (ed.lone) ed.lone = takeOf(ed.lone.id)
+  if (ed.pick && !takeOf(ed.pick)) ed.pick = null
+  const clip = state.clip
+  const lone = ed.lone
+  const has = !!clip || !!lone
+  $('edEmpty').hidden = has
+  $('edBar').hidden = !has
+  $('tl').hidden = !has
+  if (!has) return drawViewer()
+  const axis = axisNow()
+  ed.t = Math.min(ed.t, axis)
+  drawRuler(axis)
+  const plan = !lone && !clipStuck()
+  if (plan) drawPlanClip()
+  const rows = [...(plan ? [planLane] : []), ...(lone ? [lone] : layers()).map(takeLane)]
+  const now = [...$('tlLanes').children]
+  if (rows.length !== now.length || rows.some((row, i) => row !== now[i])) $('tlLanes').replaceChildren(...rows)
+  $('tlSource').hidden = !!lone || !clip
+  if (clip) $('trim').style.width = `calc(28px + (100% - 28px) * ${clip.duration / axis})`
+  drawReads(axis)
+  $('tlOld').hidden = !lone
+  if (lone) {
+    $('tlOld').style.width = `calc((100% - 28px) * ${lone.secs / axis})`
+    $('tlOld').replaceChildren(...(lone.result ? [filmOf(`${lone.id}o`, urlOf(`${lone.id}r`, lone.result), 0, lone.secs)] : []))
+  }
+  drawViewer()
+}
+
+function drawReads(axis) {
+  const t = picked()
+  const from = t ? t.start : state.start
+  const end = t ? t.start + t.secs : state.end
+  const whole = modelOf(t ? t.model : state.model).partner
+  const at = whole ? from : Math.max(from, end - H3_CONTEXT / H3_FPS)
+  $('tlReads').hidden = !!ed.lone || !state.clip || (t ? false : whole || clipStuck())
+  $('tlReads').style.left = spot(at)
+  $('tlReads').style.width = `calc((100% - 28px) * ${Math.max(0, end - at) / axis})`
+  const name = modelOf(t ? t.model : state.model).name
+  $('tlReadsText').textContent = copy('extendVideoContext', {}, 'Context')
+  $('tlReads').title = copy('extendVideoReadsPart', { model: name }, `${name} reads this part`)
+}
+function playEnd() {
+  const t = playable()
+  if (t) return fromOf(t) + t.secs + t.add
+  return ed.lone ? axisNow() : (state.clip?.duration ?? 0)
+}
+function activeAt(time) {
+  const t = playable()
+  if (t && (ed.lone || (time >= t.start && time <= t.start + t.secs + t.add))) return { v: resV, at: time - fromOf(t) }
+  return { v: srcV, at: Math.max(0, Math.min(time, (state.clip?.duration ?? 0) - 0.04)) }
+}
+function showAt(time) {
+  ed.t = Math.max(0, Math.min(playEnd(), time))
+  const { v, at } = activeAt(ed.t)
+  srcV.hidden = v !== srcV
+  resV.hidden = v !== resV
+  seekPreview(v, at)
+  placeHead()
+}
+function pause() {
+  ed.turn++
+  ed.playing = false
+  srcV.pause()
+  resV.pause()
+  drawBar()
+}
+function follow(turn) {
+  if (turn !== ed.turn || !ed.playing || !$('editor').isConnected) return
+  const cur = resV.hidden ? srcV : resV
+  const t = playable()
+  const time = cur === resV ? cur.currentTime + (t ? fromOf(t) : 0) : cur.currentTime
+  const next = activeAt(time)
+  if (next.v !== cur && time < playEnd() - 0.05) {
+    cur.pause()
+    seekPreview(next.v, next.at)
+    srcV.hidden = next.v !== srcV
+    resV.hidden = next.v !== resV
+    next.v.play().catch(() => pause())
+  }
+  ed.t = Math.min(axisNow(), time)
+  placeHead()
+  if (time >= playEnd() - 0.04 || cur.ended) return pause()
+  requestAnimationFrame(() => follow(turn))
+}
+function play() {
+  if (!state.clip && !ed.lone) return
+  if (ed.t >= playEnd() - 0.1) showAt(0)
+  const turn = ++ed.turn
+  ed.playing = true
+  srcV.muted = resV.muted = ed.muted
+  const { v } = activeAt(ed.t)
+  v.play().then(() => requestAnimationFrame(() => follow(turn)), () => { if (turn === ed.turn) pause() })
+  drawBar()
+}
+const timeAtX = (e) => {
+  const box = $('tlRuler').getBoundingClientRect()
+  return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * axisNow()
+}
+function scrub(e) {
+  pause()
+  showAt(timeAtX(e))
+}
+function laneDown(lane, e) {
+  if (e.button !== 0 || e.target.closest('.tl-clip, button')) return
+  lane.setPointerCapture(e.pointerId)
+  scrub(e)
+}
+for (const lane of [$('tlRuler'), $('tlLanes')]) {
+  lane.addEventListener('pointerdown', (e) => laneDown(lane, e))
+  lane.addEventListener('pointermove', (e) => { if (lane.hasPointerCapture(e.pointerId)) scrub(e) })
+}
+$('tlHeadTime').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return
+  e.preventDefault()
+  e.currentTarget.setPointerCapture(e.pointerId)
+  scrub(e)
+})
+$('tlHeadTime').addEventListener('pointermove', (e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e) })
+$('tlRuler').addEventListener('keydown', (e) => {
+  const step = e.shiftKey ? 1 : 0.1
+  const to = { ArrowLeft: ed.t - step, ArrowRight: ed.t + step, Home: 0, End: axisNow() }[e.key]
+  if (to == null) return
+  e.preventDefault()
+  pause()
+  showAt(to)
+})
+$('editor').addEventListener('keydown', (e) => {
+  if (e.key !== ' ' || e.target.closest('button, input, textarea, select')) return
+  e.preventDefault()
+  if (ed.playing) pause()
+  else play()
+})
+$('edPlay').addEventListener('click', () => (ed.playing ? pause() : play()))
+$('edSound').addEventListener('click', () => {
+  ed.muted = !ed.muted
+  srcV.muted = resV.muted = ed.muted
+  drawBar()
+})
+function cutHere() {
+  const clip = state.clip
+  if (!clip || ed.lone || clipStuck() || ed.t > clipEnd()) return
+  const { min, max } = limits()
+  state.end = tenth(Math.max(min, Math.min(clipEnd(), ed.t)))
+  state.start = tenth(Math.max(0, state.end - max, Math.min(state.start, state.end - min)))
+  state.length = seconds()
+  pickTake(null)
+  drawTrim()
+  drawPrice()
+}
+$('edCut').addEventListener('click', cutHere)
+
+function drawBar() {
+  $('edPlay').firstChild.textContent = ed.playing ? '❚❚' : '▶'
+  $('edPlay').setAttribute('title', ed.playing ? copy('extendVideoPause', {}, 'Pause') : copy('extendVideoPlay', {}, 'Play'))
+  $('edSound').setAttribute('aria-pressed', String(ed.muted))
+  $('edSound').firstChild.textContent = ed.muted ? copy('extendVideoUnmute', {}, 'Unmute') : copy('extendVideoMute', {}, 'Mute')
+  const t = picked()
+  const key = t ? `${t.id}:${t.state}:${!!t.result}` : ''
+  if (key === ed.acts) return
+  ed.acts = key
+  $('edActions').replaceChildren(...(t?.state === 'done' ? [openButton(t), ...keepButtons(t)] : []).filter(Boolean))
+}
+function dropViewer() {
+  pause()
+  resV.dataset.take = ''
+  resV.removeAttribute('src')
+  resV.load()
+  resV.hidden = true
+  $('edAsset').replaceChildren()
+  $('edOver').replaceChildren()
+  $('edOver').hidden = true
+  Object.assign(ed, { pick: null, lone: null, shown: null, acts: '' })
+}
+const assetCard = (t) => h('div', { class: 'card' },
+  h('video', { src: urlOf(`${t.id}r`, t.result), preload: 'none', muted: '', playsinline: '', ...comfyFileAttr(t.file) }),
+  whereLabel(t), h('a', { href: urlOf(`${t.id}r`, t.result), download: `extend-video-${t.id}.mp4` }), openButton(t))
+function drawViewer() {
+  const t = picked()
+  const done = playable()
+  const key = t ? `${t.id}:${t.state}:${!!t.result}` : state.clip ? 'clip' : ''
+  if (key !== ed.shown) {
+    const fresh = !!done && String(ed.shown).startsWith(`${done.id}:waiting`)
+    ed.shown = key
+    pause()
+    const url = done ? urlOf(`${done.id}r`, done.result) : ''
+    if (resV.dataset.take !== (done?.id ?? '')) {
+      resV.dataset.take = done?.id ?? ''
+      if (done) resV.src = url
+      else resV.removeAttribute('src')
+      $('edAsset').replaceChildren(...(done ? [assetCard(t)] : []))
+    }
+    let over = null
+    if (t && t.state !== 'done' && t.state !== 'waiting') {
+      const at = stagesOf(t).find((x) => x.id === t.failedAt)
+      const stopped = at ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(at, t) }, `Stopped at: ${labelOf(at, t)}`)) : null
+      over = (t.stopped ? stoppedCard() : null) ?? memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, stopped, h('p', {}, t.error || copy('removeBackgroundRunFailed', {}, 'The run failed.')), payLink(t.pay)))
+    }
+    $('edOver').hidden = !over
+    $('edOver').replaceChildren(...(over ? [over] : []))
+    if (done) showAt(ed.lone || fresh ? 0 : ed.t)
+    else if (state.clip && !ed.lone) showAt(Math.min(ed.t, state.clip.duration))
+    else {
+      srcV.hidden = resV.hidden = true
+      ed.t = 0
+      placeHead()
+    }
+  } else placeHead()
+  drawBar()
+}
+function pickTake(id, fromStage) {
+  const t = id ? takeOf(id) : null
+  ed.pick = t?.id ?? null
+  ed.lone = t && t.clipKey !== clipKeyOf(state.clip) ? t : null
+  if (t && !fromStage) stage.select(t.id)
+  else if (!t && !fromStage) stage.showInput()
+  drawTimeline()
+}
+$('history').addEventListener('click', (e) => { if (e.target.closest('[data-stage-key="input"]')) pickTake(null, true) })
+takeDrops($('edView'), ([f]) => setClip(f, f.name))
+$('tlSource').prepend($('trim'))
+
+const TRASH = '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>'
+const openButton = (t) => t.graph ? dsButton({ size: 'md', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+
+const promptKey = (owner) => `${APP}:prompt:${owner}`
+const PENDING_KEY = `${APP}:prompt:pending`
+const nobody = (owner) => owner === 'signed-out' || owner === 'desktop'
+const signedIn = (owner) => !!owner && !nobody(owner)
+const lateRun = (t) => ({
+  keep: (runId) => keepRun(t, { runId, graph: t.graph, place: t.place }),
+  fail: (err) => keepRun(t, { state: 'failed', error: err.message, pay: err.pay, failedAt: t.stage }),
+  stop: (runId) => stopRun({ ...t, runId })
+})
+const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
+const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
+const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
+  h('span', { class: 'dot' }), h('span', { class: 'lb' }, labelOf(x, t)), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
+const liveCards = new Map()
+let broughtBack = false
+let localStopped = ''
+let examples = []
+const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
+let lastAccount = null
+let era = 0
+let starting = null
+let promptOwner = null
+promptOwner = await takeOwner().catch(() => null)
+lastAccount = promptOwner && !nobody(promptOwner) ? promptOwner : null
+function keepPrompt(edited) {
+  try {
+    if (promptOwner) localStorage.setItem(promptKey(promptOwner), $('prompt').value)
+    else if (edited) sessionStorage.setItem(PENDING_KEY, $('prompt').value)
+  } catch {}
+}
+function ownPrompt() {
+  try {
+    return (promptOwner ? localStorage.getItem(promptKey(promptOwner)) : sessionStorage.getItem(PENDING_KEY)) || ''
+  } catch {
+    return ''
+  }
+}
+function takeDraft(owner) {
+  try {
+    const store = owner ? localStorage : sessionStorage
+    const key = owner ? promptKey(owner) : PENDING_KEY
+    const text = store.getItem(key)
+    store.removeItem(key)
+    return text
+  } catch {
+    return null
+  }
+}
+function dropDrafts() {
+  try {
+    sessionStorage.removeItem(PENDING_KEY)
+    for (const owner of ['desktop', 'signed-out']) localStorage.removeItem(promptKey(owner))
+  } catch {}
+}
+function openPrompt() {
+  if (!signedIn(promptOwner)) return ($('prompt').value = ownPrompt())
+  const draft = takeDraft(null) ?? takeDraft('desktop') ?? takeDraft('signed-out')
+  dropDrafts()
+  $('prompt').value = draft ?? ownPrompt()
+  if (draft !== null) keepPrompt()
+}
+function promptOwnerIs(now) {
+  if (!now || now === promptOwner) return
+  const was = promptOwner
+  promptOwner = now
+  const draft = signedIn(was) ? '' : $('prompt').value || takeDraft(was) || ''
+  if (signedIn(was) || signedIn(now)) dropDrafts()
+  else takeDraft(was)
+  if (draft) {
+    $('prompt').value = draft
+    return keepPrompt()
+  }
+  $('prompt').value = ownPrompt()
+}
+async function findOwner() {
+  if (promptOwner) return
+  promptOwnerIs(await takeOwner().catch(() => null))
+  if (!promptOwner) setTimeout(findOwner, 3000)
+}
+
+$('go').addEventListener('click', () => { settle(); startRun() })
+async function startRun(where = state.where) {
+  if (starting) return showTab('history')
+  const ask = readAsk(where)
+  if (!ask) return
+  const mine = { era }
+  starting = mine
+  const release = () => { if (starting === mine) starting = null }
+  try {
+    await begin(ask, where, release, mine.era)
+  } finally {
+    release()
+  }
+}
+async function begin(ask, where, release, started) {
+  const { model, sound, clip, add, quality, prompt, from, secs, tune, seed } = ask
+  const turbo = !!tune?.turbo
+  let plan = null
+  if (where === 'local' && desk) {
+    try {
+      plan = await startPlan(desk, () => runs.localBusy())
+      await openPlan(plan)
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (where === 'local' && !desk && !localReady) { connect(); return say(copy('productSwapConnectFirst'), true) }
+  if (where === 'local' && !desk && tooOld()) return say(OLD(), true)
+  const needs = where !== 'local' || plan?.boot ? [] : missingModels(model, turbo)
+  if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: new Intl.ListFormat(lang()).format(needs.map((m) => m.name)) }), true)
+  const fresh = where === 'local' && !!plan?.boot && (plan.installing || plan.setup)
+  const asking = fresh ? filesFor(model, turbo) : needs
+  if (asking.length && !(await askDownload(asking, model))) return say(downloadSkipped(), true)
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  if (started !== era) return
+  say('')
+  const stamp = Date.now().toString(36)
+  const take = {
+    id: `take-${stamp}`, created: Date.now(), where, model, prompt, secs, add, sound, length: secs, start: from, clipKey: clipKeyOf(clip),
+    quality, turbo, tune, pic: clip.pic, needs, boot: !!plan?.boot, setup: !!plan?.setup, warm: !!plan?.warm, installing: !!plan?.installing, agreed: asking.length > 0, setupBytes: plan?.setupBytes ?? 0,
+    bytes0: clip.blob.size, state: 'waiting'
+  }
+  take.stage = stagesOf(take)[0].id
+  take.times = { [take.stage]: Date.now() }
+  if (where === 'local') holdInputs(take.id, inputsOf(model, quality, from, tenth(from + secs), add, sound, prompt, clip, tune, seed))
+  active.set(take.id, take)
+  Object.assign(ed, { pick: take.id, lone: null })
+  release()
+  try {
+    await saveTake(take)
+  } catch {
+    runs.end(take)
+    drawBusy()
+    return say(copy('extendVideoNotSaved', {}, 'This run could not be saved, so it was not started. Try again.'), true)
+  }
+  if (started !== era) {
+    runs.end(take)
+    return drawBusy()
+  }
+  const job = runs.follow(take)
+  drawBusy()
+  showTab('history')
+  try {
+    await drawHistory()
+  } catch {}
+  const runner = where === 'cloud' ? cloud : here
+  try {
+    if (!(await runs.turn(take, plan?.ask?.build)) || take.stopping || !job.live) return
+    take.times = { [take.stage]: Date.now() }
+    if (take.boot) {
+      const stopEarly = take.installing && take.agreed ? downloadWhileInstalling(desk, filesFor(model, turbo), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
+      const started = await startDesk(desk, {
+        ask: plan.ask,
+        onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
+        onStart: () => { if (take.state === 'waiting') move(take, 'start') }
+      }).finally(stopEarly)
+      if (take.stopping || !job.live) return
+      await openDesk(started)
+      if (take.stopping || !job.live) return
+      if (tooOld()) throw new Error(OLD())
+      take.needs = missingModels(model, turbo)
+      if (take.needs.length && !take.agreed && !(await askDownload(take.needs, model))) throw new Error(downloadSkipped())
+      if (take.stopping || !job.live) return
+      move(take, take.needs.length ? 'models' : 'upload')
+    }
+    if (take.needs.length) {
+      if (typeof desk.localDownload !== 'function') throw new Error(copy('productSwapUpdateDesktopModels'))
+      await getModels(take, () => !take.stopping && job.live)
+      if (take.stopping || !job.live) return
+      move(take, 'upload')
+    }
+    take.note = copy('extendVideoCutting', {}, 'cutting the selected part')
+    drawLive(take)
+    const { file: part, offset } = await pieceOf(clip, from, tenth(from + secs))
+    if (take.stopping || !job.live) return
+    take.note = ''
+    const partTooBig = (f) => where === 'local' && f === part && f.blob.size > 50_000_000
+    if (partTooBig(part) && !assetRef(part.blob)) throw new Error(copy('extendVideoLocalPartTooBig', {}, 'The part you selected is over 50 MB. Select a shorter part or use a smaller video to run on this computer.'))
+    const files = [part]
+    if (where === 'local') take.place = placeNow()
+    const slot = uploadSlot(take)
+    const todo = files.filter((f) => !f.uploaded[slot] || assetRef(f.blob))
+    const total = todo.reduce((n, f) => n + f.blob.size, 0)
+    let sent = 0
+    take.bytes = runner.live ? { done: 0, total } : null
+    for (const f of todo) {
+      if (!job.live) return
+      const name = where === 'local' ? `${APP}-${stamp}-clip.${f.ext}` : `${APP}-${stamp}-${f.name}`
+      const send = async () => {
+        if (partTooBig(f)) throw new Error(copy('extendVideoLocalPartTooBig', {}, 'The part you selected is over 50 MB. Select a shorter part or use a smaller video to run on this computer.'))
+        const up = await runner.upload(f.blob, name, (loaded) => { take.bytes = { done: sent + loaded, total }; drawLive(take) })
+        if (where === 'local' && !up.toLowerCase().endsWith(`.${f.ext}`)) throw new Error(copy('extendVideoUpdateDesktop', {}, 'Update Comfy Desktop so it can send your video to ComfyUI.'))
+        return up
+      }
+      const got = await job.hold(inputValue(f.blob, where, send))
+      f.uploaded[slot] = got
+      sent += f.blob.size
+      if (runner.live) take.bytes = { done: sent, total }
+      if (take.stopping) return
+    }
+    move(take, 'queue')
+    drawLive(take)
+    take.graph = graphOf(model, { where, clipName: part.uploaded[slot], start: offset, length: secs, add, w: clip.w, h: clip.h, quality, sound, prompt, ...tune, seed: seed ?? Math.floor(Math.random() * 2 ** 31) })
+    const live = where === 'cloud' ? cloudLive?.() : localLive
+    track('run_started', { where: take.where, model: take.model, seconds: take.add })
+    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model }), lateRun(take))
+    if (take.stopping) return stopRun(take)
+    if (where === 'cloud' && !cloud.live) move(take, (SAMPLING[model] ?? SAMPLING.seedance).stage)
+    try {
+      await saveTake(take)
+    } catch {
+      unsaved.set(take.id, take)
+    }
+    if (await job.mine()) watch(take, job)
+  } catch (err) {
+    if (take.stopping || !(await job.mine())) return
+    fail(take, err.message, err.pay)
+    say(err.message, true)
+    if (!desk && (err.blocked || err.off)) showHelp(err)
+  }
+}
+
+async function keepRun(t, change) {
+  await takeDb.update(t, (saved) => {
+    if (saved.state !== 'waiting' || saved.runId) return false
+    Object.assign(saved, change)
+    return true
+  })
+  await drawHistory()
+}
+async function watch(take, job) {
+  if (!take.runId) return
+  job ??= runs.follow(take)
+  if (!job) return
+  take.stage ??= 'queue'
+  drawBusy()
+  const runner = take.where === 'cloud' ? cloud : here
+  let misses = 0
+  const first = runStages(take)[0].id
+  while (job.live && take.state === 'waiting') {
+    if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, 'video')
+    await nap(take, 4000)
+    if (!job.live || take.state !== 'waiting') break
+    let fetching = false
+    try {
+      const s = await job.hold(runner.status(take.runId))
+      if (s?.startedAt && order(take, take.stage) < order(take, first)) move(take, first, s.startedAt)
+      if (s) cloudTimes(take, s)
+      const r = await job.hold(runner.poll(take.runId))
+      if (r.state === 'waiting') misses = 0
+      if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
+      if (r.state === 'done') {
+        const result = r.files.find((f) => f.node === 'save')
+        const extra = r.files.find((f) => f.node === 'new_save')
+        if (!result) { fail(take, copy('removeBackgroundNoFile', {}, 'The run finished with no file.')); break }
+        if (take.stage !== 'fetch') misses = 0
+        move(take, 'fetch')
+        fetching = true
+        take.bytes = runner.live ? { done: 0, total: 0 } : null
+        drawLive(take)
+        const clip = await job.hold(runner.fetch(result, (done, total) => { take.bytes = { done, total: total || done }; drawLive(take) }))
+        const part = extra ? await job.hold(runner.fetch(extra).catch(() => null)) : null
+        Object.assign(take, { state: 'done', result: clip, added: part, file: take.where === 'local' ? localFile(result, clip) : null, addedFile: take.where === 'local' ? localFile(extra, part) : null, finished: Date.now() })
+        if (take.where === 'cloud') keepInAccount(take.runId)
+      }
+    } catch (err) {
+      if (!job.live) return
+      if (err.step === 'sign_in' || err.blocked || err.off) { fail(take, err.message); break }
+      if ((fetching || take.where === 'local') && ++misses >= FETCH_TRIES) { fail(take, fetching ? fetchFailed(take.where) : localRunLost()); break }
+    }
+  }
+  if (job.live && take.state === 'waiting') { job.drop(); return drawBusy() }
+  if (job.live && take.state !== 'waiting' && active.has(take.id)) await finish(take)
+}
+
+function progressOf(t, now = Date.now()) {
+  const stages = stagesOf(t)
+  const since = (now - (t.times?.[t.stage] ?? now)) / 1000
+  const cur = order(t, t.stage)
+  const rows = stages.map((x, i) => {
+    if (i < cur) {
+      const from = t.times?.[x.id], to = t.times?.[stages[i + 1].id]
+      return { ...x, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
+    }
+    if (i > cur) return { ...x, state: 'todo', frac: 0 }
+    if ((x.id === 'upload' || x.id === 'fetch' || x.id === 'models') && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, measured: true, detail: [t.note, copy('extendVideoBytesOf', { done: mb(t.bytes.done), total: mb(t.bytes.total) }, `${mb(t.bytes.done)} of ${mb(t.bytes.total)}`)].filter(Boolean).join(' · ') }
+    if (t.real != null) return { ...x, state: 'on', frac: t.real, measured: true, detail: t.note || `${Math.round(t.real * 100)}%` }
+    return { ...x, state: 'on', frac: 0, detail: [t.note, copy('soFar', { time: mmss(since) }, `${mmss(since)} so far`)].filter(Boolean).join(' · ') }
+  })
+  return { rows, step: Math.min(stages.length, cur + 1), steps: stages.length, done: (cur + (rows[cur]?.frac ?? 0)) / stages.length, elapsed: (now - t.created) / 1000 }
+}
+
+function liveCard(t) {
+  let card = liveCards.get(t.id)
+  if (card) return card
+  const pic = t.pic ? h('img', { src: urlOf(`${t.id}p`, t.pic), alt: '' }) : h('div', { class: 'nopic' })
+  card = h('figure', { class: 'card live', style: 'margin:0' },
+    h('div', { class: 'live-pic' }, pic),
+    h('div', { class: 'live-body' },
+      h('div', { class: 'live-head' }, h('b', {}, t.where === 'local' ? copy('productSwapMakingLocal') : copy('extendVideoLiveCloud', {}, 'Extending your video')), h('span', { class: 'live-left' }),
+        dsButton({ class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping', {}, 'Stopping…'); stopTake(t) } }, copy('stageCancel', {}, 'Cancel'))),
+      h('p', { class: 'live-prompt' }, captionOf(t)),
+      h('div', { class: 'live-total' }, h('i')),
+      h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [lengthsText(t), t.quality, modelOf(t.model).name].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
+      stageList(t)))
+  liveCards.set(t.id, card)
+  drawLive(t)
+  return card
+}
+function drawLive(t) {
+  drawLayer(t)
+  const card = liveCards.get(t.id)
+  if (!card || t.state !== 'waiting') return
+  const list = card.querySelector('.stages')
+  if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
+  const p = progressOf(t)
+  drawQueueLine(card, t)
+  card.querySelector('.live-total i').style.width = `${(p.done * 100).toFixed(1)}%`
+  card.querySelector('.live-pct').textContent = copy('productSwapSamplingStep', { n: p.step, total: p.steps }, `step ${p.step} of ${p.steps}`)
+  card.querySelector('.live-left').textContent = ''
+  card.querySelector('.live-elapsed').textContent = copy('soFar', { time: mmss(p.elapsed) }, `${mmss(p.elapsed)} so far`)
+  for (const r of p.rows) {
+    const li = card.querySelector(`[data-stage="${r.id}"]`)
+    if (!li) continue
+    li.className = [r.state, r.estimate ? 'est' : '', r.measured ? 'measured' : ''].join(' ')
+    li.querySelector('.bar i').style.width = `${(r.frac * 100).toFixed(1)}%`
+    li.querySelector('.dt').textContent = r.state === 'done' ? (r.took == null ? '✓' : `✓ ${mmss(r.took)}`) : r.state === 'on' ? r.detail ?? '' : ''
+  }
+}
+setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
+
+function ago(t) {
+  const s = Math.round((Date.now() - t) / 1000)
+  if (s < 60) return copy('removeBackgroundJustNow', {}, 'just now')
+  if (s < 3600) return copy('removeBackgroundMinutesAgo', { n: Math.floor(s / 60) }, `${Math.floor(s / 60)} min ago`)
+  if (s < 86400) return copy('removeBackgroundHoursAgo', { n: Math.floor(s / 3600) }, `${Math.floor(s / 3600)} h ago`)
+  return new Date(t).toLocaleDateString(lang())
+}
+
+function bringLocalBack() {
+  if (broughtBack || localReady || (!desk && state.where === 'local')) return
+  broughtBack = true
+  if (!desk) return void connect().catch(() => {})
+  startPlan(desk, () => runs.localBusy())
+    .then(async (plan) => {
+      if (!plan.local) return
+      if (!plan.boot) return openDesk(plan.local)
+      localStopped = deskPlace(plan.local)
+      try { await drawHistory() } finally { localStopped = '' }
+    })
+    .catch(() => {})
+    .finally(() => { if (!localReady) broughtBack = false })
+}
+
+function forgetUrls(t) {
+  for (const key of [`${t.id}r`, `${t.id}a`, `${t.id}p`]) {
+    if (!urls.has(key)) continue
+    URL.revokeObjectURL(urls.get(key))
+    urls.delete(key)
+  }
+}
+function deleteButton(t) {
+  const word = () => copy('deleteResult', {}, 'Delete')
+  const bin = h('span', { class: 'tl-bin', 'aria-hidden': 'true' })
+  bin.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TRASH}</svg>`
+  const b = dsButton({ class: 'tl-x', variant: 'secondary', size: 'icon-sm' }, bin)
+  let armed = 0
+  const show = (ask) => {
+    const text = ask ? copy('deleteResultConfirm', {}, 'Click again to delete') : word()
+    b.dataset.variant = ask ? 'destructive' : 'secondary'
+    b.title = text
+    b.setAttribute('aria-label', text)
+  }
+  const disarm = () => { clearTimeout(armed); armed = 0; show(false) }
+  b.addEventListener('click', async () => {
+    if (!armed) {
+      show(true)
+      armed = setTimeout(disarm, 4000)
+      return
+    }
+    disarm()
+    forgetUrls(t)
+    forgetFilms(t.id)
+    unsaved.delete(t.id)
+    await dropTake(t)
+    drawHistory()
+  })
+  b.addEventListener('focusout', disarm)
+  show(false)
+  return b
+}
+function keepButtons(t) {
+  if (t.where === 'local' && document.body.classList.contains('outputs-modal'))
+    return [dsButton({ variant: 'primary', size: 'md', tooltip: copy('extendOpenTitle', {}, 'Open it in Comfy Desktop'), onclick: () => $('edAsset').firstElementChild?.dispatchEvent(new MouseEvent('click', { bubbles: true })) }, copy('extendOpen', {}, 'Open'))]
+  const whole = h('a', { href: urlOf(`${t.id}r`, t.result), download: `extend-video-${t.id}.mp4`, hidden: '' })
+  if (!t.added) return [dsButton({ variant: 'primary', size: 'md', 'data-track': 'download', onclick: () => whole.click() }, copy('download', {}, 'Download')), whole]
+  const part = h('a', { href: urlOf(`${t.id}a`, t.added), download: `extend-video-${t.id}-new-clip.mp4`, hidden: '' })
+  const menu = nativeMenu({ variant: 'primary', size: 'md', side: 'top' }, h('span', {}, copy('download', {}, 'Download')))
+  menu.dataset.track = 'download'
+  menu.entries = [
+    { value: 'whole', label: copy('extendVideoWhole', {}, 'Whole video'), description: copy('extendVideoWholeNote', {}, 'The selected part, then the new clip') },
+    { value: 'new', label: copy('extendVideoNewClip', {}, 'New clip'), description: copy('extendVideoNewClipNote', { secs: num(t.add, 0) }, `Only the ${num(t.add, 0)} new seconds`) }
+  ]
+  menu.addEventListener('change', () => {
+    const pick = menu.value
+    menu.value = ''
+    if (pick === 'whole') whole.click()
+    else if (pick === 'new') part.click()
+  })
+  return [menu, whole, part]
+}
+async function drawHistory() {
+  const takes = (await allShown()).sort((a, b) => b.created - a.created)
+  stage.unfinished(takes)
+  const shown = []
+  const live = []
+  for (const stored of takes) {
+    const t = active.get(stored.id) ?? stored
+    if (t.state === 'waiting') {
+      const next = reopenAs(t, localReady, { place: localReady ? placeNow() : '', stopped: localStopped })
+      if (next === 'watch') watch(t)
+      else if (next === 'connect') bringLocalBack()
+      else if (next === 'lost' && !active.has(t.id)) { Object.assign(t, { state: 'failed', error: localRunLost(), failedAt: t.stage }); saveTake(t) }
+      else if (!active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: copy('removeBackgroundPageClosed', {}, 'The page closed before it finished.'), failedAt: t.stage }); saveTake(t) }
+    }
+    if (!stage.shows(t)) continue
+    live.push(t)
+    const run = { id: t.id, created: t.created, where: t.where, why: t.error, stopped: t.stopped ?? false, endedAt: t.endedAt, inLine: () => t.inLine ?? false, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: captionOf(t), thumb: results.thumb(stored) }
+    if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
+    shown.push({ ...run, view: t.state === 'done' && t.result ? h('div', {}, h('video', { src: urlOf(`${t.id}r`, t.result), muted: '', playsinline: '', preload: 'metadata' })) : null })
+  }
+  takesNow = live
+  if (ed.pick && !takeOf(ed.pick)) ed.pick = null
+  if (!ed.pick) stage.showInput()
+  stage.draw(shown)
+  drawTimeline()
+}
+
+async function keepInAccount(runId) {
+  if (bridge || !(await signedInHere())) return
+  try {
+    const res = await cloudApi.request(`/jobs/${runId}/assets?limit=10`)
+    for (const a of (await res.json()).assets ?? [])
+      await cloudApi.request(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: ['app:extend-video'] }) })
+  } catch {}
+}
+
+async function readExamples() {
+  examples = (await pageApp())?.examples ?? []
+}
+async function recreate(ex) {
+  const r = ex.remix ?? {}
+  clipChoice.clear()
+  const chosen = clipChoice.choose()
+  say(copy('extendVideoLoading', { title: ex.title }, `Loading "${ex.title}"…`))
+  $('prompt').value = typeof r.prompt === 'string' ? r.prompt : ''
+  keepPrompt(true)
+  if (MODELS.some((m) => m.id === r.model)) setModel(r.model)
+  state.quality = (QUALITIES[state.model] ?? []).includes(r.quality) ? r.quality : DEFAULT_QUALITY[state.model]
+  if (Number.isFinite(r.add)) state.add = r.add
+  state.sound = r.sound !== false
+  $('sound').checked = state.sound
+  clearClip()
+  drawChoices()
+  showTab('history')
+  if (r.clip) {
+    try {
+      const res = await fetch(r.clip)
+      if (!res.ok) throw new Error(String(res.status))
+      const blob = await res.blob()
+      if (!chosen()) return
+      await setClip(blob, r.clip.split('/').pop(), r.length ?? null)
+    } catch {
+      if (chosen()) say(copy('extendVideoExampleFailed', { title: ex.title }, `"${ex.title}" did not load. Try again.`), true)
+      return
+    }
+    if (state.clip?.name !== r.clip.split('/').pop()) return
+  }
+  say(copy('extendVideoRecreating', { title: ex.title }, `Recreating "${ex.title}". Change anything, then Generate.`))
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+async function ownerChanged() {
+  results.forget()
+  const was = promptOwner
+  const now = await takeOwner().catch(() => null)
+  const other = !!now && !nobody(now) && !!lastAccount && now !== lastAccount
+  if (now && now !== was) say('')
+  if (other || (nobody(now) && was !== now)) era++
+  if (other) {
+    for (const [id, t] of unsaved) if (!t.owner) unsaved.delete(id)
+    clipChoice.clear()
+    clearClip()
+  }
+  if (now && !nobody(now)) lastAccount = now
+  promptOwnerIs(now)
+  forgetFilms()
+  dropViewer()
+  for (const u of urls.values()) URL.revokeObjectURL(u)
+  urls.clear()
+  liveCards.clear()
+  drawBusy()
+  await drawHistory()
+}
+addEventListener('comfyappscopy', () => { drawName(); drawCopy(); drawHistory(); drawChoices() })
+
+function rich(key, parts, english) {
+  const MARK = '\u0001'
+  const marks = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, v instanceof Node ? `${MARK}${k}${MARK}` : v]))
+  const line = copy(key, marks)
+  if (line === key && english) return english
+  return line.split(MARK).map((bit, i) => (i % 2 ? parts[bit] : bit)).filter((bit) => bit !== '')
+}
+function said(key, english) {
+  const line = copy(key)
+  return line === key ? english : line
+}
+function drawCopy() {
+  for (const n of document.querySelectorAll('[data-copy]')) n.textContent = said(n.dataset.copy, n.textContent)
+  for (const n of document.querySelectorAll('[data-copy-label]')) n.setAttribute('aria-label', said(n.dataset.copyLabel, n.getAttribute('aria-label')))
+  for (const n of document.querySelectorAll('[data-copy-placeholder]')) n.setAttribute('placeholder', said(n.dataset.copyPlaceholder, n.getAttribute('placeholder')))
+  for (const n of document.querySelectorAll('[data-copy-title]')) n.title = said(n.dataset.copyTitle, n.title)
+}
+
+function appName() {
+  const name = copy('extendVideo')
+  return name === 'extendVideo' ? $('appName').textContent : name
+}
+function drawName() {
+  const name = appName()
+  document.title = `${name} · Comfy`
+  $('appName').textContent = name
+}
+function drawPartner() {
+  $('where').dataset.partnerModel = current().partner ? current().name : ''
+}
+
+openPrompt()
+$('prompt').addEventListener('input', () => keepPrompt(true))
+if (!promptOwner) setTimeout(findOwner, 3000)
+drawName()
+drawCopy()
+samplesFor('clip', CLIP_SAMPLES, 'video').then((found) => found !== CLIP_SAMPLES && drawClipSamples(found))
+setWhere('cloud', false)
+startWhere(desk, WHERE_KEY, () => setWhere('local', false))
+markLocalOff(desk).then((why) => { if (why) { localOff = why; drawChoices() } })
+mountBuildPicker(desk)
+drawHistory()
+await readExamples()
+drawExamples()
+const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
+if (asked) recreate(asked)
+else if (examples.length && !(await allShown()).length) showTab('examples')
+</script>
+</body>
+</html>
