@@ -180,12 +180,12 @@ export const RATIOS = [
   ['21:9', 'Ultrawide']
 ]
 
-const h3Files = ({ refs, fast } = {}) => [
+const h3Files = ({ refs, fast, sound } = {}) => [
   refs ? FILES.h3Refs : FILES.h3,
   ...(fast && !refs ? [FILES.h3Fast] : []),
   FILES.h3Text,
   FILES.h3Vae,
-  FILES.h3Audio
+  ...(refs || sound !== false ? [FILES.h3Audio] : [])
 ]
 
 export const MODELS = {
@@ -196,21 +196,22 @@ export const MODELS = {
     family: 'h3',
     version: '0.44.0',
     sizes: ['480p', '768p'],
-    size: '768p',
+    size: '480p',
     seconds: [5, 15],
     fps: H3_FPS,
     end: 'alone',
     refs: H3_REFS,
     fast: false,
     enhance: null,
+    sound: 'switch',
     settings: () => setOf(6, 'lcm'),
     local: true,
-    files: ({ refs } = {}) => [
+    files: ({ refs, sound } = {}) => [
       refs ? FILES.h3Refs : FILES.h3,
       refs ? FILES.pikaRefs : FILES.pika,
       FILES.h3Text,
       FILES.h3Vae,
-      FILES.h3Audio
+      ...(refs || sound !== false ? [FILES.h3Audio] : [])
     ]
   },
   h3: {
@@ -220,13 +221,14 @@ export const MODELS = {
     family: 'h3',
     version: '0.30.0',
     sizes: ['480p', '768p'],
-    size: '768p',
+    size: '480p',
     seconds: [5, 15],
     fps: H3_FPS,
     end: 'alone',
     refs: H3_REFS,
     fast: true,
     enhance: null,
+    sound: 'switch',
     settings: ({ fast } = {}) =>
       setOf(fast ? 8 : 20, 'res_multistep', 'simple'),
     local: true,
@@ -239,13 +241,14 @@ export const MODELS = {
     family: 'ltx',
     version: '0.32.0',
     sizes: ['480p', '720p', '1080p'],
-    size: '720p',
+    size: '480p',
     seconds: [5, 20],
     fps: 24,
     end: 'with-start',
     refs: null,
     fast: false,
     enhance: true,
+    sound: 'switch',
     settings: ({ both } = {}) =>
       setOf(8, both ? 'euler' : 'euler_ancestral'),
     local: false,
@@ -265,13 +268,14 @@ export const MODELS = {
     family: 'ltx',
     version: '0.21.0',
     sizes: ['480p', '720p', '1080p'],
-    size: '720p',
+    size: '480p',
     seconds: [5, 10],
     fps: 25,
     end: 'with-start',
     refs: null,
     fast: false,
     enhance: true,
+    sound: 'switch',
     settings: () => setOf(8, 'euler'),
     local: true,
     files: ({ enhance, both } = {}) => [
@@ -373,10 +377,14 @@ const sampling = (noiseId, guideId, pickId, sigmasId, latent) => ({
     latent_image: latent
   }
 })
-const saved = (g, fps) => {
+const feeds = (g, id) =>
+  Object.values(g).some((n) => Object.values(n.inputs ?? {}).some((v) => Array.isArray(v) && v[0] === id))
+const saved = (g, fps, sound) => {
+  if (!sound) delete g.sound
+  if (g.audio_vae && !feeds(g, 'audio_vae')) delete g.audio_vae
   g.video = {
     class_type: 'CreateVideo',
-    inputs: { images: o('frames'), audio: o('sound'), fps }
+    inputs: { images: o('frames'), ...(sound ? { audio: o('sound') } : {}), fps }
   }
   g.save = {
     class_type: 'SaveVideo',
@@ -521,6 +529,7 @@ function h3Graph(
     height,
     frames,
     seed,
+    sound,
     start,
     end,
     refs
@@ -614,7 +623,7 @@ function h3Graph(
     class_type: 'VAEDecodeAudio',
     inputs: { samples: o('sample'), vae: o('audio_vae') }
   }
-  saved(g, H3_FPS)
+  saved(g, H3_FPS, sound)
 }
 
 const written = (repeat, length) => ({
@@ -752,7 +761,7 @@ const ltxGuide = (spec, model, from) =>
         inputs: { model, positive: o(from, 0), negative: o(from, 1), cfg: 1 }
       }
 
-function ltxDecoded(g, { spec, vae, video, audio }) {
+function ltxDecoded(g, { spec, vae, video, audio, sound }) {
   const tiles =
     spec.id === 'ltx25'
       ? { tile_size: 512, overlap: 64, temporal_size: 64, temporal_overlap: 16 }
@@ -765,7 +774,7 @@ function ltxDecoded(g, { spec, vae, video, audio }) {
     class_type: 'LTXVAudioVAEDecode',
     inputs: { samples: audio, audio_vae: o('audio_vae') }
   }
-  saved(g, spec.fps)
+  saved(g, spec.fps, sound)
 }
 
 function ltxFramesGraph(g, args) {
@@ -850,7 +859,7 @@ function ltxFramesGraph(g, args) {
       latent: o('split', 0)
     }
   }
-  ltxDecoded(g, { spec, vae, video: o('cropped', 2), audio: o('split', 1) })
+  ltxDecoded(g, { spec, vae, video: o('cropped', 2), audio: o('split', 1), sound: args.sound })
 }
 
 function ltxGraph(g, args) {
@@ -970,7 +979,7 @@ function ltxGraph(g, args) {
     class_type: 'LTXVSeparateAVLatent',
     inputs: { av_latent: o('sample') }
   }
-  ltxDecoded(g, { spec, vae, video: o('split2', 0), audio: o('split2', 1) })
+  ltxDecoded(g, { spec, vae, video: o('split2', 0), audio: o('split2', 1), sound: args.sound })
 }
 
 /** Whether a run takes the model's fewer-steps LoRA: only MiniMax H3 has one, and not with references. */
@@ -991,6 +1000,7 @@ export function buildGraph({
   height,
   seconds,
   seed,
+  sound = true,
   start = null,
   end = null,
   refs = []
@@ -1015,6 +1025,7 @@ export function buildGraph({
     height,
     frames: framesOf(model, seconds),
     seed,
+    sound,
     start,
     end,
     refs: given

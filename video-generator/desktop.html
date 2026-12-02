@@ -76,12 +76,6 @@
   .ratio-value { flex: none; min-width: 40px; font-weight: 600; }
   .ratio-name { color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ratio-name.wraps { padding: 6px 0; white-space: normal; }
-  .adv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-  .adv-grid > .wide { grid-column: 1 / -1; }
-  .adv-grid > [hidden] { display: none; }
-  .adv-grid .label { margin-bottom: 6px; color: var(--muted-foreground); font-size: var(--text-ui); }
-  .adv-grid > .note { margin-top: 0; }
-  .adv-reset { margin: 12px 0 0; text-align: right; }
   .feed { display: flex; flex-direction: column; gap: 12px; }
   .feed:focus { outline: none; }
   .gen { padding: 12px; border-radius: var(--radius-card); background: var(--secondary); }
@@ -221,29 +215,10 @@
       <label class="ds-check-label"><input type="checkbox" class="ds-checkbox" id="sound" checked data-track="sound"><span id="soundWord">Sound</span></label>
     </div>
 
-    <details class="adv" id="advBox">
-      <summary data-copy="advanced">Advanced</summary>
-      <div class="adv-grid">
-        <div class="wide">
-          <div class="label" data-copy="videoGeneratorSeed">Seed</div>
-          <input type="text" class="ds-input" id="seed" spellcheck="false" aria-label="Seed" data-copy-label="videoGeneratorSeed" placeholder="Random" data-copy-placeholder="videoGeneratorRandom">
-        </div>
-        <div class="wide" id="stepsBox">
-          <div class="label" data-copy="videoGeneratorSteps">Steps</div>
-          <input type="text" class="ds-input" id="steps" spellcheck="false" aria-label="Steps" data-copy-label="videoGeneratorSteps">
-        </div>
-        <div id="samplerBox">
-          <div class="label" data-copy="videoGeneratorSampler">Sampler</div>
-          <select class="ds-select" data-size="md" id="sampler" aria-label="Sampler" data-copy-label="videoGeneratorSampler"></select>
-        </div>
-        <div id="schedulerBox">
-          <div class="label" data-copy="videoGeneratorScheduler">Scheduler</div>
-          <select class="ds-select" data-size="md" id="scheduler" aria-label="Scheduler" data-copy-label="videoGeneratorScheduler"></select>
-        </div>
-        <p class="wide note" id="samplingNote" hidden></p>
-      </div>
-      <div class="adv-reset"><button type="button" class="ds-button" data-size="md" id="advReset"><span data-copy="reset">Reset</span></button></div>
-    </details>
+    <div>
+      <div class="label" data-copy="videoGeneratorSeed">Seed</div>
+      <input type="text" class="ds-input" id="seed" spellcheck="false" aria-label="Seed" data-copy-label="videoGeneratorSeed" placeholder="Random" data-copy-placeholder="videoGeneratorRandom">
+    </div>
 
     <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
     <p class="status" id="status"></p>
@@ -261,7 +236,7 @@
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
           <li data-line="videoGeneratorHowSound">Most models make sound with the video. Describe voices, sounds and music in the prompt. A Sound tick box shows where a model lets you choose.</li>
-          <li data-line="videoGeneratorHowPartner">Partner models run on Comfy Cloud only and cost more credits than open weight models. Where they take references, they take images only; the Add button shows how many.</li>
+          <li data-line="videoGeneratorHowPartner">Partner models run on Comfy Cloud or on this computer, and use credits in both places. Where they take references, they take images only; the Add button shows how many.</li>
           <li data-line="videoGeneratorHowTakes">Each model has its own lengths, sizes and inputs. The panel shows what the picked model takes.</li>
           <li data-line="videoGeneratorHowTags">Name a reference in the prompt as @image1, @video1 or @audio1.</li>
           <li data-line="videoGeneratorHowLimits">The open weight MiniMax H3 and Pika H3 Flex take up to 9 images, 3 videos and 3 audio clips as references. Each video or audio clip is 2 to 15 seconds.</li>
@@ -385,7 +360,7 @@ const LOCAL_SEND_BYTES = 50_000_000
 const OUT_NODE = 'save'
 const PARTNER = Object.fromEntries(PARTNER_VIDEOS.map((m) => [m.id, {
   ...m, group: 'partner', seconds: m.seconds ?? [m.lengths[0], m.lengths.at(-1)], refs: m.refs ? { image: m.refs, video: 0, audio: 0, files: m.refs, clip: [0, 0], total: 0 } : null,
-  fast: false, enhance: null, local: false, settings: () => ({ steps: 0, sampler: '', scheduler: '' }), files: () => []
+  fast: false, enhance: null, local: true, settings: () => ({ steps: 0, sampler: '', scheduler: '' }), files: () => []
 }]))
 const isPartner = (id) => Object.hasOwn(PARTNER, id ?? '')
 const knownModel = (id) => Object.hasOwn(MODELS, id ?? '') || isPartner(id)
@@ -477,7 +452,7 @@ const cloud = bridge
       fetch: (f, onProgress) => cloudOutput(cloudApi.request, f, onProgress, 'video/mp4')
     }
 
-const filesFor = (t) => modelOf(t.model).files({ refs: t.mode === 'refs', fast: !!t.fast, enhance: !!t.enhance, both: t.mode === 'frames' && !!t.hasStart && !!t.hasEnd })
+const filesFor = (t) => modelOf(t.model).files({ refs: t.mode === 'refs', fast: !!t.fast, enhance: !!t.enhance, both: t.mode === 'frames' && !!t.hasStart && !!t.hasEnd, sound: t.sound !== false })
 const EVERY_RUN = [{ refs: false, fast: true, enhance: true, both: false }, { refs: true, fast: false, enhance: true, both: true }]
 const LOADERS = [...new Map(Object.values(MODELS).flatMap((m) => EVERY_RUN.flatMap((run) => m.files(run))).map((f) => [f.node, f.field])).entries()]
 const ADDR_KEY = `${APP}:comfyui`
@@ -525,8 +500,9 @@ const here = {
     const got = await (await local('/upload/image', init)).json()
     return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
   },
-  async run(g, clientId, tag) {
-    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+  async run(g, clientId, tag, opts) {
+    const extra = opts?.partner ? { ...tag, ...(await runs.auth()).extra } : tag
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: extra }) })
     const body = await res.json()
     const bad = Object.values(body.node_errors ?? {})[0]
     if (bad) throw failStep(new Error(copy('productSwapLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
@@ -571,66 +547,10 @@ function drawMissing() {
   else $('help').hidden = true
 }
 const missingModels = (files) => files.filter((m) => !(localFiles[m.node] ?? []).includes(m.name))
-const SAMPLING = [['KSamplerSelect', 'sampler_name', 'sampler'], ['BasicScheduler', 'scheduler', 'scheduler']]
-const sampling = { local: null, cloud: null }
-function samplingOf(info) {
-  const read = {}
-  for (const [node, field, key] of SAMPLING) {
-    read[key] = comboOptions(info[node]?.input?.required?.[field])
-    if (!read[key].length) throw new Error(`${node} gave no ${field} list`)
-  }
-  return read
-}
-async function readSampling(ask) {
-  const info = {}
-  for (const [node] of SAMPLING) Object.assign(info, await (await ask(`/object_info/${node}`)).json())
-  return samplingOf(info)
-}
-let cloudSampling = null
-function readCloudSampling() {
-  if (!cloud.live) return null
-  if (cloudSampling) return cloudSampling
-  const mine = cloudApi.request('/object_info').then((res) => res.json()).then(samplingOf).then(
-    (read) => { if (cloudSampling === mine) { sampling.cloud = read; drawSampling() } },
-    () => { if (cloudSampling === mine) cloudSampling = null })
-  cloudSampling = mine
-  return mine
-}
-const pickedBuild = () => document.querySelector('#localBuild')?.value ?? ''
-let localRead = 0
-let localReading = null
-let localAsked = false
-function readLocalSampling(build = pickedBuild()) {
-  const mine = ++localRead
-  const at = localUrl()
-  localReading = (async () => {
-    const read = await readSampling(local).catch(() => null)
-    if (mine !== localRead) return localReading
-    if ((!desk && at !== localUrl()) || build !== pickedBuild()) return read
-    sampling.local = read
-    localAsked = true
-    drawSampling()
-    return read
-  })()
-  return localReading
-}
-const readSamplingNow = () => (isPartner(state.model) ? null : state.where === 'cloud' ? readCloudSampling() : !desk && localReady ? readLocalSampling() : null)
-function onBuildPick(e) {
-  if (e.target?.id !== 'localBuild') return
-  sampling.local = null
-  localAsked = false
-  drawSampling()
-}
-const offered = (key) => { const read = sampling[state.where]?.[key]; return read?.length ? read : null }
-const choicesOf = (key, ...kept) => {
-  const read = offered(key) ?? []
-  return [...new Set(kept.filter((x) => x && !read.includes(x))), ...read]
-}
 let filesRead = 0
 let filesReading = null
 function readLocalFiles() {
   const mine = ++filesRead
-  const build = pickedBuild()
   filesReading = (async () => {
     const files = {}
     const nodes = new Map()
@@ -648,7 +568,7 @@ function readLocalFiles() {
     localFiles = files
     localNodes.clear()
     for (const [node, known] of nodes) localNodes.set(node, known)
-    return readLocalSampling(build)
+    return files
   })()
   return filesReading
 }
@@ -662,7 +582,9 @@ async function missingNodes(graph) {
 }
 async function checkLocal(t) {
   const probe = graphOf(t, { start: t.hasStart ? 'start.png' : null, end: t.hasEnd ? 'end.png' : null, refs: listedRefs(t).map((r, i) => ({ kind: r.kind, name: `ref-${i + 1}`, start: 0, length: r.length ?? 2, sound: !!r.sound })) })
-  if ((await missingNodes(probe)).length) throw new Error(words('videoGeneratorTooOld', (v) => `Your ComfyUI is too old for ${v.model}. Update it to ${v.version} or newer.`, { model: modelOf(t.model).name, version: modelOf(t.model).version }))
+  if ((await missingNodes(probe)).length) throw new Error(isPartner(t.model)
+    ? words('videoGeneratorTooOldPartner', (v) => `Your ComfyUI is too old for ${v.model}. Update it to its latest version.`, { model: modelOf(t.model).name })
+    : words('videoGeneratorTooOld', (v) => `Your ComfyUI is too old for ${v.model}. Update it to ${v.version} or newer.`, { model: modelOf(t.model).name, version: modelOf(t.model).version }))
   return missingModels(filesFor(t))
 }
 function onDownload(d) {
@@ -706,13 +628,12 @@ const deskPlace = (local) => (local?.name ? `desktop:${local.name}` : '')
 let localPlace = ''
 const placeNow = () => (desk ? localPlace : localUrl())
 async function openDesk(started) {
-  const lists = await readLocalFiles()
+  await readLocalFiles()
   localPlace = deskPlace(started)
   localReady = true
   localLive?.close()
   localLive = deskLive(started.clientId)
   drawHistory()
-  return lists
 }
 async function connect(tried = []) {
   localStorage.setItem(ADDR_KEY, localUrl())
@@ -720,8 +641,6 @@ async function connect(tried = []) {
   $('conn').textContent = copy('productSwapConnecting')
   $('help').hidden = true
   localFiles = {}
-  sampling.local = null
-  localAsked = false
   localReady = false
   try {
     const stats = await (await local('/system_stats')).json()
@@ -748,8 +667,9 @@ async function connect(tried = []) {
 }
 
 const SETTINGS_KEY = `${APP}:settings`
+const SETTINGS_VERSION = 2
 const WHERE_KEY = `${APP}:where`
-const state = { where: 'cloud', model: 'pika', open: null, fast: true, enhance: false, sound: true, ratio: 'auto', quality: '768p', seconds: 5, seed: '', steps: 0, sampler: '', scheduler: '', prompt: '', start: null, end: null, refs: [] }
+const state = { where: 'cloud', model: 'pika', open: null, fast: true, enhance: false, sound: false, ratio: 'auto', quality: '480p', seconds: 5, seed: '', prompt: '', start: null, end: null, refs: [] }
 const SAVED = ['model', 'fast', 'enhance', 'sound', 'ratio', 'quality', 'seconds']
 const promptKey = (owner) => `${APP}:prompt:${owner}`
 const PENDING_KEY = `${APP}:prompt:pending`
@@ -764,9 +684,14 @@ const keepPrompt = (edited) => {
     else if (edited) sessionStorage.setItem(PENDING_KEY, state.prompt)
   } catch {}
 }
+const upToDate = (saved) => {
+  if (saved.v === SETTINGS_VERSION || !knownModel(saved.model) || isPartner(saved.model)) return saved
+  const { quality: _quality, sound: _sound, ...rest } = saved
+  return rest
+}
 const keep = (edited = false) => {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(Object.fromEntries(SAVED.map((k) => [k, state[k]]))))
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...Object.fromEntries(SAVED.map((k) => [k, state[k]])), v: SETTINGS_VERSION }))
   } catch {}
   keepPrompt(edited)
 }
@@ -837,81 +762,7 @@ function shapeName(shape) {
 const takesEnd = () => modelOf(state.model).end !== 'no'
 const bothNow = () => !usesRefs() && !!state.start && !!state.end && takesEnd()
 const settingsNow = () => modelOf(state.model).settings({ fast: fastNow(), both: bothNow() })
-function resetAdvanced() {
-  Object.assign(state, { steps: 0, sampler: '', scheduler: '', seed: '' })
-  drawAdvanced()
-}
-const schedulerNow = (set = settingsNow()) => state.scheduler || set.scheduler
-function goneLine(gone) {
-  if (gone.sampler && gone.scheduler) return words('videoGeneratorChoicesGone', (v) => `${v.sampler} and ${v.scheduler} are not offered where this runs, so Sampler and Scheduler were reset.`, gone)
-  if (gone.sampler) return words('videoGeneratorSamplerGone', (v) => `${v.name} is not offered where this runs, so Sampler was reset.`, { name: gone.sampler })
-  if (gone.scheduler) return words('videoGeneratorSchedulerGone', (v) => `${v.name} is not offered where this runs, so Scheduler was reset.`, { name: gone.scheduler })
-  return ''
-}
-const ownSampling = (plan) => modelOf(plan.model).settings({ fast: plan.fast, both: plan.hasStart && plan.hasEnd })
-function customSampling(plan) {
-  if (isPartner(plan.model)) return false
-  const set = ownSampling(plan)
-  return plan.sampler !== set.sampler || ![TUNED, set.scheduler].includes(plan.scheduler)
-}
-function fitSampling(plan, lists) {
-  if (!lists || isPartner(plan.model)) return ''
-  const set = ownSampling(plan)
-  const gone = {}
-  if (lists.sampler?.length && plan.sampler !== set.sampler && !lists.sampler.includes(plan.sampler)) {
-    gone.sampler = plan.sampler
-    plan.sampler = set.sampler
-  }
-  if (lists.scheduler?.length && ![TUNED, set.scheduler].includes(plan.scheduler) && !lists.scheduler.includes(plan.scheduler)) {
-    gone.scheduler = plan.scheduler
-    plan.scheduler = set.scheduler
-    plan.steps = set.scheduler === TUNED ? 0 : plan.steps || set.steps
-  }
-  return goneLine(gone)
-}
-function drawSampling() {
-  const set = settingsNow()
-  const read = { sampler: offered('sampler'), scheduler: offered('scheduler') }
-  const gone = {}
-  if (state.sampler && read.sampler && !read.sampler.includes(state.sampler)) {
-    gone.sampler = state.sampler
-    state.sampler = ''
-  }
-  if (state.scheduler === TUNED) {
-    if (set.scheduler !== TUNED) state.scheduler = ''
-  } else if (state.scheduler && read.scheduler && !read.scheduler.includes(state.scheduler)) {
-    gone.scheduler = state.scheduler
-    state.scheduler = ''
-  }
-  const reset = goneLine(gone)
-  if (reset) say(reset)
-  const samplers = choicesOf('sampler', set.sampler, state.sampler)
-  const schedulers = choicesOf('scheduler', set.scheduler === TUNED ? '' : set.scheduler, state.scheduler === TUNED ? '' : state.scheduler)
-  options($('sampler'), samplers.map((x) => [x, x]))
-  options($('scheduler'), [...(set.scheduler === TUNED ? [[TUNED, words('videoGeneratorTuned', 'Default'), words('videoGeneratorTunedNote', 'The step list this model was tuned for')]] : []), ...schedulers.map((x) => [x, x])])
-  $('sampler').value = state.sampler || set.sampler
-  $('scheduler').value = schedulerNow(set)
-  $('stepsBox').hidden = isPartner(state.model) || schedulerNow(set) === TUNED
-  const waitsFor = state.where === 'cloud' ? cloud.live && !isAccount(promptOwner) : !localAsked
-  const unread = !isPartner(state.model) && !read.sampler && !read.scheduler && waitsFor
-  $('samplingNote').hidden = !unread
-  $('samplingNote').textContent = !unread ? '' : state.where === 'cloud'
-    ? words('videoGeneratorMoreChoicesCloud', 'More samplers and schedulers show here once you are signed in.')
-    : desk
-      ? words('videoGeneratorMoreChoicesLocal', 'More samplers and schedulers show here after a run on this computer.')
-      : words('videoGeneratorMoreChoicesConnect', 'More samplers and schedulers show here once ComfyUI is connected.')
-  return reset
-}
-function drawAdvanced() {
-  const set = settingsNow()
-  const tuned = !isPartner(state.model)
-  const reset = drawSampling()
-  $('samplerBox').hidden = !tuned
-  $('schedulerBox').hidden = !tuned
-  $('seed').value = state.seed
-  $('steps').value = String(state.steps || set.steps)
-  return reset
-}
+const drawSeed = () => { $('seed').value = state.seed }
 const sizeFor = (m, size) => m.sizes.find((s) => s.toLowerCase() === String(size).toLowerCase()) ?? m.size
 function drawSize() {
   const m = modelOf(state.model)
@@ -944,9 +795,7 @@ function drawTicks() {
   $('sound').checked = state.sound
   $('soundWord').textContent = words('videoGeneratorSound', 'Sound')
 }
-const cloudOnlyNote = (m) => (isPartner(m.id)
-  ? words('videoGeneratorPartnerCloudOnly', (v) => `${v.model} is a partner model and runs on Comfy Cloud only. Pick Comfy Cloud or an open weight model.`, { model: m.name })
-  : words('videoGeneratorCloudOnly', (v) => `${v.model} runs on Comfy Cloud only for now. Pick Comfy Cloud or another model.`, { model: m.name }))
+const cloudOnlyNote = (m) => words('videoGeneratorCloudOnly', (v) => `${v.model} runs on Comfy Cloud only for now. Pick Comfy Cloud or another model.`, { model: m.name })
 let placeNote = ''
 function drawPlace() {
   const m = modelOf(state.model)
@@ -962,7 +811,7 @@ function drawModel() {
   drawSize()
   drawSeconds()
   drawTicks()
-  resetAdvanced()
+  drawSeed()
   drawMissing()
   drawPrice()
 }
@@ -972,13 +821,12 @@ function setModel(id, { fast, enhance, quality, seconds, sound } = {}) {
   state.quality = sizeFor(m, quality)
   state.fast = fast ?? true
   state.enhance = m.enhance === null ? false : (enhance ?? m.enhance)
-  state.sound = sound ?? true
+  state.sound = sound ?? isPartner(m.id)
   if (Number.isFinite(seconds)) state.seconds = seconds
   else if (m.length && !lengthsOf(m).includes(state.seconds)) state.seconds = m.length
   drawModel()
   keep()
 }
-const whole = (text, lo, hi, fallback) => { const n = Math.round(Number(text)); return Number.isFinite(n) && String(text).trim() !== '' ? Math.min(hi, Math.max(lo, n)) : fallback }
 
 const KINDS = ['image', 'video', 'audio']
 const EXTS = { image: 'png', video: 'mp4', audio: 'mp3' }
@@ -1052,7 +900,6 @@ const FRAME_HINTS = { start: () => words('videoGeneratorUploadFirst', 'Upload fi
 function framesChanged() {
   drawChips()
   drawSize()
-  drawAdvanced()
   drawMissing()
   drawPrice()
 }
@@ -1122,7 +969,6 @@ function fitSpan(r, limits) {
 function refsChanged() {
   drawChips()
   drawTicks()
-  resetAdvanced()
   drawSize()
   drawMissing()
   drawPrice()
@@ -1515,8 +1361,6 @@ $('where').addEventListener('click', (e) => {
   pick('where', 'where', state.where)
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawPlace()
-  drawSampling()
-  readSamplingNow()
   drawPrice()
   if (state.where === 'local' && !localReady && !desk) connect()
 })
@@ -1524,17 +1368,17 @@ $('prompt').addEventListener('input', (e) => { state.prompt = e.target.value; ke
 $('clearPrompt').addEventListener('click', () => { state.prompt = ''; $('prompt').value = ''; keep(true); say('') })
 $('seconds').addEventListener('change', (e) => { state.seconds = Number(e.target.value); drawPrice(); keep() })
 $('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawSize(); drawPrice(); keep() })
-$('turbo').addEventListener('click', () => { state.fast = !state.fast; drawTicks(); resetAdvanced(); drawMissing(); drawPrice(); keep() })
+$('turbo').addEventListener('click', () => { state.fast = !state.fast; drawTicks(); drawMissing(); drawPrice(); keep() })
 $('enhance').addEventListener('click', () => { state.enhance = !state.enhance; drawTicks(); drawMissing(); drawPrice(); keep() })
-$('sound').addEventListener('change', (e) => { state.sound = e.target.checked; drawPrice(); keep() })
+function setSound(on) {
+  state.sound = on
+  drawPrice()
+  drawMissing()
+  keep()
+}
+$('sound').addEventListener('change', (e) => setSound(e.target.checked))
 $('seed').addEventListener('input', (e) => { state.seed = e.target.value.replace(/[^\d]/g, '').slice(0, 10) })
 $('seed').addEventListener('change', () => { $('seed').value = state.seed })
-$('steps').addEventListener('change', (e) => { state.steps = whole(e.target.value, 1, 50, 0); drawAdvanced(); drawPrice() })
-$('sampler').addEventListener('change', (e) => { state.sampler = e.target.value })
-$('scheduler').addEventListener('change', (e) => { state.scheduler = e.target.value; drawAdvanced(); drawPrice() })
-$('advReset').addEventListener('click', resetAdvanced)
-$('advBox').addEventListener('toggle', () => { if ($('advBox').open) readSamplingNow() })
-document.addEventListener('change', onBuildPick)
 const modelLogo = (m) => h('span', { class: 'model-logo', 'aria-hidden': 'true' }, logoOf(m) ? h('img', { src: logoOf(m), alt: '' }) : m.maker.slice(0, 1))
 const inputsOf = (m) => (m.end === 'no'
   ? m.refs ? words('videoGeneratorTakesFirstRefs', 'First frame, references') : words('videoGeneratorTakesFirst', 'First frame')
@@ -1546,7 +1390,7 @@ const takesOf = (m) => [
   m.local || isPartner(m.id) ? null : words('videoGeneratorTakesCloud', 'Cloud only')
 ].filter(Boolean).join(' · ')
 const CATALOG = [...Object.values(MODELS).map((m) => ({ ...m, group: 'open' })), ...Object.values(PARTNER)]
-const GROUPS = [['open', 'videoGeneratorOpenModels', 'Open weight models'], ['partner', 'videoGeneratorPartnerModels', 'Partner models, on Comfy Cloud']]
+const GROUPS = [['open', 'videoGeneratorOpenModels', 'Open weight models'], ['partner', 'videoGeneratorPartnerGroup', 'Partner models, use credits']]
 const searchWord = () => words('videoGeneratorSearchModels', 'Search models')
 const modelSearch = h('input', { type: 'text', class: 'ds-input', id: 'modelSearch', spellcheck: 'false', placeholder: searchWord(), 'aria-label': searchWord() })
 const modelList = h('div', { class: 'model-list', role: 'listbox', 'aria-label': words('videoGeneratorModel', 'Model') })
@@ -1679,7 +1523,7 @@ $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 const sentRatio = (t) => (ratiosOf(modelOf(t.model)).includes(t.ratio) ? t.ratio : ratiosOf(modelOf(t.model))[0])
 const graphOf = (t, names) => isPartner(t.model)
   ? partnerVideoGraph({ model: t.model, prompt: t.prompt, ratio: sentRatio(t), size: t.quality, seconds: t.seconds, sound: t.sound !== false, seed: t.seedUsed, start: names.start, end: names.end, refs: names.refs.map((r) => r.name) })
-  : buildGraph({ model: t.model, where: t.where, fast: !!t.fast, enhance: !!t.enhance, steps: t.steps, sampler: t.sampler, scheduler: t.scheduler, prompt: t.prompt, width: t.w, height: t.hgt, seconds: t.seconds, seed: t.seedUsed, start: names.start, end: names.end, refs: names.refs })
+  : buildGraph({ model: t.model, where: t.where, fast: !!t.fast, enhance: !!t.enhance, sound: t.sound !== false, steps: t.steps, sampler: t.sampler, scheduler: t.scheduler, prompt: t.prompt, width: t.w, height: t.hgt, seconds: t.seconds, seed: t.seedUsed, start: names.start, end: names.end, refs: names.refs })
 const MAX_SEED = 2 ** 31
 const specOf = (r) => (r.kind === 'image' ? { kind: r.kind } : { kind: r.kind, length: lengthOf(r), sound: r.kind === 'video' && r.sound })
 const listedRefs = (t) => t.refList ?? Array.from({ length: t.refCount ?? 0 }, () => ({ kind: 'image' }))
@@ -1695,10 +1539,10 @@ function planNow() {
   const fast = fastNow()
   const set = settingsNow()
   return {
-    kind: 'video', prompt: state.prompt.trim(), model: m.id, fast, enhance: m.enhance !== null && state.enhance, sound: m.sound !== 'switch' || state.sound,
+    kind: 'video', prompt: state.prompt === '' && !refs.length ? words('videoGeneratorPromptPlaceholder', PLACEHOLDER) : state.prompt.trim(), model: m.id, fast, enhance: m.enhance !== null && state.enhance, sound: m.sound !== 'switch' || state.sound,
     mode: refs.length ? 'refs' : frames.start || frames.end ? 'frames' : 'text', hasStart: !!frames.start, hasEnd: !!frames.end, refCount: refs.length, refList: refs.map(specOf),
     ratio, auto, quality: state.quality, w, hgt, seconds: state.seconds, seed: state.seed, seedUsed: state.seed === '' ? Math.floor(Math.random() * MAX_SEED) : Number(state.seed) % MAX_SEED,
-    steps: schedulerNow(set) === TUNED ? 0 : state.steps || set.steps, sampler: state.sampler || set.sampler, scheduler: schedulerNow(set)
+    steps: set.scheduler === TUNED ? 0 : set.steps, sampler: set.sampler, scheduler: set.scheduler
   }
 }
 const inputsNow = () => ({ ...framesNow(), refs: refsNow().map((r) => ({ ...r })) })
@@ -1709,7 +1553,7 @@ async function drawPrice() {
   const m = modelOf(state.model)
   const partner = isPartner(m.id)
   $('where').dataset.partnerModel = partner ? m.name : ''
-  if (state.where === 'local') { $('goPrice').textContent = partner ? '' : words('videoGeneratorFree', '· free'); $('goPrice').title = ''; return }
+  if (state.where === 'local' && !partner) { $('goPrice').textContent = words('videoGeneratorFree', '· free'); $('goPrice').title = ''; return }
   const plan = planNow()
   const workflow = partner ? graphOf({ ...plan, prompt: plan.prompt || '-' }, { start: plan.hasStart ? 'start.png' : null, end: plan.hasEnd ? 'end.png' : null, refs: plan.refList.map((_, i) => ({ name: `ref-${i + 1}.png` })) }) : {}
   const est = await (partner ? priceWhole([{ workflow, gpu: 0, hints: { gen: { units: plan.seconds } } }], [workflow.gen.class_type]) : priceRun([{ workflow, gpu: gpuSeconds(plan) }])).catch(() => null)
@@ -1760,12 +1604,25 @@ const PLAN_KEYS = ['kind', 'prompt', 'model', 'fast', 'enhance', 'sound', 'mode'
 function retryOf(t) {
   const kept = t.inputs ?? { start: null, end: null, refs: [] }
   const sent = (x) => (x ? { ...x, kind: x.kind ?? 'image', ext: (x.name.match(/\.(\w+)$/)?.[1] ?? EXTS[x.kind ?? 'image']).toLowerCase(), pieces: {} } : null)
-  return { plan: { ...Object.fromEntries(PLAN_KEYS.map((key) => [key, t[key]])), refList: listedRefs(t) }, inputs: { start: sent(kept.start), end: sent(kept.end), refs: kept.refs.map(sent) } }
+  const set = modelOf(t.model).settings({ fast: !!t.fast, both: t.mode === 'frames' && !!t.hasStart && !!t.hasEnd })
+  const own = { steps: set.scheduler === TUNED ? 0 : set.steps, sampler: set.sampler, scheduler: set.scheduler }
+  return { plan: { ...Object.fromEntries(PLAN_KEYS.map((key) => [key, t[key]])), ...own, refList: listedRefs(t) }, inputs: { start: sent(kept.start), end: sent(kept.end), refs: kept.refs.map(sent) } }
+}
+function ownSettingsChanged(t) {
+  if (!Object.hasOwn(MODELS, t.model ?? '')) return false
+  const set = modelOf(t.model).settings({ fast: !!t.fast, both: t.mode === 'frames' && !!t.hasStart && !!t.hasEnd })
+  const steps = set.scheduler === TUNED ? 0 : set.steps
+  return (!!t.sampler && t.sampler !== set.sampler) || (!!t.scheduler && t.scheduler !== set.scheduler) || (!!t.steps && t.steps !== steps)
 }
 function cloudOffer(t) {
   if (!t.prompt || !knownModel(t.model)) return null
   const ask = retryOf(t)
-  return { restore: async () => ((await again(t)) ? ask : null), run: (same) => startRun('cloud', same), cloud }
+  return {
+    restore: async () => ((await again(t)) ? ask : null),
+    run: (same) => startRun('cloud', same),
+    changes: () => (ownSettingsChanged(t) ? words('videoGeneratorRetryOwnSettings', 'Comfy Cloud runs it with the model\'s own steps, sampler and scheduler.') : ''),
+    cloud
+  }
 }
 const askNow = () => ({ plan: planNow(), inputs: inputsNow() })
 function fail(t, error, pay, cause) {
@@ -1898,11 +1755,10 @@ async function start(plan, where, inputs) {
   const mine = where === 'local' ? others : era
   const moved = () => mine !== (where === 'local' ? others : era)
   let boot = null
-  let opened = null
   if (where === 'local' && desk) {
     try {
       boot = await startPlan(desk, () => runs.localBusy())
-      if (!boot.boot) opened = await openDesk(boot.local)
+      if (!boot.boot) await openDesk(boot.local)
     } catch (err) {
       return say(err.message, true)
     }
@@ -1921,8 +1777,8 @@ async function start(plan, where, inputs) {
   const asking = fresh ? filesFor(plan) : needs
   if (asking.length && !(await askDownload(asking, modelOf(plan.model)))) return say(downloadSkipped(), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
-  if (where === 'cloud' && customSampling(plan)) await readCloudSampling()
-  say(fitSampling(plan, where === 'local' && desk ? opened : sampling[where]))
+  if (where === 'local' && isPartner(plan.model) && (await runs.auth().catch(() => null))?.kind !== 'account') return say(words('videoGeneratorPartnerSignIn', (v) => `Sign in to your Comfy account to run ${v.model} on this computer. Partner models use your credits.`, { model: modelOf(plan.model).name }), true)
+  say('')
   if (moved()) return
   if (runs.startedSince(pressed)) return showTab('history')
   const runner = where === 'cloud' ? cloud : here
@@ -1962,9 +1818,8 @@ async function start(plan, where, inputs) {
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
       }).finally(stopEarly)
       if (take.stopping || !job.live) return
-      const swapped = fitSampling(take, await openDesk(started))
+      await openDesk(started)
       if (take.stopping || !job.live) return
-      if (swapped) say(swapped)
       take.needs = await checkLocal(take)
       if (take.needs.length && !take.agreed && !(await askDownload(take.needs, modelOf(take.model)))) throw new Error(downloadSkipped())
       if (take.stopping || !job.live) return
@@ -1987,7 +1842,7 @@ async function start(plan, where, inputs) {
     move(take, 'queue')
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.seconds })
-    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(NAME, comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
+    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(NAME, comfySeconds(stagesOf(take), expectOf(take))), where === 'local' ? { partner: isPartner(take.model) } : undefined), lateRun(take))
     if (take.stopping) return stopRun(take)
     await saveTake(take).catch(() => unsaved.set(take.id, take))
     if (await job.mine()) watch(take, job)
@@ -2109,7 +1964,7 @@ function expectOf(t) {
   const load = loadSeconds(t)
   const draw = makeSeconds(t)
   if (t.where === 'cloud') return { send: 2 + filesOfTake(t), queue: 5, load, draw, fetch: 4 }
-  return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1, queue: 2, load: load * 2, draw: draw * LOCAL_SLOWER, fetch: 2 }
+  return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1, queue: 2, load: load * 2, draw: isPartner(t.model) ? draw : draw * LOCAL_SLOWER, fetch: 2 }
 }
 function progressOf(t, now = Date.now()) {
   const stages = stagesOf(t)
@@ -2245,12 +2100,9 @@ async function again(t) {
   }
   if (mine !== era) return false
   drawModel()
-  const set = settingsNow()
-  Object.assign(state, { steps: t.steps && t.steps !== set.steps ? t.steps : 0, sampler: t.sampler && t.sampler !== set.sampler ? t.sampler : '', scheduler: t.scheduler && t.scheduler !== set.scheduler ? t.scheduler : '' })
-  const reset = drawAdvanced()
   keep(true)
-  say(reset
-    ? words('videoGeneratorRecreateReset', (v) => `${v.reset} Press Generate.`, { reset })
+  say(ownSettingsChanged(t)
+    ? words('videoGeneratorRecreateOwnSettings', 'The settings are back, with the model\'s own steps, sampler and scheduler. Press Generate.')
     : words('videoGeneratorRecreateReady', 'The settings are back. Press Generate.'))
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
   return true
@@ -2284,7 +2136,17 @@ function genHead(t) {
     h('div', { class: 'gen-acts' }, tool('copy', words('videoGeneratorCopyPrompt', 'Copy prompt'), () => copyPrompt(t)), tool('use', words('videoGeneratorUsePrompt', 'Use this prompt'), () => usePrompt(t))),
     h('div', { class: 'gen-meta' }, modelChip, ...chips.map((c) => h('span', { class: 'gen-chip' }, c)), t.state === 'done' ? null : whereLabel(t), h('span', {}, ago(t.created))))
 }
-const openButton = (t) => t.graph ? dsButton({ size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+function workflowClick(t) {
+  const open = openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say)
+  return (e) => {
+    const b = e.currentTarget
+    if (!b.closest('[data-take]') || $('feed').contains(b)) return open(e)
+    const live = [...$('feed').querySelectorAll('[data-take] [data-workflow]')].find((x) => x.closest('[data-take]').dataset.take === t.id)
+    if (live) return live.click()
+    return open(e)
+  }
+}
+const openButton = (t, attrs = {}) => t.graph ? dsButton({ size: 'sm', 'data-workflow': '', onclick: workflowClick(t), ...attrs }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
 function makerChip(m) {
   const logo = logoOf(m)
   if (!logo) return h('span', { class: 'pic-chip' }, m.maker)
@@ -2312,17 +2174,15 @@ function videoTile(t) {
   const video = h('video', { src: urlOf(t.id, t.video), loop: '', playsinline: '', preload: 'metadata', 'aria-label': t.prompt, ...comfyFileAttr(t.file) })
   video.muted = true
   const file = fetchFile(t)
-  const workflow = openButton(t)
-  if (workflow) workflow.hidden = true
-  const card = h('figure', { class: 'card pic', tabindex: '0', style: `--pic-ratio:${tileRatio(t)}`, title: look.layout === 'row' ? '' : t.prompt },
+  const card = h('figure', { class: 'card pic', tabindex: '0', 'data-take': t.id, style: `--pic-ratio:${tileRatio(t)}`, title: look.layout === 'row' ? '' : t.prompt },
     h('div', { class: 'shot' }, video),
     h('div', { class: 'pic-info' }, makerChip(modelOf(t.model)), h('span', { class: 'pic-chip' }, secondsWord(t.seconds))),
     h('div', { class: 'pic-tools top' },
       tileMenu(t),
       deleteTool(() => forget(t)),
       tool('download', copy('download'), () => file.click(), { 'data-track': 'download' })),
-    h('div', { class: 'pic-tools bottom' }, dsButton({ variant: 'textonly', size: 'sm', tooltip: copy('removeBackgroundRecreate'), onclick: () => again(t) }, icon('again'), h('span', { class: 'pic-word' }, ` ${copy('removeBackgroundRecreate')}`))),
-    workflow, whereLabel(t, 'pic-where'), file)
+    h('div', { class: 'pic-tools bottom' }, openButton(t, { variant: 'textonly' }), dsButton({ variant: 'textonly', size: 'sm', tooltip: copy('removeBackgroundRecreate'), onclick: () => again(t) }, icon('again'), h('span', { class: 'pic-word' }, ` ${copy('removeBackgroundRecreate')}`))),
+    whereLabel(t, 'pic-where'), file)
   previewOnHover(card, video)
   card.addEventListener('focusin', () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {}) })
   card.addEventListener('focusout', (e) => { if (!card.contains(e.relatedTarget)) video.pause() })
@@ -2359,6 +2219,7 @@ function view(t) {
         t.enhanced ? h('div', {}, words('videoGeneratorEnhanced', 'Enhanced prompt'), h('p', {}, t.enhanced)) : null,
         h('dl', {}, ...details.flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, value)])),
         dsButton({ 'data-wide': '', 'data-track': 'download', onclick: () => file.click() }, copy('download')),
+        openButton(t, { size: 'lg', 'data-wide': '' }),
         file)))
   dialog.node.addEventListener('close', () => { if (viewing === dialog) viewing = null })
   viewing = dialog
@@ -2521,7 +2382,7 @@ async function readExamples() {
 }
 async function recreate(ex) {
   const r = ex.remix ?? {}
-  if (knownModel(r.model)) setModel(r.model, { fast: typeof r.fast === 'boolean' ? r.fast : undefined, enhance: typeof r.enhance === 'boolean' ? r.enhance : undefined, quality: r.quality, seconds: Number(r.seconds), sound: typeof r.sound === 'boolean' ? r.sound : undefined })
+  if (knownModel(r.model)) setModel(r.model, { fast: typeof r.fast === 'boolean' ? r.fast : undefined, enhance: typeof r.enhance === 'boolean' ? r.enhance : undefined, quality: r.quality, seconds: Number(r.seconds), sound: r.sound !== false })
   if (typeof r.prompt === 'string') { state.prompt = r.prompt; $('prompt').value = r.prompt }
   if (r.ratio === 'auto' || ratiosOf(modelOf(state.model)).includes(r.ratio)) state.ratio = r.ratio
   drawSize()
@@ -2547,7 +2408,6 @@ async function ownerChanged() {
   if (isAccount(now)) lastAccount = now
   if (now !== was) viewing?.close()
   promptOwnerIs(now)
-  if (now !== was) { sampling.cloud = null; cloudSampling = null; if (state.where === 'cloud') readCloudSampling() }
   for (const u of urls.values()) URL.revokeObjectURL(u)
   urls.clear()
   liveCards.clear()
@@ -2570,7 +2430,7 @@ addEventListener('comfyappscopy', () => { drawCopy(); drawModelMenu(); drawChips
 drawCopy()
 
 try {
-  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')
+  const saved = upToDate(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}'))
   if (typeof saved.ratio === 'string') state.ratio = saved.ratio
   state.prompt = ownPrompt()
   setModel(knownModel(saved.model) ? saved.model : 'pika', { fast: typeof saved.fast === 'boolean' ? saved.fast : undefined, enhance: typeof saved.enhance === 'boolean' ? saved.enhance : undefined, quality: saved.quality, seconds: Number(saved.seconds), sound: typeof saved.sound === 'boolean' ? saved.sound : undefined })
@@ -2583,7 +2443,6 @@ $('prompt').value = state.prompt
 startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
 markLocalOff(desk)
 mountBuildPicker(desk)
-if (state.where === 'cloud') readCloudSampling()
 drawPrice()
 await drawHistory()
 await readExamples()
