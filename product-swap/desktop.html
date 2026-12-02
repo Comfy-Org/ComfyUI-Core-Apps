@@ -188,7 +188,7 @@ import { holdInputs, memoryFail } from '/apps/lib/gpu-fit.js'
 import { stoppedCard } from '/apps/lib/stopped.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
-import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
+import { openInComfyClick, withBuildMenu } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
@@ -1552,7 +1552,7 @@ async function drawHistory() {
   stage.draw(shown)
 }
 
-const openButton = (t) => t.graph ? dsButton({ size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+const openButton = (t) => { if (!t.graph) return null; const run = { graph: t.graph, where: t.where, when: t.created, build: t.build }; return withBuildMenu(dsButton({ size: 'sm', 'data-workflow': '', onclick: openInComfyClick(run, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')), run, say) }
 
 async function keepInAccount(runId) {
   if (bridge || !(await signedInHere())) return

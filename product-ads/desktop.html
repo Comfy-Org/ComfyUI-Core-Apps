@@ -166,7 +166,7 @@ import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from 
 import { holdInputs, memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
-import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
+import { openInComfyClick, withBuildMenu } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
@@ -1610,7 +1610,7 @@ function adCard(t) {
 }
 
 const lastGraph = (t) => t.graphs?.film ?? t.graphs?.video ?? Object.values(t.graphs ?? {}).at(-1)
-const openButton = (t) => lastGraph(t) ? dsButton({ size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: lastGraph(t), where: t.where ?? 'cloud', when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+const openButton = (t) => { if (!lastGraph(t)) return null; const run = { graph: lastGraph(t), where: t.where ?? 'cloud', when: t.created, build: t.build }; return withBuildMenu(dsButton({ size: 'sm', 'data-workflow': '', onclick: openInComfyClick(run, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')), run, say) }
 
 function priceItems() {
   const count = [state.product, ...state.more].filter(Boolean).length || 1

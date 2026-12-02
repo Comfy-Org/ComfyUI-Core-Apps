@@ -258,7 +258,7 @@
 import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
-import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
+import { openInComfyClick, withBuildMenu } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
@@ -2136,8 +2136,8 @@ function genHead(t) {
     h('div', { class: 'gen-acts' }, tool('copy', words('videoGeneratorCopyPrompt', 'Copy prompt'), () => copyPrompt(t)), tool('use', words('videoGeneratorUsePrompt', 'Use this prompt'), () => usePrompt(t))),
     h('div', { class: 'gen-meta' }, modelChip, ...chips.map((c) => h('span', { class: 'gen-chip' }, c)), t.state === 'done' ? null : whereLabel(t), h('span', {}, ago(t.created))))
 }
-function workflowClick(t) {
-  const open = openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say)
+function workflowClick(t, run) {
+  const open = openInComfyClick(run, say)
   return (e) => {
     const b = e.currentTarget
     if (!b.closest('[data-take]') || $('feed').contains(b)) return open(e)
@@ -2146,7 +2146,7 @@ function workflowClick(t) {
     return open(e)
   }
 }
-const openButton = (t, attrs = {}) => t.graph ? dsButton({ size: 'sm', 'data-workflow': '', onclick: workflowClick(t), ...attrs }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+const openButton = (t, attrs = {}) => { if (!t.graph) return null; const run = { graph: t.graph, where: t.where, when: t.created, build: t.build }; return withBuildMenu(dsButton({ size: 'sm', 'data-workflow': '', onclick: workflowClick(t, run), ...attrs }, copy('openInComfyButton', {}, 'Open in ComfyUI')), run, say) }
 function makerChip(m) {
   const logo = logoOf(m)
   if (!logo) return h('span', { class: 'pic-chip' }, m.maker)
