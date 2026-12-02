@@ -2,10 +2,8 @@ body {
   margin: 0;
   user-select: none;
 }
-textarea,
-input:not([type]),
-input[type='text'],
-input[type='number'],
+.ds-textarea,
+.ds-input,
 [contenteditable='true'] {
   user-select: text;
 }
@@ -33,25 +31,26 @@ input[type='number'],
   flex: 1;
   margin: 0;
 }
-#lora-stack input {
-  width: 5em;
+#lora-stack .ds-input {
+  width: 7em;
   margin-left: 4px;
-  padding: 5px;
 }
 #lora-note {
   font-size: 12px;
   margin: 8px 0;
   color: var(--muted-foreground);
 }
-button,
-a {
+a,
+.board-photo,
+.version,
+#prompt-sources button,
+.go {
   touch-action: manipulation;
 }
 a:focus-visible,
 summary:focus-visible,
 .version:focus-visible,
 .board-photo:focus-visible,
-.source-link:focus-visible,
 #prompt-sources button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -119,7 +118,7 @@ summary:focus-visible,
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.toolbar-field select {
+.toolbar-field .ds-select {
   width: auto;
   max-width: 250px;
 }
@@ -179,23 +178,11 @@ h2 {
   border-radius: 6px;
   overflow: hidden;
 }
-.zoom button {
-  border-radius: 0;
-}
 #back-to-board {
   position: absolute;
   z-index: 1;
   top: 12px;
   left: 12px;
-  min-height: 32px;
-  padding: 5px 11px;
-  background: var(--card);
-  color: var(--foreground);
-  border: 1px solid var(--border-strong);
-  font-weight: 600;
-}
-#back-to-board:hover {
-  background: var(--card-hover);
 }
 #back-to-board:not([hidden]) ~ .tools {
   top: 52px;
@@ -271,10 +258,6 @@ h2 {
   border: 0;
   background: transparent;
 }
-#negative-prompt {
-  min-height: 52px;
-  width: 100%;
-}
 #negative-guidance {
   color: var(--muted-foreground);
 }
@@ -314,8 +297,8 @@ h2 {
   align-items: stretch;
   gap: 3px;
 }
-.composer-fields .toolbar-field select,
-.composer-fields .size-fields input[type='number'] {
+.composer-fields .toolbar-field .ds-select,
+.composer-fields .size-fields .ds-input {
   width: 100%;
   min-width: 0;
   max-width: none;
@@ -413,8 +396,8 @@ h2 {
   margin: 0;
   font-size: 12px;
 }
-.size-fields input[type='number'] {
-  width: 72px;
+.size-fields .ds-input {
+  width: 96px;
 }
 .tools {
   position: absolute;
@@ -533,9 +516,6 @@ h2 {
 .field-head label {
   margin-bottom: 6px;
 }
-input[type='range'] {
-  margin: 5px 0;
-}
 .field-head > span {
   margin-top: 4px;
 }
@@ -559,13 +539,10 @@ summary {
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.seed-field label {
+.seed-field label:not(.ds-check-label) {
   margin: 0;
   font: inherit;
   color: inherit;
-}
-#seed {
-  min-width: 0;
 }
 #run {
   flex: none;
@@ -659,12 +636,10 @@ details.flyout {
   gap: 3px;
   margin: 0;
 }
-.sampling-fields :is(input, select) {
+.sampling-fields .ds-select {
   min-width: 0;
-  width: 100%;
-  margin: 0;
 }
-.sampling-fields > :is(.sampler-field, button) {
+.sampling-fields > :is(.sampler-field, #reset-sampling) {
   grid-column: 1 / -1;
 }
 #reset-sampling {
@@ -706,18 +681,10 @@ dialog a {
   .tools {
     left: 7px;
   }
-  .tools button {
-    width: 27px;
-    height: 30px;
-  }
 }
 @media (max-width: 630px) {
   .top {
     height: 54px;
-  }
-  .top-actions button {
-    font-size: 12px;
-    padding: 6px;
   }
   main {
     display: flex;
@@ -742,22 +709,9 @@ dialog a {
     gap: 4px;
   }
 }
-#compress,
-#expand {
-  font-size: 12px;
-  padding: 4px 8px;
-  color: var(--foreground);
-}
 .prompt-row {
   background: var(--card);
   border-radius: var(--radius-control);
-}
-.prompt-row:focus-within {
-  outline: 1px solid var(--ring);
-}
-.prompt-row #prompt {
-  background: transparent;
-  outline-offset: -2px;
 }
 .rewrite-buttons {
   position: sticky;
@@ -887,19 +841,10 @@ dialog a {
 .run-progress .cancel-generation {
   grid-column: 2;
   grid-row: 1 / 3;
-  min-height: 28px;
-  padding: 3px 9px;
-  font-size: 12px;
-  color: var(--foreground);
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
 }
 .cancel-generation + .live-total {
   grid-column: 1;
   grid-row: 2;
-}
-.cancel-generation:hover:enabled {
-  background: var(--accent);
 }
 .pending-preview .run-progress {
   width: min(100%, 260px);
@@ -931,7 +876,7 @@ dialog a {
 #jobs .error small {
   color: var(--destructive);
 }
-#jobs button {
+#jobs .ds-button {
   flex: none;
 }
 #suggestion {
@@ -1059,10 +1004,6 @@ dialog a {
 .board-card .negative-details > p {
   user-select: text;
 }
-.negative-details > textarea {
-  width: 100%;
-  min-height: 48px;
-}
 .negative-details > small {
   color: var(--muted-foreground);
 }
@@ -1146,7 +1087,7 @@ dialog a {
 .mood-fields label:first-child {
   flex: 3;
 }
-.mood-fields select {
+.mood-fields .ds-select {
   margin-top: 3px;
 }
 @media (min-width: 800px) {
@@ -1156,9 +1097,6 @@ dialog a {
     align-items: start;
     gap: 16px;
   }
-}
-.mood-fields .mix-brief textarea {
-  min-height: 38px;
 }
 .mood-settings {
   justify-content: space-between;
@@ -1180,9 +1118,6 @@ dialog a {
 .variation-card label {
   margin: 0 0 5px;
   font-size: 13px;
-}
-.variation-card textarea {
-  min-height: 90px;
 }
 .variation-card > small {
   white-space: normal;
@@ -1262,7 +1197,7 @@ dialog a {
   margin: 0;
   color: var(--muted-foreground);
 }
-.preview-picker select {
+.preview-picker .ds-select {
   width: auto;
 }
 .board-photo img,
@@ -1320,14 +1255,6 @@ dialog a {
   min-width: 0;
   margin: 0;
 }
-.variation-actions > button {
-  min-height: 31px;
-}
-.variation-card textarea[readonly] {
-  background: transparent;
-  border-color: transparent;
-  resize: vertical;
-}
 .variation-card .board-photo,
 .image-preview > .board-photo {
   border-radius: 6px;
@@ -1347,11 +1274,7 @@ dialog a {
   margin: 0;
 }
 #prompt {
-  display: block;
-  width: 100%;
   overflow-y: hidden;
-  font-size: 14px;
-  min-height: 72px;
 }
 .canvas-expanded #image-composer,
 .canvas-expanded #history {
@@ -1366,9 +1289,6 @@ dialog a {
   }
   .top {
     padding: 0 8px;
-  }
-  .top-actions button {
-    padding: 5px 7px;
   }
   #image-board {
     padding: 9px;
@@ -1420,18 +1340,14 @@ dialog a {
   color: var(--muted-foreground);
   font-size: 12px;
 }
-.mix-brief textarea {
-  display: block;
-  width: 100%;
+.mix-brief .ds-textarea {
   margin-top: 3px;
-  font-size: 14px;
-  line-height: 1.4;
 }
 .vision-options {
   margin: 0;
   border: 0;
 }
-.vision-options select {
+.vision-options .ds-select {
   margin-top: 6px;
   width: auto;
   max-width: 100%;
@@ -1538,18 +1454,6 @@ dialog a {
   position: absolute;
   top: 6px;
   left: 6px;
-  min-width: 28px;
-  height: 28px;
-  border-radius: 14px;
-  padding: 0 6px;
-  background: var(--card);
-  border: 1px solid var(--ring);
-  color: var(--foreground);
-}
-.image-preview .card-select[aria-pressed='true'] {
-  color: var(--on-primary);
-  background: var(--foreground);
-  border-color: var(--foreground);
 }
 .image-preview .card-reroll {
   display: inline-grid;
@@ -1572,28 +1476,10 @@ dialog a {
   display: flex;
   gap: 4px;
 }
-.image-quick button,
-.image-preview .card-remove,
-.image-preview .card-reroll {
-  margin: 0;
-  min-width: 32px;
-  min-height: 32px;
-  padding: 4px 8px;
-  background: var(--card);
-  color: var(--foreground);
-  border: 1px solid var(--ring);
-}
 .image-preview > .card-remove {
   position: absolute;
   bottom: 6px;
   left: 6px;
-  min-width: 28px;
-  padding: 2px 5px;
-  font-size: 18px;
-}
-[data-size='medium'] :is(.image-quick button, .image-preview .card-reroll) {
-  padding-inline: 5px;
-  font-size: 12px;
 }
 #board-removal {
   position: fixed;
@@ -1611,16 +1497,16 @@ dialog a {
   font-size: 13px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .image-quick button,
+  .image-quick .ds-button,
   .image-preview .card-remove {
     opacity: 0;
     pointer-events: none;
   }
-  .image-preview:hover .image-quick button,
+  .image-preview:hover .image-quick .ds-button,
   .image-preview:hover .card-remove,
   .image-preview .card-remove:focus,
-  .image-preview > button:focus + .image-quick button,
-  .image-quick button:focus {
+  .image-preview > .board-photo:focus + .image-quick .ds-button,
+  .image-quick .ds-button:focus {
     opacity: 1;
     pointer-events: auto;
   }
@@ -1630,9 +1516,6 @@ dialog a {
   flex-wrap: wrap;
   gap: 5px;
   margin-top: 8px;
-}
-.image-actions button {
-  min-height: 31px;
 }
 .regeneration-group {
   min-width: 0;
@@ -1676,13 +1559,6 @@ dialog a {
   border: 1px solid var(--ring);
   background: var(--card);
   border-radius: var(--radius-control);
-}
-.version-navigation button {
-  min-width: 28px;
-}
-.version-navigation .toggle-regenerations {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
 .pending-image .image-preview > .board-photo {
   opacity: 0.4;
@@ -1730,13 +1606,6 @@ dialog a {
 #relation {
   overflow-wrap: anywhere;
 }
-#relation button {
-  border: 0;
-  padding: 2px;
-  background: transparent;
-  color: inherit;
-  text-decoration: underline;
-}
 
 .edit-ref-chip {
   display: inline-flex;
@@ -1746,8 +1615,7 @@ dialog a {
   color: var(--foreground);
   font-size: 12px;
 }
-.edit-ref-chip > span,
-.edit-ref-chip > button:first-child {
+.edit-ref-chip > span {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1758,13 +1626,6 @@ dialog a {
   height: 22px;
   border-radius: 50%;
   object-fit: cover;
-}
-.edit-ref-chip > button {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  padding: 2px 7px;
-  border-radius: var(--radius-card);
 }
 #selection {
   display: flex;
@@ -1796,26 +1657,13 @@ dialog a {
   overflow-y: auto;
 }
 #edit-references {
-  font-size: 12px;
   margin-left: auto;
-  border-style: dashed;
 }
 #edit-references small {
   color: var(--muted-foreground);
   margin-left: 4px;
 }
-#edit-references.drag-over {
-  border-color: var(--foreground);
-  background: var(--secondary);
-}
-#reference-library {
-  max-width: min(610px, 90vw);
-}
-#prompt-library {
-  width: min(500px, 90vw);
-}
 #prompt-search {
-  width: 100%;
   margin-bottom: 8px;
 }
 #prompt-sources {
@@ -1872,11 +1720,10 @@ dialog a {
   padding: 5px;
   cursor: pointer;
 }
-#library-options input {
+#library-options .ds-checkbox {
   position: absolute;
   left: 8px;
   top: 8px;
-  accent-color: var(--foreground);
 }
 #library-options img {
   width: 100%;
@@ -1899,8 +1746,7 @@ dialog a {
 #project-delete-note {
   margin: 8px 0 16px;
 }
-#project-dialog input {
-  width: 100%;
+#project-dialog .ds-input {
   margin: 5px 0 12px;
 }
 #project-error {

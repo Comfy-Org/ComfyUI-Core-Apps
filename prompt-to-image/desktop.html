@@ -294,7 +294,7 @@
                     ><button class="ds-button" data-size="sm" data-variant="textonly" type="button" id="clear-mask">Clear selection</button>
                   </div>
                   <div id="edit-inputs" role="group" aria-label="Edit source and references" hidden></div>
-                  <button class="ds-button" data-size="sm" type="button" id="edit-references" aria-haspopup="dialog" aria-controls="reference-library">
+                  <button class="ds-button" data-size="sm" data-variant="outline" type="button" id="edit-references" aria-haspopup="dialog" aria-controls="reference-library">
                     <span id="edit-reference-label">Add reference images</span> <small>or drop files here</small>
                   </button>
                   <p id="brush-hint">Paint on the canvas to edit just that area.</p>
@@ -409,7 +409,7 @@
         <p id="no-matching-prompts" role="status" hidden>No matching prompts.</p>
       </template>
     </main>
-    <dialog class="ds-dialog" data-size="lg" id="reference-library" aria-labelledby="library-title" closedby="any">
+    <dialog class="ds-dialog" id="reference-library" aria-labelledby="library-title" closedby="any">
       <div class="ds-dialog-header"><h2 class="ds-dialog-title" id="library-title">Reference images</h2></div>
       <div class="ds-dialog-body">
         <input id="reference-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />

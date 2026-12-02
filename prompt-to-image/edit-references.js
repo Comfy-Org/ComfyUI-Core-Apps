@@ -117,12 +117,14 @@ export function mountEditReferences($, entries, { source, viewingResult, openSou
   }
   addButton.ondragover = (event) => {
     event.preventDefault()
-    addButton.classList.add('drag-over')
+    addButton.dataset.variant = 'secondary'
   }
-  addButton.ondragleave = () => addButton.classList.remove('drag-over')
+  addButton.ondragleave = () => {
+    addButton.dataset.variant = 'outline'
+  }
   addButton.ondrop = (event) => {
     event.preventDefault()
-    addButton.classList.remove('drag-over')
+    addButton.dataset.variant = 'outline'
     importFiles(Array.from(event.dataTransfer.files))
   }
   return { ids: () => [...ids], set, add }
