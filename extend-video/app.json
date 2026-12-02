@@ -1,0 +1,8 @@
+{
+  "title": "Extend Video",
+  "description": "Pick the part of a video to extend on a timeline, and get a new clip that continues it.",
+  "makes": ["video"],
+  "industries": ["vfx", "social"],
+  "runs_on": ["cloud", "local"],
+  "paid": true
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Product Ads",
+  "description": "A short vertical video ad from one to three photos of a product: a script, shots with your product in them, a voice, joined into one video.",
+  "makes": ["video", "sound"],
+  "industries": ["marketing", "social"],
+  "runs_on": ["cloud"],
+  "paid": true
+}

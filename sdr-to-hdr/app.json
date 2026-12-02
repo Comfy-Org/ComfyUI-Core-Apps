@@ -1,0 +1,8 @@
+{
+  "title": "SDR to HDR",
+  "description": "Turn a normal picture or video into HDR, with brighter lights and highlights.",
+  "makes": ["picture", "video"],
+  "industries": ["vfx", "photography"],
+  "runs_on": ["cloud", "local"],
+  "paid": false
+}

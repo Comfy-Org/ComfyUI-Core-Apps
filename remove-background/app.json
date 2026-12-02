@@ -1,0 +1,8 @@
+{
+  "title": "Remove Background",
+  "description": "Drop in a picture or a short video and get the subject cut out, with a see-through background or a solid color.",
+  "makes": ["picture", "video"],
+  "industries": ["vfx", "marketing", "photography"],
+  "runs_on": ["cloud", "local"],
+  "paid": true
+}

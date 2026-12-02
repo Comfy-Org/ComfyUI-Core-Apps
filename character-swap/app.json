@@ -1,0 +1,8 @@
+{
+  "title": "Character Swap",
+  "description": "Take a short clip and put someone else in it doing the same moves, from up to three pictures. The result plays next to your clip.",
+  "makes": ["video"],
+  "industries": ["vfx", "social"],
+  "runs_on": ["cloud", "local"],
+  "paid": true
+}

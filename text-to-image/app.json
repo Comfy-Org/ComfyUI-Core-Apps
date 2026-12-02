@@ -1,0 +1,8 @@
+{
+  "title": "Image Generator",
+  "description": "Type what you want and get a picture. Make it on Comfy Cloud with credits, or free on your own computer with your ComfyUI.",
+  "makes": ["picture"],
+  "industries": ["marketing", "social"],
+  "runs_on": ["cloud", "local"],
+  "paid": false
+}

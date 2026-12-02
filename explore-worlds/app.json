@@ -1,0 +1,8 @@
+{
+  "title": "Explore Worlds",
+  "description": "Describe a place and walk around in it, live. Runs in the cloud on your Comfy credits.",
+  "makes": ["video"],
+  "industries": ["vfx"],
+  "runs_on": ["cloud"],
+  "paid": false
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Extend Picture",
+  "description": "Give a picture a new shape, like wide, tall or square, and the rest gets filled in around it.",
+  "makes": ["picture"],
+  "industries": ["architecture", "marketing", "photography"],
+  "runs_on": ["cloud", "local"],
+  "paid": true
+}

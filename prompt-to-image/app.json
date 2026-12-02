@@ -1,0 +1,8 @@
+{
+  "title": "Image Generation and Editing",
+  "description": "Image generation and editing app with a board for prompt exploration.",
+  "makes": ["picture"],
+  "industries": ["marketing", "social"],
+  "runs_on": ["cloud", "local"],
+  "paid": false
+}

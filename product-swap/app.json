@@ -1,0 +1,8 @@
+{
+  "title": "Product Swap",
+  "description": "Add a short clip and a picture of your product. You get the clip back with your product in place of the thing in it.",
+  "makes": ["video"],
+  "industries": ["vfx", "marketing"],
+  "runs_on": ["cloud"],
+  "paid": true
+}
