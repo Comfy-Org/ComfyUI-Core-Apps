@@ -1026,7 +1026,7 @@ async function startRun(where = state.where, retry = null) {
   if (where === 'local' && desk) {
     try {
       plan = await startPlan(desk, () => runs.localBusy())
-      if (!plan.boot && !localReady) await openDesk(plan.local)
+      if (!plan.boot) await openDesk(plan.local)
     } catch (err) {
       return say(err.message, true)
     }
