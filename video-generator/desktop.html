@@ -1,0 +1,2595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Video Generator · Comfy</title>
+<link rel="stylesheet" href="/apps/lib/app.css">
+<link rel="stylesheet" href="/apps/ui/controls.css">
+<script type="module" src="/apps/lib/tabs.js"></script>
+<script type="module" src="/apps/lib/zoom.js"></script>
+<script type="module" src="/apps/lib/example-wait.js"></script>
+<script type="module" src="/apps/lib/outputs.js"></script>
+<script type="module" src="/apps/lib/examples.js"></script>
+<script type="module" src="/apps/lib/how.js"></script>
+<script type="module" src="/apps/lib/panel.js"></script>
+<style>
+  .addr .ds-input { flex: 1; min-width: 0; }
+  .prompt-acts { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .prompt-acts > [hidden] { display: none; }
+  .turbo-row { margin-top: 10px; }
+  .turbo-row[hidden] { display: none; }
+  .turbo-face { display: inline-flex; align-items: center; gap: 6px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .picks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; border-radius: var(--radius-control); }
+  .picks.over { outline: 1px dashed var(--ring); outline-offset: 4px; }
+  .pick { display: inline-flex; align-items: center; max-width: 100%; padding-right: 2px; border-radius: var(--radius-control); background: var(--secondary); }
+  .pick.bare { padding-right: 0; }
+  .pick.off { opacity: 0.5; }
+  .pick-face { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .pick-face > span:empty { display: none; }
+  .pick-thumb { flex: none; width: 20px; height: 20px; border-radius: 4px; object-fit: cover; background: var(--accent); }
+  .pick-arrow { display: grid; place-items: center; color: var(--muted-foreground); }
+  .tray { margin-bottom: 10px; }
+  .tray[hidden] { display: none; }
+  .tray .drop { min-height: 96px; }
+  .tray .media-shown img, .tray .media-shown video { max-height: 220px; }
+  .tray audio { display: block; width: 100%; }
+  .trim { position: relative; height: 48px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--secondary); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .trim-rail { position: relative; height: 100%; }
+  .trim-film { position: absolute; top: 4px; left: 0; display: block; width: 100%; height: calc(100% - 8px); border-radius: 3px; color: var(--muted-foreground); }
+  .trim-off { position: absolute; top: 4px; bottom: 4px; background: oklch(0 0 0 / 0.62); pointer-events: none; }
+  .trim-off.after { right: 0; }
+  .trim-keep { position: absolute; top: 0; bottom: 0; border-block: 3px solid var(--foreground); cursor: grab; }
+  .trim-keep:active { cursor: grabbing; }
+  .trim-grip { position: absolute; top: 0; bottom: 0; width: 14px; display: grid; place-items: center; background: var(--foreground); cursor: ew-resize; touch-action: none; }
+  .trim-grip::after { content: ''; width: 2px; height: 16px; border-radius: 1px; background: var(--window); }
+  .trim-grip.from { border-radius: 8px 0 0 8px; transform: translateX(-100%); }
+  .trim-grip.to { border-radius: 0 8px 8px 0; }
+  .trim-play { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--foreground); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.45); pointer-events: none; }
+  .trim-note { display: flex; justify-content: space-between; gap: 8px; margin: 8px 2px 0; color: var(--muted-foreground); font-size: var(--text-body); font-variant-numeric: tabular-nums; }
+  .trim-note b { color: var(--foreground); font-weight: 600; }
+  .model-face { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .model-face > svg { flex: none; margin-left: auto; color: var(--muted-foreground); }
+  .model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .model-logo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: var(--foreground); font-size: 11px; font-weight: 600; }
+  .model-logo img { width: 14px; height: 14px; object-fit: contain; filter: brightness(0) invert(1); }
+  .model-pop { position: fixed; inset: auto; margin: 0; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); color: var(--foreground); font-size: var(--text-body); }
+  .model-pop:popover-open { display: flex; flex-direction: column; gap: 2px; }
+  .model-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border-radius: var(--radius-control); color: var(--foreground); text-align: left; }
+  .model-item:hover, .model-item[aria-selected="true"] { background: var(--secondary); }
+  .model-item:disabled { opacity: 0.5; pointer-events: none; }
+  .model-words { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .model-takes { overflow: hidden; color: var(--muted-foreground); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+  .model-check { flex: none; display: grid; place-items: center; width: 16px; height: 16px; }
+  .model-pop.tall:popover-open { gap: 6px; }
+  .model-pop.tall > .ds-input { flex: none; }
+  .model-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .model-group { margin: 8px 10px 2px; color: var(--muted-foreground); font-size: 12px; }
+  .model-line { display: flex; align-items: center; min-width: 0; }
+  .model-tag { flex: none; margin-left: 6px; }
+  .model-none { margin: 12px 10px; color: var(--muted-foreground); }
+  .ratio-pop { overflow-y: auto; scrollbar-width: thin; }
+  .ratio-pop .model-item { min-height: 34px; padding: 0 10px; }
+  .ratio-shape { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: var(--muted-foreground); }
+  .ratio-value { flex: none; min-width: 40px; font-weight: 600; }
+  .ratio-name { color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ratio-name.wraps { padding: 6px 0; white-space: normal; }
+  .adv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .adv-grid > .wide { grid-column: 1 / -1; }
+  .adv-grid > [hidden] { display: none; }
+  .adv-grid .label { margin-bottom: 6px; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .adv-grid > .note { margin-top: 0; }
+  .adv-reset { margin: 12px 0 0; text-align: right; }
+  .feed { display: flex; flex-direction: column; gap: 12px; }
+  .feed:focus { outline: none; }
+  .gen { padding: 12px; border-radius: var(--radius-card); background: var(--secondary); }
+  .gen-head { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-bottom: 10px; }
+  .gen-prompt { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; color: var(--foreground); font-size: var(--text-ui); text-overflow: ellipsis; white-space: nowrap; }
+  .gen-acts { display: flex; flex: none; gap: 2px; }
+  .gen-meta { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+  .gen-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; background: var(--accent); color: var(--foreground); font-size: 11px; font-weight: 600; }
+  .gen-chip img { width: 11px; height: 11px; object-fit: contain; filter: brightness(0) invert(1); }
+  .gen .card.vid { margin: 0; width: fit-content; max-width: 100%; background: var(--window); }
+  .feed .cs-view { display: contents; }
+  .feed .cs-view .card.vid { display: block; width: fit-content; max-width: 100%; height: auto; overflow: visible; border-radius: 0; background: none; }
+  .feed .cs-view .vid .shot { container-type: normal; display: block; width: auto; height: auto; overflow: hidden; border-radius: var(--radius-card); background: var(--window); }
+  .feed .cs-view .gen-foot { width: 0; min-width: 100%; }
+  #history .feed .cs-view .card.vid .shot > video { display: block; width: auto; max-width: 100%; height: var(--vid-height, 360px); max-height: none; aspect-ratio: var(--vid-ratio, 16 / 9); }
+  .vid .shot { background: none; }
+  .vid .shot > video { width: auto; max-width: 100%; height: var(--vid-height, 360px); aspect-ratio: var(--vid-ratio, 16 / 9); }
+  .vid.ghost { display: grid; place-items: center; height: var(--vid-height, 360px); aspect-ratio: var(--vid-ratio, 16 / 9); }
+  .vid.ghost .wait { position: absolute; inset: 0; }
+  .vid.ghost.queued { background: var(--card); }
+  .vid.ghost.queued .cs-spin { animation: none; border-style: dashed; border-color: var(--subtle-foreground); }
+  @media (hover: hover) {
+    .gen:not(:hover, :focus-within) .gen-acts { opacity: 0; }
+  }
+  .gen .fail { min-height: 120px; border-radius: var(--radius-card); }
+  .gen-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+  .gen-foot > .first { margin-right: auto; }
+  .gen-where { align-self: center; color: var(--muted-foreground); font-size: 12px; white-space: nowrap; }
+  .gen-note { margin: 10px 0 0; color: var(--muted-foreground); font-size: 12px; overflow-wrap: anywhere; }
+  .feed-more { display: flex; justify-content: center; }
+  .feed-month { margin: 4px 2px 0; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .gen-pics { display: flex; flex-wrap: wrap; gap: 10px; }
+  #history .feed .gen-pics .card.pic { position: relative; display: block; flex: 0 0 auto; width: auto; height: var(--pic-height, 200px); min-height: 0; max-width: 100%; aspect-ratio: var(--pic-ratio, 16 / 9); overflow: hidden; border-radius: var(--radius-card); background: var(--window); container-type: inline-size; cursor: pointer; }
+  #history .feed .gen-pics .card.pic .shot { display: block; width: 100%; height: 100%; container-type: normal; background: none; }
+  #history .feed .gen-pics .card.pic .shot > video { display: block; width: 100%; height: 100%; max-width: none; max-height: none; aspect-ratio: auto; object-fit: cover; }
+  .gen-pics.flat { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--pic-height, 200px) * 1.15), 1fr)); gap: 8px; align-items: start; }
+  #history .feed .gen-pics.flat .card.pic { width: 100%; height: auto; }
+  .pic-info { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; pointer-events: none; }
+  .pic-chip { padding: 2px 7px; border-radius: 999px; background: var(--media-overlay); color: var(--foreground); font-size: 11px; font-weight: 600; line-height: 16px; backdrop-filter: blur(6px); }
+  .pic-chip.logo { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; }
+  .pic-chip.logo img { width: 12px; height: 12px; object-fit: contain; filter: brightness(0) invert(1); }
+  .pic-where { display: none; }
+  .pic-tools { position: absolute; display: flex; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 16px); gap: 2px; padding: 2px; border-radius: var(--radius-control); background: var(--media-overlay-strong); backdrop-filter: blur(6px); transition: opacity 0.15s; }
+  .pic-tools.top { top: 8px; right: 8px; }
+  .pic-tools.bottom { right: 8px; bottom: 8px; }
+  @media (hover: hover) {
+    .pic:not(:hover, :focus-within, :has(.ds-menu:popover-open)) .pic-tools { opacity: 0; }
+  }
+  @container (max-width: 210px) { .pic-word { display: none; } }
+  @container (max-width: 112px) { .pic-info .pic-chip:not(.logo) { display: none; } }
+  #history .feed .gen-pics .card.pic.ghost { display: grid; place-items: center; cursor: default; }
+  .pic.ghost .wait { position: absolute; inset: 0; }
+  .pic.ghost.queued { background: var(--card); }
+  .pic.ghost.queued .cs-spin { animation: none; border-style: dashed; border-color: var(--subtle-foreground); }
+  .layout-pop { position: fixed; inset: auto; margin: 0; width: 288px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); box-shadow: var(--shadow-popover); color: var(--foreground); font-size: var(--text-body); }
+  .layout-pop:popover-open { display: flex; flex-direction: column; gap: 14px; }
+  .layout-title { color: var(--muted-foreground); }
+  .layout-seg button { flex-direction: column; height: 62px; gap: 6px; font-weight: 500; }
+  .layout-size { display: flex; align-items: center; gap: 8px; }
+  .layout-size > span { flex: none; width: 44px; color: var(--muted-foreground); }
+  .layout-size .ds-slider { flex: 1; min-width: 0; }
+  .view { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+  .view .shot { border-radius: var(--radius-card); overflow: hidden; background: var(--window); }
+  .view video { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: var(--window); }
+  .view-side { display: flex; flex-direction: column; gap: 10px; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .view-side p { margin: 0; color: var(--foreground); overflow-wrap: anywhere; }
+  .view-side dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+  .view-side dd { margin: 0; color: var(--foreground); text-align: right; }
+  @media (max-width: 720px) { .view { grid-template-columns: minmax(0, 1fr); } }
+  .ask-files { margin: 8px 0 0; padding-left: 18px; color: var(--muted-foreground); font-size: 12px; overflow-wrap: anywhere; }
+  .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  @media (max-width: 900px) {
+    .gen-head { flex-wrap: wrap; }
+    .gen-meta { flex: 1 1 100%; min-width: 0; margin-left: 0; flex-wrap: wrap; white-space: normal; }
+    .feed .cs-view .card.vid, .gen .card.vid.ghost { width: min(100%, calc(70vh * var(--vid-ratio, 16 / 9))); }
+    #history .feed .cs-view .card.vid .shot > video { height: auto; width: 100%; }
+    .gen .card.vid.ghost { height: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="panel">
+    <div class="hero"><a class="back" href="/apps/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All apps</a><div><b>Video Generator</b><span>Write what you want to see and get a video with sound. On Comfy Cloud or your own computer.</span></div></div>
+
+    <div>
+      <div class="label" data-copy="whereRunOn">Run on</div>
+      <div class="seg run-on" id="where">
+        <button class="on" data-where="cloud" data-track="where-cloud"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Comfy Cloud</button>
+        <button data-where="local" data-track="where-local"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>This computer</button>
+      </div>
+    </div>
+
+    <div class="local" id="localBox" hidden>
+      <div class="label" style="margin:0" data-copy="productSwapYourComfy">Your ComfyUI</div>
+      <div class="addr"><input type="text" class="ds-input" id="addr" spellcheck="false" aria-label="Your ComfyUI" data-copy-label="productSwapYourComfy"><button type="button" class="ds-button" data-size="lg" data-control id="connect"><span data-copy="productSwapConnect">Connect</span></button></div>
+      <p class="conn" id="conn"></p>
+      <div class="help" id="help" hidden></div>
+    </div>
+
+    <div>
+      <div class="label" data-copy="videoGeneratorModel">Model</div>
+      <button type="button" class="ds-button" data-size="lg" data-wide id="modelOpen" aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="modelFace"></span></button>
+      <div class="turbo-row" id="turboBox" hidden><button type="button" class="ds-button" data-size="lg" id="turbo" aria-pressed="true" title="Turbo makes the video in 8 steps instead of 20. Faster and cheaper, a little less detailed." data-track="turbo"><span class="turbo-face" id="turboFace"></span></button></div>
+    </div>
+
+    <div id="promptBox">
+      <div class="field-head">
+        <div class="label" data-copy="videoGeneratorPrompt">Prompt</div>
+        <div class="prompt-acts">
+          <span id="enhanceBox" hidden><button type="button" class="ds-button" data-variant="textonly" data-size="icon-sm" id="enhance" aria-pressed="false" title="Rewrites the prompt with model specific prompt enhancer" data-track="enhance"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></button></span>
+          <button type="button" class="ds-button" data-variant="textonly" data-size="icon-sm" id="clearPrompt" title="Clear the prompt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+        </div>
+      </div>
+      <div class="picks" id="chips"></div>
+      <div class="tray" id="tray" hidden></div>
+      <textarea class="ds-textarea" id="prompt" rows="6" data-resize="vertical" aria-label="Prompt" data-copy-label="videoGeneratorPrompt" placeholder="A glass bottle stands on a mossy rock in a misty valley at dawn. Inside it a purple galaxy swirls slowly and its stars flicker. The camera pushes in slowly. Soft wind and distant chimes."></textarea>
+    </div>
+
+    <div class="pair">
+      <div>
+        <div class="label" data-copy="videoGeneratorRatio">Ratio</div>
+        <button type="button" class="ds-button" data-size="lg" data-wide data-control id="ratioOpen" aria-haspopup="listbox" aria-expanded="false"><span class="model-face" id="ratioFace"></span></button>
+      </div>
+      <div>
+        <div class="label" data-copy="videoGeneratorLength">Length</div>
+        <select class="ds-select" id="seconds" aria-label="Length" data-copy-label="videoGeneratorLength"></select>
+      </div>
+    </div>
+
+    <fieldset>
+      <legend class="label"><span data-copy="videoGeneratorQuality">Quality</span><span class="optional" id="sizeNote"></span></legend>
+      <div class="ds-segmented" id="quality"></div>
+    </fieldset>
+
+    <div id="soundBox" hidden>
+      <label class="ds-check-label"><input type="checkbox" class="ds-checkbox" id="sound" checked data-track="sound"><span id="soundWord">Sound</span></label>
+    </div>
+
+    <details class="adv" id="advBox">
+      <summary data-copy="advanced">Advanced</summary>
+      <div class="adv-grid">
+        <div class="wide">
+          <div class="label" data-copy="videoGeneratorSeed">Seed</div>
+          <input type="text" class="ds-input" id="seed" spellcheck="false" aria-label="Seed" data-copy-label="videoGeneratorSeed" placeholder="Random" data-copy-placeholder="videoGeneratorRandom">
+        </div>
+        <div class="wide" id="stepsBox">
+          <div class="label" data-copy="videoGeneratorSteps">Steps</div>
+          <input type="text" class="ds-input" id="steps" spellcheck="false" aria-label="Steps" data-copy-label="videoGeneratorSteps">
+        </div>
+        <div id="samplerBox">
+          <div class="label" data-copy="videoGeneratorSampler">Sampler</div>
+          <select class="ds-select" data-size="md" id="sampler" aria-label="Sampler" data-copy-label="videoGeneratorSampler"></select>
+        </div>
+        <div id="schedulerBox">
+          <div class="label" data-copy="videoGeneratorScheduler">Scheduler</div>
+          <select class="ds-select" data-size="md" id="scheduler" aria-label="Scheduler" data-copy-label="videoGeneratorScheduler"></select>
+        </div>
+        <p class="wide note" id="samplingNote" hidden></p>
+      </div>
+      <div class="adv-reset"><button type="button" class="ds-button" data-size="md" id="advReset"><span data-copy="reset">Reset</span></button></div>
+    </details>
+
+    <button class="go" id="go" data-track="run">Generate<small id="goPrice" hidden></small></button>
+    <p class="status" id="status"></p>
+  </aside>
+
+  <main class="main">
+    <div class="tab-row"></div>
+    <template id="how-short" data-models="minimax-h3" data-title="How Video Generator works" data-title-line="videoGeneratorHowTitle">
+      <ol class="how-steps">
+        <li data-icon="sparkles"><b data-line="videoGeneratorHowWrite">Write a prompt</b><p data-line="videoGeneratorHowWriteNote">Say what happens, how the camera moves and what it sounds like.</p></li>
+        <li data-icon="frame"><b data-line="videoGeneratorHowFrames">Add a first frame or references</b><p data-line="videoGeneratorHowFramesNote">A first frame opens the video and a last frame closes it. Or press Add to show the model images, videos or audio to follow.</p></li>
+        <li data-icon="cloud"><b data-line="howPickWhere">Pick where it runs</b><p data-line="howWhereFastFree">Comfy Cloud is fast. This computer is free.</p></li>
+      </ol>
+      <div class="how-good">
+        <b data-line="howGoodToKnow">Good to know</b>
+        <ul>
+          <li data-line="videoGeneratorHowSound">Most models make sound with the video. Describe voices, sounds and music in the prompt. A Sound tick box shows where a model lets you choose.</li>
+          <li data-line="videoGeneratorHowPartner">Partner models run on Comfy Cloud only and cost more credits than open weight models. Where they take references, they take images only; the Add button shows how many.</li>
+          <li data-line="videoGeneratorHowTakes">Each model has its own lengths, sizes and inputs. The panel shows what the picked model takes.</li>
+          <li data-line="videoGeneratorHowTags">Name a reference in the prompt as @image1, @video1 or @audio1.</li>
+          <li data-line="videoGeneratorHowLimits">The open weight MiniMax H3 and Pika H3 Flex take up to 9 images, 3 videos and 3 audio clips as references. Each video or audio clip is 2 to 15 seconds.</li>
+          <li data-line="videoGeneratorHowTurbo">Turbo makes a MiniMax H3 video in 8 steps instead of 20. It is faster and cheaper, and a little less detailed.</li>
+          <li data-line="videoGeneratorHowEnhance">Enhance rewrites a short prompt into a full description before the model makes the video. The LTX models have it.</li>
+          <li data-line="videoGeneratorHowSeed">Leave Seed empty for a new video each time. Put a number to make the same video again.</li>
+        </ul>
+      </div>
+    </template>
+    <section id="history">
+      <div class="feed" id="feed"></div>
+      <div id="stageRoot" hidden></div>
+    </section>
+    <section id="examples" hidden></section>
+  </main>
+</div>
+
+<script type="module">
+import { copyReady, goSignIn, inDesktop, inHubPage, signInToRun, webAuth } from '/apps/lib/hub-session.js'
+import { openLive, readMessage } from '/apps/lib/live.js'
+import { priceRun, priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
+import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
+import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
+import { payLink } from '/apps/lib/credits.js'
+import { cloudClient } from '/apps/lib/cloud-client.js'
+import { memoryFail } from '/apps/lib/gpu-fit.js'
+import { stoppedCard } from '/apps/lib/stopped.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
+import { whereLabel } from '/apps/lib/where.js'
+import { fillCopy, t as copy } from '/apps/lib/copy.js'
+import { comboOptions } from '/apps/lib/object-info.js'
+import { ownedRuns, takeOwner, takeStore } from '/apps/lib/takes.js'
+import { cloudRunState, localRunLost, localRunState, reopenAs } from '/apps/lib/run-state.js'
+import { cloudOutput, FETCH_TRIES, fetchFailed, readBlob } from '/apps/lib/cloud-output.js'
+import { comfyFileAttr, previewOnHover } from '/apps/lib/outputs.js'
+import { localFile, localResults } from '/apps/lib/local-results.js'
+import { createStage } from '/apps/lib/create.js'
+import { showTab } from '/apps/lib/tabs.js'
+import { showExamples } from '/apps/lib/example-grid.js'
+import { byUser } from '/apps/lib/panel.js'
+import { openDialog } from '/apps/lib/dialog.js'
+import { nativeMenu } from '/apps/lib/menu.js'
+import { mediaActions, mediaField, mediaZone, takeDrops } from '/apps/lib/media-input.js'
+import { assetRef, attachRef, inputValue, keepRef, latestChoice } from '/apps/lib/asset-pick.js'
+import { cutPart } from '/apps/lib/clip-cut.js'
+import { seekPreview } from '/apps/lib/preview-seek.js'
+import { MODELS, RATIOS, TUNED, buildGraph, fastFor, passesOf, sizeOf } from '/apps/video-generator/models.js'
+import { PARTNER_VIDEOS, partnerVideoGraph } from '/apps/video-generator/partner.js'
+await copyReady()
+const runs = ownedRuns(ownerChanged)
+const $ = (id) => document.getElementById(id)
+const h = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag)
+  for (const [k, v] of Object.entries(attrs)) k === 'style' ? (n.style.cssText = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v)
+  n.append(...kids.filter((k) => k != null))
+  return n
+}
+const dsButton = ({ variant, size = 'lg', tooltip, class: extra, ...attrs } = {}, ...kids) => h('button', { type: 'button', class: extra ? `ds-button ${extra}` : 'ds-button', ...(variant ? { 'data-variant': variant } : {}), 'data-size': size, ...(tooltip ? { title: tooltip } : {}), ...attrs }, ...kids)
+const words = (key, english, values = {}) => {
+  const line = copy(key, values)
+  if (line !== key && !line.endsWith(`.${key}`)) return line
+  return typeof english === 'function' ? english(values) : english
+}
+const say = (text, bad = false) => { $('status').textContent = text; $('status').classList.toggle('err', bad) }
+const ICONS = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  use: '<path d="m9 10-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  audio: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+  sound: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+  again: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  row: '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>',
+  original: '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  square: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  minus: '<path d="M5 12h14"/>',
+  more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  mute: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>'
+}
+const icon = (name, size = 14) => {
+  const box = document.createElement('template')
+  box.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`
+  return box.content.firstElementChild
+}
+
+const APP = 'video-generator'
+const NAME = 'Video Generator'
+const bridge = window.comfyDesktopApps
+const desk = localDesk(bridge)
+if (bridge || inDesktop()) {
+  document.body.classList.add('in-desktop')
+}
+else if (inHubPage()) document.body.classList.add('in-hub')
+const stage = createStage({ root: $('stageRoot'), assets: null })
+
+const SHAPES = [['auto', 'Auto'], ...RATIOS]
+const ratioWord = (name) => words(`videoGeneratorRatio${name}`, name)
+const secondsWord = (n) => words('videoGeneratorSeconds', (v) => `${v.n} s`, { n })
+const SPEED = {
+  pika: { load: 7, second: { '480p': 2.4, '768p': 15 }, enhance: 0 },
+  h3: { load: 12, second: { '480p': 2.5, '768p': 15.5 }, enhance: 0 },
+  ltx25: { load: 8, second: { '480p': 4, '720p': 10, '1080p': 30 }, enhance: 3 },
+  ltx23: { load: 8, second: { '480p': 4, '720p': 10, '1080p': 30 }, enhance: 3 }
+}
+const LOGOS = { pika: '/icons/ai-models/pika.svg', h3: '/icons/ai-models/minimax.svg', ltx25: '/icons/ai-models/ltxv.svg', ltx23: '/icons/ai-models/ltxv.svg' }
+const PIKA_STEPS = 6
+const REFS_SLOWER = 1.1
+const CLIPS_SLOWER = { video: 2.8, audio: 1.8 }
+const MAX_BYTES = 50_000_000
+const BYTES = { image: MAX_BYTES, video: 200_000_000, audio: 50_000_000 }
+const LOCAL_SEND_BYTES = 50_000_000
+const OUT_NODE = 'save'
+const PARTNER = Object.fromEntries(PARTNER_VIDEOS.map((m) => [m.id, {
+  ...m, group: 'partner', seconds: m.seconds ?? [m.lengths[0], m.lengths.at(-1)], refs: m.refs ? { image: m.refs, video: 0, audio: 0, files: m.refs, clip: [0, 0], total: 0 } : null,
+  fast: false, enhance: null, local: false, settings: () => ({ steps: 0, sampler: '', scheduler: '' }), files: () => []
+}]))
+const isPartner = (id) => Object.hasOwn(PARTNER, id ?? '')
+const knownModel = (id) => Object.hasOwn(MODELS, id ?? '') || isPartner(id)
+const modelOf = (id) => (isPartner(id) ? PARTNER[id] : Object.hasOwn(MODELS, id ?? '') ? MODELS[id] : MODELS.pika)
+const logoOf = (m) => m.logo ?? LOGOS[m.id]
+const TWINS = new Set(PARTNER_VIDEOS.map((m) => m.name))
+const shownName = (m) => (!isPartner(m.id) && TWINS.has(m.name) ? words('videoGeneratorOpenName', (v) => `${v.model} open weights`, { model: m.name }) : m.name)
+const sizeName = (size) => (/^4k$/i.test(size) ? '2160p' : /^\dk$/i.test(size) ? size.toUpperCase() : size.toLowerCase())
+const lengthsOf = (m) => m.lengths ?? Array.from({ length: m.seconds[1] - m.seconds[0] + 1 }, (_, i) => m.seconds[0] + i)
+const ratiosOf = (m) => m.ratios ?? RATIOS.map(([r]) => r)
+const PARTNER_WAIT = 60
+const PARTNER_SECOND = 8
+const stepsOf = (t) => { const m = modelOf(t.model); const usual = m.settings({ fast: !!t.fast }).steps; return (t.steps || usual) / (m.family === 'h3' ? PIKA_STEPS : usual) }
+const clipsSlower = (t) => CLIPS_SLOWER[['video', 'audio'].find((kind) => t.refList?.some((r) => r.kind === kind))] ?? 1
+const makeSeconds = (t) => (isPartner(t.model)
+  ? PARTNER_WAIT + PARTNER_SECOND * t.seconds
+  : SPEED[t.model].second[t.quality] * t.seconds * stepsOf(t) * (t.mode === 'refs' ? REFS_SLOWER : 1) * clipsSlower(t) + (t.enhance ? SPEED[t.model].enhance : 0))
+const loadSeconds = (t) => (isPartner(t.model) ? 1 : SPEED[t.model].load)
+const gpuSeconds = (t) => loadSeconds(t) + makeSeconds(t)
+
+const readable = (text) => (text?.match(/"message":\s*"((?:[^"\\]|\\.)*)"/)?.[1] ?? text ?? '').trim()
+const filesOf = (outputs) => Object.entries(outputs ?? {}).filter(([id]) => id === OUT_NODE).flatMap(([id, out]) => Object.values(out ?? {}).filter(Array.isArray).flat().filter((f) => f?.filename && f.type !== 'temp').map((f) => ({ ...f, node: id })))
+function textsOf(outputs) {
+  const text = {}
+  for (const [node, out] of Object.entries(outputs ?? {})) if (Array.isArray(out?.text)) text[node] = out.text.filter((x) => typeof x === 'string')
+  return text
+}
+const cloudApi = cloudClient({
+  auth: () => runs.auth(),
+  signInFirst: () => copy('removeBackgroundSignInFirst'),
+  signInAgain: () => copy('removeBackgroundSignInAgain'),
+  failed: (status, body) => copy('removeBackgroundCloudAnswered', { status, body: body.slice(0, 200) }),
+  noName: () => copy('removeBackgroundCloudNoName')
+})
+
+const DESKTOP_SIGN_IN = /^Sign in to Comfy/
+const desktopText = (err) => String(err?.message ?? err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+const deskRunOf = (id) => bridge.getRun(id).catch((err) => {
+  const text = desktopText(err)
+  throw DESKTOP_SIGN_IN.test(text) ? failStep(new Error(text, { cause: err }), 'sign_in') : err
+})
+const cloud = bridge
+  ? {
+      live: false,
+      signedIn: async () => !!(await bridge.getAuthState()).signedIn,
+      signIn: () => bridge.signIn(),
+      upload: async (blob, name) => (await bridge.uploadFile(new Uint8Array(await blob.arrayBuffer()), name)).name,
+      run: async (g) => (await deskRun(bridge, g)).runId,
+      async status(id) {
+        const r = await deskRunOf(id)
+        if (r.state !== 'waiting' || r.createdAt == null) return null
+        return { status: r.running ? 'in_progress' : 'pending', createdAt: r.createdAt, startedAt: r.startedAt ?? null }
+      },
+      poll: async (id) => {
+        const r = await deskRunOf(id)
+        return { state: r.state, error: r.error, files: (r.outputs ?? []).filter((f) => f.node === OUT_NODE), text: r.text ?? {} }
+      },
+      fetch: async (f) => {
+        const got = await bridge.getOutput({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output' })
+        return new Blob([got.bytes], { type: got.type })
+      }
+    }
+  : {
+      live: true,
+      signedIn: async () => (await webAuth()).kind !== 'none',
+      async signIn() {
+        const auth = await webAuth()
+        if (auth.kind === 'none' && auth.canSignIn) await goSignIn()
+      },
+      upload: (blob, name) => cloudApi.upload(blob, name),
+      async run(g, clientId) {
+        const res = await cloudApi.submit(cloudPrompt(g, clientId))
+        const body = await res.json()
+        const bad = Object.values(body.node_errors ?? {})[0]
+        if (bad) throw failStep(new Error(copy('removeBackgroundCloudRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
+        if (!body.prompt_id) throw new Error(copy('removeBackgroundCloudNoStart'))
+        return body.prompt_id
+      },
+      async status(id) {
+        const res = await cloudApi.request(`/jobs/${id}`)
+        if (!res.ok) return null
+        const j = await res.json()
+        return { status: j.status, createdAt: j.create_time ?? null, startedAt: j.execution_start_time ?? null }
+      },
+      async poll(id) {
+        const r = await cloudRunState(cloudApi.request, id)
+        return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs), text: textsOf(r.outputs) } : r
+      },
+      fetch: (f, onProgress) => cloudOutput(cloudApi.request, f, onProgress, 'video/mp4')
+    }
+
+const filesFor = (t) => modelOf(t.model).files({ refs: t.mode === 'refs', fast: !!t.fast, enhance: !!t.enhance, both: t.mode === 'frames' && !!t.hasStart && !!t.hasEnd })
+const EVERY_RUN = [{ refs: false, fast: true, enhance: true, both: false }, { refs: true, fast: false, enhance: true, both: true }]
+const LOADERS = [...new Map(Object.values(MODELS).flatMap((m) => EVERY_RUN.flatMap((run) => m.files(run))).map((f) => [f.node, f.field])).entries()]
+const ADDR_KEY = `${APP}:comfyui`
+const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
+let localFiles = {}
+let localReady = false
+let localLive = null
+const localNodes = new Map()
+async function local(path, init = {}) {
+  if (desk) {
+    let got
+    try {
+      got = await desk.localFetch({ method: init.method ?? 'GET', path, body: init.body, fileName: init.fileName })
+    } catch {
+      throw Object.assign(new Error(copy('productSwapDesktopUnreachable')), { off: true })
+    }
+    const res = new Response(got.body, { status: got.status, headers: { 'Content-Type': got.contentType || 'application/octet-stream' } })
+    if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
+    return res
+  }
+  let res
+  try {
+    res = await fetch(`${localUrl()}${path}`, { ...init, credentials: 'omit' })
+  } catch {
+    const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
+    throw up
+      ? Object.assign(new Error(copy('productSwapLocalBlocks', { url: localUrl() })), { blocked: true })
+      : Object.assign(new Error(copy('productSwapNothingAt', { urls: localUrl() })), { off: true })
+  }
+  if (res.status === 403) throw failStep(Object.assign(new Error(copy('productSwapTurnedAway')), { blocked: true }), 403)
+  if (!res.ok) throw failStep(new Error(copy('productSwapLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) })), res.status)
+  return res
+}
+const here = {
+  live: true,
+  async upload(blob, name) {
+    let init
+    if (desk) init = { method: 'POST', body: new Uint8Array(await blob.arrayBuffer()), fileName: name }
+    else {
+      const form = new FormData()
+      form.append('image', blob, name)
+      form.append('overwrite', 'true')
+      init = { method: 'POST', body: form }
+    }
+    const got = await (await local('/upload/image', init)).json()
+    return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
+  },
+  async run(g, clientId, tag) {
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+    const body = await res.json()
+    const bad = Object.values(body.node_errors ?? {})[0]
+    if (bad) throw failStep(new Error(copy('productSwapLocalRefused', { why: bad.errors?.[0]?.details || bad.errors?.[0]?.message })), 'rejected')
+    return body.prompt_id
+  },
+  status: async () => null,
+  async poll(id) {
+    const r = await localRunState(local, id)
+    return r.state === 'done' ? { state: 'done', files: filesOf(r.outputs).map((f) => ({ ...f, runId: id })), text: textsOf(r.outputs) } : r
+  },
+  async fetch(f, onProgress) {
+    const q = new URLSearchParams({ filename: f.filename, subfolder: f.subfolder ?? '', type: f.type ?? 'output', prompt_id: f.runId })
+    return readBlob(await local(`/view?${q}`), onProgress, 'video/mp4')
+  }
+}
+reportRunFailures(cloud, 'cloud')
+reportRunFailures(here, 'local')
+
+function showHelp(err) {
+  const site = location.origin
+  $('help').hidden = false
+  $('help').replaceChildren(
+    h('b', {}, err.message), h('br'),
+    ...(err.off ? [copy('productSwapStartHelp', { comfyui: 'http://127.0.0.1:8188', desktop: 'http://127.0.0.1:8000' })] : []),
+    ...(err.blocked
+      ? [copy('productSwapAllowHelp'), h('code', {}, `--enable-cors-header ${site}`), h('p', { style: 'margin:8px 0 0' }, copy('productSwapDesktopCors', { site }))]
+      : [])
+  )
+}
+function showModelHelp(missing, lead) {
+  $('help').hidden = false
+  $('help').replaceChildren(h('b', {}, lead), ...missing.map((m) => h('p', { style: 'margin:6px 0 0' }, h('a', { href: m.url, style: 'text-decoration:underline' }, copy('productSwapIntoFolder', { name: m.name, folder: m.folder })))))
+}
+const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
+let connectedText = ''
+function drawMissing() {
+  if (desk || !localReady || state.where !== 'local') return
+  const missing = modelOf(state.model).local ? missingModels(filesFor(planNow())) : []
+  $('conn').className = missing.length ? 'conn bad' : 'conn ok'
+  $('conn').textContent = missing.length ? copy('removeBackgroundConnectedMissing', { names: missing.map((m) => m.name).join(', ') }) : connectedText
+  if (missing.length) showModelHelp(missing, copy('productSwapDownloadThen'))
+  else $('help').hidden = true
+}
+const missingModels = (files) => files.filter((m) => !(localFiles[m.node] ?? []).includes(m.name))
+const SAMPLING = [['KSamplerSelect', 'sampler_name', 'sampler'], ['BasicScheduler', 'scheduler', 'scheduler']]
+const sampling = { local: null, cloud: null }
+function samplingOf(info) {
+  const read = {}
+  for (const [node, field, key] of SAMPLING) {
+    read[key] = comboOptions(info[node]?.input?.required?.[field])
+    if (!read[key].length) throw new Error(`${node} gave no ${field} list`)
+  }
+  return read
+}
+async function readSampling(ask) {
+  const info = {}
+  for (const [node] of SAMPLING) Object.assign(info, await (await ask(`/object_info/${node}`)).json())
+  return samplingOf(info)
+}
+let cloudSampling = null
+function readCloudSampling() {
+  if (!cloud.live) return null
+  if (cloudSampling) return cloudSampling
+  const mine = cloudApi.request('/object_info').then((res) => res.json()).then(samplingOf).then(
+    (read) => { if (cloudSampling === mine) { sampling.cloud = read; drawSampling() } },
+    () => { if (cloudSampling === mine) cloudSampling = null })
+  cloudSampling = mine
+  return mine
+}
+const pickedBuild = () => document.querySelector('#localBuild')?.value ?? ''
+let localRead = 0
+let localReading = null
+let localAsked = false
+function readLocalSampling(build = pickedBuild()) {
+  const mine = ++localRead
+  const at = localUrl()
+  localReading = (async () => {
+    const read = await readSampling(local).catch(() => null)
+    if (mine !== localRead) return localReading
+    if ((!desk && at !== localUrl()) || build !== pickedBuild()) return read
+    sampling.local = read
+    localAsked = true
+    drawSampling()
+    return read
+  })()
+  return localReading
+}
+const readSamplingNow = () => (isPartner(state.model) ? null : state.where === 'cloud' ? readCloudSampling() : !desk && localReady ? readLocalSampling() : null)
+function onBuildPick(e) {
+  if (e.target?.id !== 'localBuild') return
+  sampling.local = null
+  localAsked = false
+  drawSampling()
+}
+const offered = (key) => { const read = sampling[state.where]?.[key]; return read?.length ? read : null }
+const choicesOf = (key, ...kept) => {
+  const read = offered(key) ?? []
+  return [...new Set(kept.filter((x) => x && !read.includes(x))), ...read]
+}
+let filesRead = 0
+let filesReading = null
+function readLocalFiles() {
+  const mine = ++filesRead
+  const build = pickedBuild()
+  filesReading = (async () => {
+    const files = {}
+    const nodes = new Map()
+    try {
+      for (const [node, field] of LOADERS) {
+        const info = await (await local(`/object_info/${node}`)).json()
+        nodes.set(node, !!info[node])
+        if (info[node]) files[node] = comboOptions(info[node].input?.required?.[field])
+      }
+    } catch (err) {
+      if (mine !== filesRead) return filesReading
+      throw err
+    }
+    if (mine !== filesRead) return filesReading
+    localFiles = files
+    localNodes.clear()
+    for (const [node, known] of nodes) localNodes.set(node, known)
+    return readLocalSampling(build)
+  })()
+  return filesReading
+}
+async function missingNodes(graph) {
+  const missing = []
+  for (const type of new Set(Object.values(graph).map((n) => n.class_type))) {
+    if (!localNodes.has(type)) localNodes.set(type, !!(await (await local(`/object_info/${type}`)).json())[type])
+    if (!localNodes.get(type)) missing.push(type)
+  }
+  return missing
+}
+async function checkLocal(t) {
+  const probe = graphOf(t, { start: t.hasStart ? 'start.png' : null, end: t.hasEnd ? 'end.png' : null, refs: listedRefs(t).map((r, i) => ({ kind: r.kind, name: `ref-${i + 1}`, start: 0, length: r.length ?? 2, sound: !!r.sound })) })
+  if ((await missingNodes(probe)).length) throw new Error(words('videoGeneratorTooOld', (v) => `Your ComfyUI is too old for ${v.model}. Update it to ${v.version} or newer.`, { model: modelOf(t.model).name, version: modelOf(t.model).version }))
+  return missingModels(filesFor(t))
+}
+function onDownload(d) {
+  const t = [...active.values()].find((x) => x.stage === 'models' && x.needs?.some((m) => m.name === d.name))
+  if (!t) return
+  t.got ??= {}
+  t.got[d.name] = { done: d.done ?? 0, total: d.total || t.needs.find((m) => m.name === d.name).size }
+  const all = t.needs.map((m) => t.got[m.name] ?? { done: 0, total: m.size })
+  t.bytes = { done: all.reduce((n, x) => n + x.done, 0), total: all.reduce((n, x) => n + x.total, 0) }
+  const now = t.needs.find((m) => (t.got[m.name]?.done ?? 0) < (t.got[m.name]?.total ?? m.size))
+  t.note = now ? copy('removeBackgroundDownloading', { name: now.label }) : ''
+  drawLive(t)
+}
+const gigabytes = (files) => (files.reduce((n, m) => n + m.size, 0) / 1e9).toFixed(1)
+function askDownload(files, m) {
+  return new Promise((done) => {
+    let yes = false
+    const win = openDialog({ heading: words('videoGeneratorDownloadTitle', (v) => `Download ${v.size} GB of models?`, { size: gigabytes(files) }), size: 'sm' },
+      h('p', {}, words('videoGeneratorDownloadNote', (v) => `${v.model} needs these files on this computer before it can run. Comfy Desktop downloads them once and keeps them for your next runs.`, { model: shownName(m) })),
+      h('ul', { class: 'ask-files' }, ...files.map((file) => h('li', {}, words('videoGeneratorDownloadFile', (v) => `${v.name} · ${v.size} GB`, { name: file.name, size: gigabytes([file]) })))),
+      h('div', { class: 'ask-actions' },
+        dsButton({ variant: 'secondary', size: 'md', onclick: () => win.close() }, words('videoGeneratorDownloadNo', 'Not now')),
+        dsButton({ variant: 'primary', size: 'md', onclick: () => { yes = true; win.close() } }, words('videoGeneratorDownloadGo', 'Download'))))
+    win.node.addEventListener('close', () => done(yes), { once: true })
+  })
+}
+const downloadSkipped = () => words('videoGeneratorDownloadSkipped', 'Nothing was downloaded. Press Generate again to download, or pick Comfy Cloud.')
+async function getModels(t, alive) {
+  for (const m of t.needs) {
+    if (!alive()) return
+    const r = await desk.localDownload(modelAsk(m, t))
+    if (r?.state !== 'done') throw new Error(copy('productSwapDownloadYourself', { why: r?.error || copy('productSwapCouldNotDownload', { name: m.label }), file: m.name, folder: m.folder }))
+  }
+  await readLocalFiles()
+}
+function deskLive(clientId) {
+  const off = desk.onLocalEvent((msg) => (msg?.type === 'download' ? onDownload(msg.data ?? {}) : readMessage(msg, onLive)))
+  return { clientId, close: off }
+}
+const deskPlace = (local) => (local?.name ? `desktop:${local.name}` : '')
+let localPlace = ''
+const placeNow = () => (desk ? localPlace : localUrl())
+async function openDesk(started) {
+  const lists = await readLocalFiles()
+  localPlace = deskPlace(started)
+  localReady = true
+  localLive?.close()
+  localLive = deskLive(started.clientId)
+  drawHistory()
+  return lists
+}
+async function connect(tried = []) {
+  localStorage.setItem(ADDR_KEY, localUrl())
+  $('conn').className = 'conn'
+  $('conn').textContent = copy('productSwapConnecting')
+  $('help').hidden = true
+  localFiles = {}
+  sampling.local = null
+  localAsked = false
+  localReady = false
+  try {
+    const stats = await (await local('/system_stats')).json()
+    await readLocalFiles()
+    const gpu = stats.devices?.[0]?.name?.replace(/^cuda:\d+\s*/, '') ?? ''
+    connectedText = gpu ? copy('productSwapConnectedOn', { version: stats.system?.comfyui_version ?? '', gpu }) : copy('productSwapConnected', { version: stats.system?.comfyui_version ?? '' })
+    $('conn').className = 'conn ok'
+    $('conn').textContent = connectedText
+    localLive?.close()
+    localLive = openLive(async () => ({ cloud: localUrl(), token: 'local' }), onLive)
+    localReady = true
+    drawMissing()
+    drawHistory()
+  } catch (err) {
+    const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
+    if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
+    if (err.off && tried.length) { $('addr').value = tried[0]; err.message = copy('productSwapNothingAt', { urls: [...tried, KNOWN.find((u) => !tried.includes(u))].join(', ') }) }
+    $('conn').className = 'conn bad'
+    $('conn').textContent = copy('productSwapNotConnected')
+    showHelp(err)
+  } finally {
+    drawPrice()
+  }
+}
+
+const SETTINGS_KEY = `${APP}:settings`
+const WHERE_KEY = `${APP}:where`
+const state = { where: 'cloud', model: 'pika', open: null, fast: true, enhance: false, sound: true, ratio: 'auto', quality: '768p', seconds: 5, seed: '', steps: 0, sampler: '', scheduler: '', prompt: '', start: null, end: null, refs: [] }
+const SAVED = ['model', 'fast', 'enhance', 'sound', 'ratio', 'quality', 'seconds']
+const promptKey = (owner) => `${APP}:prompt:${owner}`
+const PENDING_KEY = `${APP}:prompt:pending`
+let promptOwner = await takeOwner().catch(() => null)
+const isAccount = (owner) => !!owner && owner !== 'signed-out' && owner !== 'desktop'
+let lastAccount = isAccount(promptOwner) ? promptOwner : null
+let era = 0
+let others = 0
+const keepPrompt = (edited) => {
+  try {
+    if (promptOwner) localStorage.setItem(promptKey(promptOwner), state.prompt)
+    else if (edited) sessionStorage.setItem(PENDING_KEY, state.prompt)
+  } catch {}
+}
+const keep = (edited = false) => {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(Object.fromEntries(SAVED.map((k) => [k, state[k]]))))
+  } catch {}
+  keepPrompt(edited)
+}
+const ownPrompt = () => {
+  try {
+    return promptOwner ? localStorage.getItem(promptKey(promptOwner)) || '' : sessionStorage.getItem(PENDING_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+function promptOwnerIs(now) {
+  if (!now || now === promptOwner) return
+  const recovering = promptOwner === null
+  let pending = null
+  try {
+    pending = sessionStorage.getItem(PENDING_KEY)
+    sessionStorage.removeItem(PENDING_KEY)
+  } catch {}
+  promptOwner = now
+  if (recovering && pending !== null) return keepPrompt()
+  state.prompt = ownPrompt()
+  $('prompt').value = state.prompt
+  say('')
+}
+const findOwner = async () => {
+  if (promptOwner) return
+  const now = await takeOwner().catch(() => null)
+  if (isAccount(now)) lastAccount ??= now
+  promptOwnerIs(now)
+  if (!promptOwner) setTimeout(findOwner, 3000)
+}
+if (!promptOwner) setTimeout(findOwner, 3000)
+const options = (tag, list) => tag.replaceChildren(...list.map(([value, label, title]) => h('option', title ? { value, title } : { value }, label)))
+function pick(seg, key, value) {
+  for (const b of $(seg).children) b.classList.toggle('on', b.dataset[key] === String(value))
+}
+const refLimits = () => modelOf(state.model).refs
+function refsNow() {
+  const limits = refLimits()
+  if (!limits) return []
+  const seen = { image: 0, video: 0, audio: 0 }
+  return state.refs.filter((r) => seen[r.kind]++ < limits[r.kind]).slice(0, limits.files)
+}
+const usesRefs = () => refsNow().length > 0
+const fastNow = () => !isPartner(state.model) && fastFor(state.model, state.fast, refsNow().length > 0)
+const SHAPE_LIMIT = 21 / 9
+const NAMED_SHAPES = ['21:9', '16:9', '3:2', '4:3', '5:4', '1:1', '4:5', '3:4', '2:3', '9:16', '9:21']
+const numberOf = (shape) => { const [a, b] = shape.split(':').map(Number); return a / b }
+const leadNow = () => (usesRefs() ? refsNow().find((r) => r.kind !== 'audio') : state.start) ?? null
+const framedNow = () => isPartner(state.model) && !modelOf(state.model).keepsRatio && !usesRefs() && !!state.start
+const nearestRatio = (list, value) => list.reduce((best, r) => (Math.abs(Math.log(numberOf(r) / value)) < Math.abs(Math.log(numberOf(best) / value)) ? r : best))
+function shapeNow() {
+  const m = modelOf(state.model)
+  const list = ratiosOf(m)
+  const lead = leadNow()
+  const led = lead?.w && lead?.h ? lead.w / lead.h : 0
+  const exact = `${Math.round(Math.min(SHAPE_LIMIT, Math.max(1 / SHAPE_LIMIT, led)) * 1000)}:1000`
+  if (framedNow()) return led ? exact : list[0]
+  if (state.ratio !== 'auto' && list.includes(state.ratio)) return state.ratio
+  if (!led) return list[0]
+  return isPartner(m.id) ? nearestRatio(list, led) : exact
+}
+function shapeName(shape) {
+  const value = numberOf(shape)
+  const near = NAMED_SHAPES.find((name) => Math.abs(Math.log(numberOf(name) / value)) < 0.02)
+  return near ?? (value >= 1 ? `${value.toFixed(2)}:1` : `1:${(1 / value).toFixed(2)}`)
+}
+const takesEnd = () => modelOf(state.model).end !== 'no'
+const bothNow = () => !usesRefs() && !!state.start && !!state.end && takesEnd()
+const settingsNow = () => modelOf(state.model).settings({ fast: fastNow(), both: bothNow() })
+function resetAdvanced() {
+  Object.assign(state, { steps: 0, sampler: '', scheduler: '', seed: '' })
+  drawAdvanced()
+}
+const schedulerNow = (set = settingsNow()) => state.scheduler || set.scheduler
+function goneLine(gone) {
+  if (gone.sampler && gone.scheduler) return words('videoGeneratorChoicesGone', (v) => `${v.sampler} and ${v.scheduler} are not offered where this runs, so Sampler and Scheduler were reset.`, gone)
+  if (gone.sampler) return words('videoGeneratorSamplerGone', (v) => `${v.name} is not offered where this runs, so Sampler was reset.`, { name: gone.sampler })
+  if (gone.scheduler) return words('videoGeneratorSchedulerGone', (v) => `${v.name} is not offered where this runs, so Scheduler was reset.`, { name: gone.scheduler })
+  return ''
+}
+const ownSampling = (plan) => modelOf(plan.model).settings({ fast: plan.fast, both: plan.hasStart && plan.hasEnd })
+function customSampling(plan) {
+  if (isPartner(plan.model)) return false
+  const set = ownSampling(plan)
+  return plan.sampler !== set.sampler || ![TUNED, set.scheduler].includes(plan.scheduler)
+}
+function fitSampling(plan, lists) {
+  if (!lists || isPartner(plan.model)) return ''
+  const set = ownSampling(plan)
+  const gone = {}
+  if (lists.sampler?.length && plan.sampler !== set.sampler && !lists.sampler.includes(plan.sampler)) {
+    gone.sampler = plan.sampler
+    plan.sampler = set.sampler
+  }
+  if (lists.scheduler?.length && ![TUNED, set.scheduler].includes(plan.scheduler) && !lists.scheduler.includes(plan.scheduler)) {
+    gone.scheduler = plan.scheduler
+    plan.scheduler = set.scheduler
+    plan.steps = set.scheduler === TUNED ? 0 : plan.steps || set.steps
+  }
+  return goneLine(gone)
+}
+function drawSampling() {
+  const set = settingsNow()
+  const read = { sampler: offered('sampler'), scheduler: offered('scheduler') }
+  const gone = {}
+  if (state.sampler && read.sampler && !read.sampler.includes(state.sampler)) {
+    gone.sampler = state.sampler
+    state.sampler = ''
+  }
+  if (state.scheduler === TUNED) {
+    if (set.scheduler !== TUNED) state.scheduler = ''
+  } else if (state.scheduler && read.scheduler && !read.scheduler.includes(state.scheduler)) {
+    gone.scheduler = state.scheduler
+    state.scheduler = ''
+  }
+  const reset = goneLine(gone)
+  if (reset) say(reset)
+  const samplers = choicesOf('sampler', set.sampler, state.sampler)
+  const schedulers = choicesOf('scheduler', set.scheduler === TUNED ? '' : set.scheduler, state.scheduler === TUNED ? '' : state.scheduler)
+  options($('sampler'), samplers.map((x) => [x, x]))
+  options($('scheduler'), [...(set.scheduler === TUNED ? [[TUNED, words('videoGeneratorTuned', 'Default'), words('videoGeneratorTunedNote', 'The step list this model was tuned for')]] : []), ...schedulers.map((x) => [x, x])])
+  $('sampler').value = state.sampler || set.sampler
+  $('scheduler').value = schedulerNow(set)
+  $('stepsBox').hidden = isPartner(state.model) || schedulerNow(set) === TUNED
+  const waitsFor = state.where === 'cloud' ? cloud.live && !isAccount(promptOwner) : !localAsked
+  const unread = !isPartner(state.model) && !read.sampler && !read.scheduler && waitsFor
+  $('samplingNote').hidden = !unread
+  $('samplingNote').textContent = !unread ? '' : state.where === 'cloud'
+    ? words('videoGeneratorMoreChoicesCloud', 'More samplers and schedulers show here once you are signed in.')
+    : desk
+      ? words('videoGeneratorMoreChoicesLocal', 'More samplers and schedulers show here after a run on this computer.')
+      : words('videoGeneratorMoreChoicesConnect', 'More samplers and schedulers show here once ComfyUI is connected.')
+  return reset
+}
+function drawAdvanced() {
+  const set = settingsNow()
+  const tuned = !isPartner(state.model)
+  const reset = drawSampling()
+  $('samplerBox').hidden = !tuned
+  $('schedulerBox').hidden = !tuned
+  $('seed').value = state.seed
+  $('steps').value = String(state.steps || set.steps)
+  return reset
+}
+const sizeFor = (m, size) => m.sizes.find((s) => s.toLowerCase() === String(size).toLowerCase()) ?? m.size
+function drawSize() {
+  const m = modelOf(state.model)
+  state.quality = sizeFor(m, state.quality)
+  if (state.ratio !== 'auto' && !ratiosOf(m).includes(state.ratio)) state.ratio = 'auto'
+  const group = $('quality')
+  if ([...group.querySelectorAll('input')].map((r) => r.value).join() !== m.sizes.join()) group.replaceChildren(...m.sizes.map((s) => h('label', { class: 'ds-segment' }, h('input', { type: 'radio', name: 'quality', id: `quality-${s}`, value: s }), sizeName(s))))
+  $(`quality-${state.quality}`).checked = true
+  $('sizeNote').textContent = isPartner(m.id) ? '' : sizeOf(m.id, shapeNow(), state.quality).join(' × ')
+  drawRatioMenu()
+}
+function drawSeconds() {
+  const lengths = lengthsOf(modelOf(state.model))
+  state.seconds = lengths.reduce((best, n) => (Math.abs(n - state.seconds) < Math.abs(best - state.seconds) ? n : best))
+  options($('seconds'), lengths.map((n) => [String(n), secondsWord(n)]))
+  $('seconds').value = String(state.seconds)
+}
+function drawTicks() {
+  const m = modelOf(state.model)
+  $('turboBox').hidden = !m.fast || refsNow().length > 0
+  $('turbo').setAttribute('aria-pressed', String(state.fast))
+  if (state.fast) delete $('turbo').dataset.variant
+  else $('turbo').dataset.variant = 'outline'
+  const zap = icon('zap', 16)
+  if (state.fast) zap.setAttribute('fill', 'currentColor')
+  $('turboFace').replaceChildren(zap, words('videoGeneratorTurbo', 'Turbo'))
+  $('enhanceBox').hidden = m.enhance === null
+  $('enhance').setAttribute('aria-pressed', String(state.enhance))
+  $('soundBox').hidden = m.sound !== 'switch'
+  $('sound').checked = state.sound
+  $('soundWord').textContent = words('videoGeneratorSound', 'Sound')
+}
+const cloudOnlyNote = (m) => (isPartner(m.id)
+  ? words('videoGeneratorPartnerCloudOnly', (v) => `${v.model} is a partner model and runs on Comfy Cloud only. Pick Comfy Cloud or an open weight model.`, { model: m.name })
+  : words('videoGeneratorCloudOnly', (v) => `${v.model} runs on Comfy Cloud only for now. Pick Comfy Cloud or another model.`, { model: m.name }))
+let placeNote = ''
+function drawPlace() {
+  const m = modelOf(state.model)
+  const note = state.where === 'local' && !m.local ? cloudOnlyNote(m) : ''
+  if (note) say(note, true)
+  else if (placeNote && $('status').textContent === placeNote) say('')
+  placeNote = note
+}
+function drawModel() {
+  drawModelMenu()
+  drawPlace()
+  drawChips()
+  drawSize()
+  drawSeconds()
+  drawTicks()
+  resetAdvanced()
+  drawMissing()
+  drawPrice()
+}
+function setModel(id, { fast, enhance, quality, seconds, sound } = {}) {
+  const m = modelOf(id)
+  state.model = m.id
+  state.quality = sizeFor(m, quality)
+  state.fast = fast ?? true
+  state.enhance = m.enhance === null ? false : (enhance ?? m.enhance)
+  state.sound = sound ?? true
+  if (Number.isFinite(seconds)) state.seconds = seconds
+  else if (m.length && !lengthsOf(m).includes(state.seconds)) state.seconds = m.length
+  drawModel()
+  keep()
+}
+const whole = (text, lo, hi, fallback) => { const n = Math.round(Number(text)); return Number.isFinite(n) && String(text).trim() !== '' ? Math.min(hi, Math.max(lo, n)) : fallback }
+
+const KINDS = ['image', 'video', 'audio']
+const EXTS = { image: 'png', video: 'mp4', audio: 'mp3' }
+const TOO_BIG = {
+  image: () => words('videoGeneratorImageTooBig', 'That image is over 50 MB. Pick a smaller one.'),
+  video: () => words('videoGeneratorVideoTooBig', 'That video is over 200 MB. Pick a smaller one.'),
+  audio: () => words('videoGeneratorAudioTooBig', 'That audio file is over 50 MB. Pick a smaller one.')
+}
+const UNREADABLE = {
+  image: () => words('videoGeneratorUnreadable', 'That file could not be read as an image. Try a PNG or JPG.'),
+  video: () => words('videoGeneratorVideoUnreadable', 'That video would not play here. Try an MP4.'),
+  audio: () => words('videoGeneratorAudioUnreadable', 'That audio file would not play here. Try an MP3 or WAV.')
+}
+const tenth = (s) => Math.round(s * 10) / 10
+const clock = (s) => `${Math.floor(tenth(s) / 60)}:${(tenth(s) % 60).toFixed(1).padStart(4, '0')}`
+const lengthOf = (r) => tenth(r.to - r.from)
+const topOf = (r) => Math.floor(r.duration * 10) / 10
+const kindOf = (file) => KINDS.find((kind) => file.type.startsWith(`${kind}/`)) ?? null
+const countOf = (kind) => refsNow().filter((r) => r.kind === kind).length
+const tagOf = (r) => `@${r.kind}${state.refs.filter((x) => x.kind === r.kind).indexOf(r) + 1}`
+const usedBy = (kind, but) => state.refs.filter((r) => r.kind === kind && r !== but).reduce((n, r) => n + lengthOf(r), 0)
+const roomFor = (r, limits) => Math.min(limits.clip[1], tenth(limits.total - usedBy(r.kind, r)))
+const imageSize = (blob) => createImageBitmap(blob).then((b) => { const size = [b.width, b.height]; b.close?.(); return size }, () => null)
+function clipMeta(url, kind) {
+  return new Promise((ok) => {
+    const player = document.createElement(kind)
+    const done = (meta) => { clearTimeout(timer); player.removeAttribute('src'); player.load(); ok(meta) }
+    const timer = setTimeout(() => done(null), 8000)
+    player.preload = 'metadata'
+    player.muted = true
+    player.addEventListener('loadedmetadata', () => done(Number.isFinite(player.duration) && player.duration > 0 ? { duration: player.duration, w: player.videoWidth || 0, h: player.videoHeight || 0 } : null), { once: true })
+    player.addEventListener('error', () => done(null), { once: true })
+    player.src = url
+  })
+}
+async function soundIn(blob) {
+  try {
+    const mb = await import('/apps/vendor/mediabunny.min.mjs')
+    const input = new mb.Input({ source: new mb.BlobSource(blob), formats: mb.ALL_FORMATS })
+    try {
+      return !!(await input.getPrimaryAudioTrack())
+    } finally {
+      input.dispose()
+    }
+  } catch {
+    return false
+  }
+}
+async function refOf(blob, name, kind = 'image') {
+  if (blob.size > BYTES[kind]) return say(TOO_BIG[kind](), true)
+  const refused = await attachRef(blob, [kind])
+  if (refused) return say(refused, true)
+  const file = { blob, name, kind, ext: (name.match(/\.(\w+)$/)?.[1] ?? EXTS[kind]).toLowerCase() }
+  if (kind === 'image') {
+    const size = await imageSize(blob)
+    if (!size) return say(UNREADABLE.image(), true)
+    return { ...file, url: URL.createObjectURL(blob), w: size[0], h: size[1] }
+  }
+  const url = URL.createObjectURL(blob)
+  const meta = await clipMeta(url, kind)
+  if (!meta || (kind === 'video' && !meta.w)) {
+    URL.revokeObjectURL(url)
+    return say(UNREADABLE[kind](), true)
+  }
+  const heard = kind === 'video' && (await soundIn(blob))
+  return { ...file, url, ...meta, from: 0, to: topOf(meta), heard, sound: heard, pieces: {} }
+}
+const frameChoices = { start: latestChoice(), end: latestChoice() }
+const FRAME_NAMES = { start: () => words('videoGeneratorFirstFrame', 'First frame'), end: () => words('videoGeneratorLastFrame', 'Last frame') }
+const FRAME_HINTS = { start: () => words('videoGeneratorUploadFirst', 'Upload first frame'), end: () => words('videoGeneratorUploadLast', 'Upload last frame') }
+function framesChanged() {
+  drawChips()
+  drawSize()
+  drawAdvanced()
+  drawMissing()
+  drawPrice()
+}
+async function setFrame(slot, file) {
+  if (!file) return
+  const chosen = frameChoices[slot].choose()
+  const image = await refOf(file, file.name || `${slot}.png`)
+  if (!image) return
+  if (!chosen()) return URL.revokeObjectURL(image.url)
+  if (state[slot]) URL.revokeObjectURL(state[slot].url)
+  state[slot] = image
+  if (state.open === slot) state.open = null
+  say('')
+  framesChanged()
+}
+function clearFrame(slot) {
+  for (const each of slot === 'start' ? ['start', 'end'] : ['end']) {
+    frameChoices[each].clear()
+    if (state[each]) URL.revokeObjectURL(state[each].url)
+    state[each] = null
+  }
+  if (state.open === slot || state.open === 'end') state.open = null
+  framesChanged()
+}
+function frameField(slot) {
+  const label = FRAME_NAMES[slot]()
+  const input = h('input', { type: 'file', accept: 'image/*', 'data-stage-skip': '' })
+  input.addEventListener('change', () => { const file = input.files?.[0]; input.value = ''; setFrame(slot, file) })
+  const zone = mediaZone({ input, hint: FRAME_HINTS[slot](), onFiles: (files) => setFrame(slot, files[0]), onError: (text) => say(text, true), maxBytes: MAX_BYTES, choice: frameChoices[slot] })
+  zone.title = label
+  return mediaField({ label, zone, shown: state[slot], accept: 'image/*', onRemove: () => clearFrame(slot), onFiles: (files) => setFrame(slot, files[0]) })
+}
+
+const refChoices = new WeakMap()
+function chooseFor(ref) {
+  if (!refChoices.has(ref)) refChoices.set(ref, latestChoice())
+  return refChoices.get(ref).choose()
+}
+const REF_NAMES = { image: () => words('videoGeneratorRefImages', 'Images'), video: () => words('videoGeneratorRefVideo', 'Video'), audio: () => words('videoGeneratorRefAudio', 'Audio') }
+const REF_HINTS = { image: () => words('videoGeneratorUploadImages', 'Upload images'), video: () => words('videoGeneratorUploadVideo', 'Upload a video'), audio: () => words('videoGeneratorUploadAudio', 'Upload audio') }
+const REFS_FULL = {
+  image: (max) => words('videoGeneratorImagesFull', (v) => `${v.max} reference images at most.`, { max }),
+  video: (max) => words('videoGeneratorVideosFull', (v) => `${v.max} reference videos at most.`, { max }),
+  audio: (max) => words('videoGeneratorAudiosFull', (v) => `${v.max} audio clips at most.`, { max })
+}
+const CLIP_SHORT = {
+  video: (min) => words('videoGeneratorVideoShort', (v) => `Pick a video at least ${v.min} seconds long.`, { min }),
+  audio: (min) => words('videoGeneratorAudioShort', (v) => `Pick an audio clip at least ${v.min} seconds long.`, { min })
+}
+const NO_ROOM = {
+  video: (total) => words('videoGeneratorVideoRoom', (v) => `Reference videos can add up to ${v.total} seconds. Shorten one to add another.`, { total }),
+  audio: (total) => words('videoGeneratorAudioRoom', (v) => `Audio clips can add up to ${v.total} seconds. Shorten one to add another.`, { total })
+}
+function refRefused(kind, limits) {
+  if (!limits[kind]) return words('videoGeneratorImagesOnly', (v) => `${v.model} takes images as references, not video or audio.`, { model: modelOf(state.model).name })
+  if (refsNow().length >= limits.files) return words('videoGeneratorFilesFull', (v) => `${v.max} reference files at most.`, { max: limits.files })
+  if (countOf(kind) >= limits[kind]) return REFS_FULL[kind](limits[kind])
+  if (kind !== 'image' && tenth(limits.total - usedBy(kind)) < limits.clip[0]) return NO_ROOM[kind](limits.total)
+  return ''
+}
+function fitSpan(r, limits) {
+  const top = topOf(r)
+  const len = tenth(Math.min(roomFor(r, limits), top, Math.max(limits.clip[0], r.to - r.from)))
+  r.from = tenth(Math.max(0, Math.min(r.from, top - len)))
+  r.to = tenth(r.from + len)
+}
+function refsChanged() {
+  drawChips()
+  drawTicks()
+  resetAdvanced()
+  drawSize()
+  drawMissing()
+  drawPrice()
+}
+async function addRef(file, kind, given = {}, mine = era) {
+  const limits = refLimits()
+  if (!limits || mine !== era) return null
+  const full = refRefused(kind, limits)
+  if (full) return say(full, true)
+  const item = await refOf(file, file.name || `reference.${EXTS[kind]}`, kind)
+  if (!item) return null
+  if (mine !== era) {
+    URL.revokeObjectURL(item.url)
+    return null
+  }
+  const late = refRefused(kind, limits) || (kind !== 'image' && topOf(item) < limits.clip[0] ? CLIP_SHORT[kind](limits.clip[0]) : '')
+  if (late) {
+    URL.revokeObjectURL(item.url)
+    return say(late, true)
+  }
+  if (kind !== 'image') {
+    if (Number.isFinite(given.from) && Number.isFinite(given.to)) Object.assign(item, { from: given.from, to: given.to })
+    if (typeof given.sound === 'boolean') item.sound = given.sound && item.heard
+    fitSpan(item, limits)
+  }
+  state.refs.push(item)
+  return item
+}
+async function addRefs(files, kind) {
+  say('')
+  const mine = era
+  let last = null
+  for (const file of files) {
+    if (mine !== era) return
+    const as = kind ?? kindOf(file)
+    if (!as) { say(words('videoGeneratorNotMedia', 'That file is not an image, a video or audio.'), true); continue }
+    last = (await addRef(file, as, {}, mine)) ?? last
+  }
+  if (!last || mine !== era) return
+  state.open = last.kind === 'image' ? null : last
+  refsChanged()
+}
+async function replaceRef(old, file, chosen) {
+  const limits = refLimits()
+  const item = await refOf(file, file.name || `reference.${EXTS[old.kind]}`, old.kind)
+  if (!item) return
+  const at = state.refs.indexOf(old)
+  const short = old.kind !== 'image' && limits && topOf(item) < limits.clip[0] ? CLIP_SHORT[old.kind](limits.clip[0]) : ''
+  if (!chosen() || at < 0 || short) {
+    URL.revokeObjectURL(item.url)
+    if (short) say(short, true)
+    return
+  }
+  refChoices.set(item, refChoices.get(old))
+  URL.revokeObjectURL(old.url)
+  state.refs[at] = item
+  if (old.kind !== 'image' && limits) fitSpan(item, limits)
+  if (state.open === old) state.open = item
+  say('')
+  refsChanged()
+}
+function removeRef(r) {
+  const at = state.refs.indexOf(r)
+  if (at < 0) return
+  URL.revokeObjectURL(r.url)
+  state.refs.splice(at, 1)
+  if (state.open === r) state.open = null
+  refsChanged()
+}
+function clearRefs() {
+  for (const r of state.refs) URL.revokeObjectURL(r.url)
+  state.refs = []
+}
+function clearPicked() {
+  clearRefs()
+  state.open = null
+  clearFrame('start')
+  refsChanged()
+}
+
+async function wavePeaks(r) {
+  if (r.peaks) return r.peaks
+  const Sound = window.AudioContext ?? window.webkitAudioContext
+  const sound = new Sound()
+  try {
+    const data = (await sound.decodeAudioData(await r.blob.arrayBuffer())).getChannelData(0)
+    const step = Math.max(1, Math.floor(data.length / 240))
+    r.peaks = Array.from({ length: Math.ceil(data.length / step) }, (_, i) => {
+      let top = 0
+      for (let at = i * step; at < Math.min(data.length, (i + 1) * step); at += Math.max(1, step >> 6)) top = Math.max(top, Math.abs(data[at]))
+      return top
+    })
+  } catch {
+    r.peaks = []
+  } finally {
+    sound.close()
+  }
+  return r.peaks
+}
+const stripTurns = new WeakMap()
+async function drawStrip(canvas, r) {
+  const turn = (stripTurns.get(canvas) ?? 0) + 1
+  stripTurns.set(canvas, turn)
+  const current = () => stripTurns.get(canvas) === turn
+  if (!canvas.clientWidth || !canvas.clientHeight) return
+  const scale = devicePixelRatio || 1
+  canvas.width = Math.round(canvas.clientWidth * scale)
+  canvas.height = Math.round(canvas.clientHeight * scale)
+  const g = canvas.getContext('2d')
+  if (r.kind === 'audio') {
+    const peaks = await wavePeaks(r)
+    if (!current() || !peaks.length) return
+    const most = Math.max(...peaks, 0.01)
+    const wide = canvas.width / peaks.length
+    g.fillStyle = getComputedStyle(canvas).color
+    peaks.forEach((peak, i) => {
+      const tall = Math.max(scale, (peak / most) * canvas.height)
+      g.fillRect(i * wide, (canvas.height - tall) / 2, Math.max(scale, wide * 0.6), tall)
+    })
+    return
+  }
+  const tile = Math.max(8, canvas.height * (r.w / r.h))
+  const v = h('video', { muted: '', playsinline: '', preload: 'auto' })
+  v.muted = true
+  v.src = r.url
+  const settled = (event) => new Promise((ok) => { v.addEventListener(event, ok, { once: true }); v.addEventListener('error', ok, { once: true }); setTimeout(ok, 3000) })
+  try {
+    await settled('loadeddata')
+    for (let x = 0; x < canvas.width && current(); x += tile) {
+      v.currentTime = Math.min(r.duration - 0.05, ((x + tile / 2) / canvas.width) * r.duration)
+      await settled('seeked')
+      if (current() && v.readyState >= 2) g.drawImage(v, x, 0, tile, canvas.height)
+    }
+  } finally {
+    v.removeAttribute('src')
+    v.load()
+  }
+}
+function trimBar(r, limits, player) {
+  const [min] = limits.clip
+  const top = topOf(r)
+  const most = () => Math.min(top, roomFor(r, limits))
+  const film = h('canvas', { class: 'trim-film', 'aria-hidden': 'true' })
+  const before = h('div', { class: 'trim-off' })
+  const after = h('div', { class: 'trim-off after' })
+  const kept = h('div', { class: 'trim-keep' })
+  const head = h('i', { class: 'trim-play' })
+  const from = h('span', { class: 'trim-grip from', 'data-edge': 'start', role: 'slider', tabindex: '0', 'aria-label': words('videoGeneratorTrimStart', 'Start of the part to use') })
+  const to = h('span', { class: 'trim-grip to', 'data-edge': 'end', role: 'slider', tabindex: '0', 'aria-label': words('videoGeneratorTrimEnd', 'End of the part to use') })
+  const rail = h('div', { class: 'trim-rail' }, film, before, after, kept, head, from, to)
+  const bar = h('div', { class: 'trim', title: words('videoGeneratorTrimRange', (v) => `Each clip can be ${v.min} to ${v.max} seconds, ${v.total} seconds in all`, { min, max: limits.clip[1], total: limits.total }) }, rail)
+  const length = h('span')
+  const span = h('span')
+  const note = h('p', { class: 'trim-note' }, length, span)
+  const at = (s) => `${(s / r.duration) * 100}%`
+  function draw() {
+    const max = most()
+    kept.style.left = from.style.left = before.style.width = at(r.from)
+    kept.style.width = at(r.to - r.from)
+    to.style.left = after.style.left = at(r.to)
+    length.replaceChildren(h('b', {}, secondsWord(lengthOf(r).toFixed(1))), ` ${words('videoGeneratorSelected', 'selected')}`)
+    span.textContent = `${clock(r.from)} – ${clock(r.to)}`
+    for (const [grip, lo, hi, now] of [[from, Math.max(0, r.to - max), r.to - min, r.from], [to, r.from + min, Math.min(top, r.from + max), r.to]]) {
+      grip.setAttribute('aria-valuemin', tenth(lo).toFixed(1))
+      grip.setAttribute('aria-valuemax', tenth(hi).toFixed(1))
+      grip.setAttribute('aria-valuenow', now.toFixed(1))
+      grip.setAttribute('aria-valuetext', clock(now))
+    }
+  }
+  function moveEdge(edge, t) {
+    const max = most()
+    if (edge === 'start') r.from = tenth(Math.min(r.to - min, Math.max(r.to - max, 0, t)))
+    else r.to = tenth(Math.max(r.from + min, Math.min(r.from + max, top, t)))
+  }
+  function moveSpan(start) {
+    const len = lengthOf(r)
+    r.from = tenth(Math.max(0, Math.min(top - len, start)))
+    r.to = tenth(r.from + len)
+  }
+  function changed(edge) {
+    draw()
+    seekPreview(player, edge === 'end' ? Math.max(r.from, r.to - 1) : r.from)
+  }
+  let drag = null
+  const timeAt = (e) => {
+    const box = rail.getBoundingClientRect()
+    return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * r.duration
+  }
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return
+    const t = timeAt(e)
+    const grip = e.target.closest('.trim-grip')?.dataset.edge
+    if (grip) drag = { edge: grip, from: t - (grip === 'start' ? r.from : r.to), played: !player.paused }
+    else if (t >= r.from && t <= r.to) drag = { span: true, from: t - r.from, played: !player.paused }
+    else {
+      drag = { edge: Math.abs(t - r.from) <= Math.abs(t - r.to) ? 'start' : 'end', from: 0, played: !player.paused }
+      moveEdge(drag.edge, t)
+    }
+    bar.setPointerCapture(e.pointerId)
+    player.pause()
+    changed(drag.edge)
+  })
+  bar.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    const t = timeAt(e) - drag.from
+    if (drag.span) moveSpan(t)
+    else moveEdge(drag.edge, t)
+    changed(drag.edge)
+  })
+  const endDrag = () => {
+    if (!drag) return
+    const played = drag.played
+    drag = null
+    seekPreview(player, r.from)
+    if (played) player.play().catch(() => {})
+  }
+  bar.addEventListener('pointerup', endDrag)
+  bar.addEventListener('pointercancel', endDrag)
+  bar.addEventListener('keydown', (e) => {
+    const edge = e.target.dataset?.edge
+    if (!edge) return
+    const now = edge === 'start' ? r.from : r.to
+    const step = e.shiftKey ? 1 : 0.1
+    const next = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step, PageDown: now - 1, PageUp: now + 1, Home: 0, End: r.duration }[e.key]
+    if (next == null) return
+    e.preventDefault()
+    moveEdge(edge, next)
+    changed(edge)
+  })
+  let following = false
+  function follow() {
+    if (!drag) {
+      if (player.currentTime >= r.to || player.currentTime < r.from - 0.3) player.currentTime = r.from
+      head.style.left = at(player.currentTime)
+    }
+    following = !player.paused && player.isConnected
+    if (following) requestAnimationFrame(follow)
+  }
+  player.addEventListener('playing', () => { if (!following) { following = true; requestAnimationFrame(follow) } })
+  player.addEventListener('seeked', () => { head.style.left = at(player.currentTime) })
+  const sized = new ResizeObserver(() => (film.isConnected ? drawStrip(film, r) : sized.disconnect()))
+  sized.observe(film)
+  fitSpan(r, limits)
+  draw()
+  return { bar, note }
+}
+function soundButton(r) {
+  const label = words('videoGeneratorUseSound', "Use this video's sound")
+  const button = dsButton({ variant: 'textonly', size: 'icon-sm', tooltip: label, 'aria-label': label, 'data-track': 'reference-sound' })
+  const draw = () => { button.setAttribute('aria-pressed', String(r.sound)); button.replaceChildren(icon(r.sound ? 'sound' : 'mute', 14)) }
+  button.addEventListener('click', () => { r.sound = !r.sound; draw() })
+  draw()
+  return button
+}
+function clipField(r) {
+  const limits = refLimits()
+  const tag = tagOf(r)
+  const video = r.kind === 'video'
+  const player = video ? h('video', { src: r.url, loop: '', playsinline: '', autoplay: '', controls: '', 'aria-label': tag }) : h('audio', { src: r.url, controls: '', 'aria-label': tag })
+  if (video) player.muted = true
+  const input = h('input', { type: 'file', accept: `${r.kind}/*`, hidden: '', 'data-stage-skip': '' })
+  input.addEventListener('change', () => { const file = input.files?.[0]; input.value = ''; if (file) replaceRef(r, file, chooseFor(r)) })
+  const actions = mediaActions({
+    label: tag,
+    replaceKey: video ? 'importNewVideo' : 'videoGeneratorNewAudio',
+    replaceTitle: video ? copy('importNewVideo', {}, 'Import a new video') : words('videoGeneratorNewAudio', 'Import a new audio file'),
+    onReplace: () => input.click(),
+    onRemove: () => removeRef(r)
+  })
+  const head = h('div', { class: 'field-head' }, h('div', { class: 'label' }, tag), actions)
+  if (video && r.heard) actions.prepend(soundButton(r))
+  const shown = h('div', { class: video ? 'media-shown' : 'sound-shown' }, player)
+  takeDrops(shown, ([file]) => replaceRef(r, file, chooseFor(r)))
+  const trim = trimBar(r, limits, player)
+  return h('div', { class: 'media-field' }, head, input, shown, trim.bar, trim.note, video ? h('p', { class: 'media-caption' }, `${r.w} × ${r.h}`) : null)
+}
+function imageField(r) {
+  return mediaField({ label: tagOf(r), shown: r, accept: 'image/*', onRemove: () => removeRef(r), onFiles: ([file]) => replaceRef(r, file, chooseFor(r)) })
+}
+function addField(kind) {
+  const limits = refLimits()
+  const input = h('input', { type: 'file', accept: `${kind}/*`, multiple: '', 'data-stage-skip': '' })
+  input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; addRefs(files, kind) })
+  const zone = mediaZone({ input, kind, hint: REF_HINTS[kind](), onFiles: (files) => addRefs([...files], kind), onError: (text) => say(text, true), maxBytes: BYTES[kind] })
+  zone.title = kind === 'image'
+    ? words('videoGeneratorImportRefs', (v) => `Import up to ${v.max} reference images`, { max: limits.image })
+    : words('videoGeneratorImportClips', (v) => `Up to ${v.max}, each ${v.min} to ${v.most} seconds`, { max: limits[kind], min: limits.clip[0], most: limits.clip[1] })
+  if (kind === 'audio') zone.querySelector('.drop-hint svg')?.replaceWith(icon('audio', 20))
+  return mediaField({ label: REF_NAMES[kind](), zone })
+}
+
+const ADD_KEYS = KINDS.map((kind) => `add-${kind}`)
+const pickFile = () => $('tray').querySelector('.drop input[type="file"]')?.click()
+function openSlot(key) {
+  const same = state.open === key
+  state.open = same ? null : key
+  drawChips()
+  if (!same && typeof key === 'string' && !state[key]) pickFile()
+}
+function trayNow() {
+  const open = state.open
+  const limits = refLimits()
+  if (open === 'start' && !usesRefs()) return frameField('start')
+  if (open === 'end' && !usesRefs() && state.start && takesEnd()) return frameField('end')
+  if (ADD_KEYS.includes(open) && limits?.[open.slice(4)] && !state.start) return addField(open.slice(4))
+  if (refsNow().includes(open)) return open.kind === 'image' ? imageField(open) : clipField(open)
+  state.open = null
+  return null
+}
+const thumbOf = (item) => item.kind === 'image'
+  ? h('img', { class: 'pick-thumb', src: item.url, alt: '' })
+  : item.kind === 'video' ? h('video', { class: 'pick-thumb', src: item.url, preload: 'metadata', tabindex: '-1', 'aria-hidden': 'true' }) : icon('audio', 14)
+function chip({ key, kids, on, off, hint, onOpen, onRemove, name }) {
+  const open = dsButton({ variant: 'textonly', size: 'md', 'data-pick': key, onclick: off ? () => say(hint) : onOpen, ...(on ? { 'aria-pressed': 'true' } : {}), ...(off && hint ? { tooltip: hint } : {}) }, h('span', { class: 'pick-face' }, ...kids))
+  const removeLabel = words('videoGeneratorRemoveNamed', (v) => `Remove ${v.name}`, { name })
+  const remove = onRemove && !off ? dsButton({ variant: 'textonly', size: 'icon-sm', 'data-pick': key, tooltip: removeLabel, 'aria-label': removeLabel, onclick: onRemove }, icon('x', 12)) : null
+  return h('span', { class: `pick${off ? ' off' : ''}${remove ? '' : ' bare'}` }, open, remove)
+}
+function frameChip(slot, off = false) {
+  const item = state[slot]
+  const name = FRAME_NAMES[slot]()
+  return chip({
+    key: slot, kids: [item ? thumbOf(item) : icon('image', 14), h('span', {}, name)], on: state.open === slot, off, name,
+    hint: off ? words('videoGeneratorFramesOff', 'Not compatible with references. Remove them to add a first frame.') : '',
+    onOpen: () => openSlot(slot), onRemove: item ? () => clearFrame(slot) : null
+  })
+}
+const refChip = (r) => chip({ key: tagOf(r), kids: [thumbOf(r), h('span', {}, tagOf(r))], on: state.open === r, name: tagOf(r), onOpen: () => openSlot(r), onRemove: () => removeRef(r) })
+const addOpen = dsButton({ id: 'addOpen', size: 'md', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'data-track': 'add-reference' }, h('span', { class: 'pick-face' }, icon('plus', 14), h('span', { id: 'addWord' })))
+const addHold = h('span', { class: 'pick-hold' }, addOpen)
+const addPop = h('div', { class: 'model-pop', id: 'addPop', popover: 'auto', role: 'menu' })
+document.body.append(addPop)
+function openAdd(kind) {
+  addPop.hidePopover()
+  state.open = `add-${kind}`
+  drawChips()
+  pickFile()
+}
+const kindsOf = (limits) => KINDS.filter((kind) => limits?.[kind])
+function drawAddMenu() {
+  const limits = refLimits()
+  if (!limits) return
+  addHold.title = kindsOf(limits).length > 1 ? words('videoGeneratorAddHint', 'Add images, videos or audio for the model to follow') : words('videoGeneratorImportRefs', (v) => `Import up to ${v.max} reference images`, { max: limits.image })
+  addOpen.querySelector('#addWord').textContent = refsNow().length ? '' : words('videoGeneratorAdd', 'Add')
+  addOpen.setAttribute('aria-label', words('videoGeneratorAdd', 'Add'))
+  addPop.setAttribute('aria-label', words('videoGeneratorAddHint', 'Add images, videos or audio for the model to follow'))
+  addPop.replaceChildren(...kindsOf(limits).map((kind) => {
+    const count = `${countOf(kind)} / ${limits[kind]}`
+    const takes = kind === 'image' ? count : `${count} · ${words('videoGeneratorClipRange', (v) => `${v.min} to ${v.max} s each`, { min: limits.clip[0], max: limits.clip[1] })}`
+    return h('button', { type: 'button', class: 'model-item', role: 'menuitem', ...(refRefused(kind, limits) ? { disabled: '' } : {}), onclick: () => openAdd(kind) },
+      h('span', { class: 'ratio-shape' }, icon(kind, 16)), h('span', { class: 'model-words' }, h('span', { class: 'model-name' }, REF_NAMES[kind]()), h('span', { class: 'model-takes' }, takes)))
+  }))
+}
+const PLACEHOLDER = $('prompt').getAttribute('placeholder')
+function drawChips() {
+  const limits = refLimits()
+  const byRefs = usesRefs()
+  const kids = [frameChip('start', byRefs)]
+  if (state.start && !byRefs && takesEnd()) kids.push(h('span', { class: 'pick-arrow', 'aria-hidden': 'true' }, icon('arrow', 14)), frameChip('end'))
+  if (limits) kids.push(...refsNow().map(refChip), ...(state.start ? [] : [addHold]))
+  const tray = trayNow()
+  const row = $('chips')
+  const held = row.contains(document.activeElement) ? document.activeElement : null
+  row.replaceChildren(...kids)
+  if (held) {
+    const picks = [...row.querySelectorAll('[data-pick]')].filter((b) => b.dataset.pick === held.dataset.pick)
+    const same = held === addOpen ? null : picks.find((b) => b.getAttribute('aria-label') === held.getAttribute('aria-label')) ?? picks[0]
+    ;(same ?? (addOpen.isConnected ? addOpen : row.querySelector('button')))?.focus()
+  }
+  $('tray').hidden = !tray
+  $('tray').replaceChildren(...(tray ? [tray] : []))
+  drawAddMenu()
+  $('prompt').setAttribute('placeholder', byRefs ? words('videoGeneratorDescribeWith', (v) => `Describe your video using ${v.tags}`, { tags: refsNow().map(tagOf).join(', ') }) : words('videoGeneratorPromptPlaceholder', PLACEHOLDER))
+}
+function addDropped(files) {
+  const list = [...files]
+  if (!list.length) return
+  const single = list.length === 1 && kindOf(list[0]) === 'image'
+  if (!usesRefs() && (!refLimits() || single)) return setFrame(state.start && takesEnd() ? 'end' : 'start', list[0])
+  if (state.start) return say(words('videoGeneratorRefsOff', 'References cannot be combined with a first frame. Remove it to add them.'), true)
+  addRefs(list)
+}
+takeDrops($('chips'), addDropped)
+
+$('where').addEventListener('click', (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  state.where = b.dataset.where
+  if (byUser(e)) localStorage.setItem(WHERE_KEY, state.where)
+  pick('where', 'where', state.where)
+  $('localBox').hidden = state.where !== 'local' || !!desk
+  drawPlace()
+  drawSampling()
+  readSamplingNow()
+  drawPrice()
+  if (state.where === 'local' && !localReady && !desk) connect()
+})
+$('prompt').addEventListener('input', (e) => { state.prompt = e.target.value; keep(true) })
+$('clearPrompt').addEventListener('click', () => { state.prompt = ''; $('prompt').value = ''; keep(true); say('') })
+$('seconds').addEventListener('change', (e) => { state.seconds = Number(e.target.value); drawPrice(); keep() })
+$('quality').addEventListener('change', (e) => { state.quality = e.target.value; drawSize(); drawPrice(); keep() })
+$('turbo').addEventListener('click', () => { state.fast = !state.fast; drawTicks(); resetAdvanced(); drawMissing(); drawPrice(); keep() })
+$('enhance').addEventListener('click', () => { state.enhance = !state.enhance; drawTicks(); drawMissing(); drawPrice(); keep() })
+$('sound').addEventListener('change', (e) => { state.sound = e.target.checked; drawPrice(); keep() })
+$('seed').addEventListener('input', (e) => { state.seed = e.target.value.replace(/[^\d]/g, '').slice(0, 10) })
+$('seed').addEventListener('change', () => { $('seed').value = state.seed })
+$('steps').addEventListener('change', (e) => { state.steps = whole(e.target.value, 1, 50, 0); drawAdvanced(); drawPrice() })
+$('sampler').addEventListener('change', (e) => { state.sampler = e.target.value })
+$('scheduler').addEventListener('change', (e) => { state.scheduler = e.target.value; drawAdvanced(); drawPrice() })
+$('advReset').addEventListener('click', resetAdvanced)
+$('advBox').addEventListener('toggle', () => { if ($('advBox').open) readSamplingNow() })
+document.addEventListener('change', onBuildPick)
+const modelLogo = (m) => h('span', { class: 'model-logo', 'aria-hidden': 'true' }, logoOf(m) ? h('img', { src: logoOf(m), alt: '' }) : m.maker.slice(0, 1))
+const inputsOf = (m) => (m.end === 'no'
+  ? m.refs ? words('videoGeneratorTakesFirstRefs', 'First frame, references') : words('videoGeneratorTakesFirst', 'First frame')
+  : m.refs ? words('videoGeneratorTakesRefs', 'Frames, references') : words('videoGeneratorTakesFramesOnly', 'Frames'))
+const takesOf = (m) => [
+  inputsOf(m),
+  sizeName(m.sizes.at(-1)),
+  words('videoGeneratorSecondsRange', (v) => `${v.min}–${v.max} s`, { min: m.seconds[0], max: m.seconds[1] }),
+  m.local || isPartner(m.id) ? null : words('videoGeneratorTakesCloud', 'Cloud only')
+].filter(Boolean).join(' · ')
+const CATALOG = [...Object.values(MODELS).map((m) => ({ ...m, group: 'open' })), ...Object.values(PARTNER)]
+const GROUPS = [['open', 'videoGeneratorOpenModels', 'Open weight models'], ['partner', 'videoGeneratorPartnerModels', 'Partner models, on Comfy Cloud']]
+const searchWord = () => words('videoGeneratorSearchModels', 'Search models')
+const modelSearch = h('input', { type: 'text', class: 'ds-input', id: 'modelSearch', spellcheck: 'false', placeholder: searchWord(), 'aria-label': searchWord() })
+const modelList = h('div', { class: 'model-list', role: 'listbox', 'aria-label': words('videoGeneratorModel', 'Model') })
+const modelPop = h('div', { class: 'model-pop tall', id: 'modelPop', popover: 'auto' }, modelSearch, modelList)
+document.body.append(modelPop)
+function pickModel(id) {
+  modelPop.hidePopover()
+  if (id !== state.model) setModel(id)
+}
+function drawModelList() {
+  const now = modelOf(state.model)
+  const asked = String(modelSearch.value ?? '').trim().toLowerCase()
+  const found = CATALOG.filter((m) => !asked || `${shownName(m)} ${m.maker}`.toLowerCase().includes(asked))
+  const rows = GROUPS.flatMap(([group, key, english]) => {
+    const list = found.filter((m) => m.group === group)
+    return list.length ? [h('div', { class: 'model-group' }, words(key, english)), ...list.map((m) => h('button', { type: 'button', class: 'model-item', role: 'option', 'aria-selected': String(m.id === now.id), 'data-model': m.id, onclick: () => pickModel(m.id) },
+      modelLogo(m), h('span', { class: 'model-words' }, h('span', { class: 'model-line' }, h('span', { class: 'model-name' }, shownName(m)), m.tag === 'new' ? h('span', { class: 'tag model-tag' }, words('videoGeneratorTagNew', 'New')) : null), h('span', { class: 'model-takes', title: takesOf(m) }, takesOf(m))), h('span', { class: 'model-check' }, m.id === now.id ? icon('check', 16) : null)))] : []
+  })
+  modelList.replaceChildren(...(rows.length ? rows : [h('p', { class: 'model-none' }, words('videoGeneratorNoModels', 'No model with that name.'))]))
+}
+function drawModelMenu() {
+  const now = modelOf(state.model)
+  $('modelFace').replaceChildren(modelLogo(now), h('span', { class: 'model-name' }, shownName(now)), icon('chevron', 16))
+  modelSearch.setAttribute('placeholder', searchWord())
+  modelSearch.setAttribute('aria-label', searchWord())
+  drawModelList()
+}
+modelSearch.addEventListener('input', () => drawModelList())
+modelPop.addEventListener('keydown', (e) => {
+  const items = [...modelList.querySelectorAll('.model-item')]
+  const at = items.indexOf(document.activeElement)
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+  if (!items.length || (!step && (e.key !== 'Enter' || at >= 0))) return
+  e.preventDefault()
+  if (!step) return items[0].click()
+  items[at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length].focus()
+})
+function ratioShape(value) {
+  const [a, b] = value.split(':').map(Number)
+  const scale = 14 / Math.max(a, b)
+  const w = Math.max(5, a * scale)
+  const tall = Math.max(5, b * scale)
+  const box = document.createElement('template')
+  box.innerHTML = `<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="${((18 - w) / 2).toFixed(2)}" y="${((18 - tall) / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${tall.toFixed(2)}" rx="1.5"/></svg>`
+  return h('span', { class: 'ratio-shape' }, box.content.firstElementChild)
+}
+const ratioPop = h('div', { class: 'model-pop ratio-pop', id: 'ratioPop', popover: 'auto', role: 'listbox', 'aria-label': words('videoGeneratorRatio', 'Ratio') })
+document.body.append(ratioPop)
+function pickRatio(value) {
+  ratioPop.hidePopover()
+  if (value === state.ratio) return
+  state.ratio = value
+  drawSize()
+  drawPrice()
+  keep()
+}
+function drawRatioMenu() {
+  const shape = shapeNow()
+  const nameOf = (value) => { const name = SHAPES.find(([r]) => r === value)?.[1]; return name ? ratioWord(name) : '' }
+  const framed = framedNow()
+  const auto = framed || state.ratio === 'auto'
+  const follows = framed ? words('videoGeneratorRatioFramed', 'Set by your first frame') : leadNow() ? shapeName(shape) : words('videoGeneratorAutoNote', 'Follows your first image or video')
+  const choices = ['auto', ...(framed ? [] : ratiosOf(modelOf(state.model)))].map((value) => [value, nameOf(value)])
+  const picked = framed ? 'auto' : state.ratio
+  $('ratioFace').replaceChildren(ratioShape(shape), h('span', { class: 'model-name' }, auto ? nameOf('auto') : state.ratio), icon('chevron', 16))
+  $('ratioOpen').title = (auto ? `${nameOf('auto')} · ${follows}` : `${state.ratio} ${nameOf(state.ratio)}`).trim()
+  ratioPop.replaceChildren(...choices.map(([value, name]) => h('button', { type: 'button', class: 'model-item', role: 'option', 'aria-selected': String(value === picked), onclick: () => (framed ? ratioPop.hidePopover() : pickRatio(value)) },
+    ratioShape(value === 'auto' ? shape : value), h('span', { class: 'ratio-value' }, value === 'auto' ? name : value), h('span', { class: value === 'auto' ? 'ratio-name wraps' : 'ratio-name' }, value === 'auto' ? follows : name), h('span', { class: 'model-check', style: 'margin-left:auto' }, value === picked ? icon('check', 16) : null))))
+}
+function arrows(pop) {
+  pop.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') return pop.hidePopover()
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    const items = [...pop.querySelectorAll('.model-item:not(:disabled)')]
+    if (!step || !items.length) return
+    e.preventDefault()
+    const at = items.indexOf(document.activeElement)
+    items[at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length].focus()
+  })
+}
+arrows(ratioPop)
+arrows(addPop)
+function opens(button, pop, place, instead = () => false) {
+  let wasOpen = false
+  button.addEventListener('pointerdown', () => { wasOpen = pop.matches(':popover-open') })
+  button.addEventListener('click', () => {
+    if (wasOpen) { wasOpen = false; return }
+    if (instead()) return
+    pop.showPopover()
+    place(button.getBoundingClientRect())
+  })
+  pop.addEventListener('toggle', (e) => button.setAttribute('aria-expanded', String(e.newState === 'open')))
+}
+opens($('modelOpen'), modelPop, (at) => {
+  modelSearch.value = ''
+  drawModelList()
+  const top = at.bottom + 6
+  modelPop.style.top = `${top}px`
+  modelPop.style.left = `${at.left}px`
+  modelPop.style.width = `${Math.min(Math.max(at.width, 340), innerWidth - at.left - 8)}px`
+  modelPop.style.maxHeight = `${Math.max(200, innerHeight - top - 12)}px`
+  modelList.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  modelSearch.focus()
+})
+opens($('ratioOpen'), ratioPop, (at) => {
+  const top = at.bottom + 6
+  ratioPop.style.top = `${top}px`
+  ratioPop.style.left = `${at.left}px`
+  ratioPop.style.width = `${Math.max(at.width, 230)}px`
+  ratioPop.style.maxHeight = `${Math.max(160, innerHeight - top - 12)}px`
+  ratioPop.querySelector('[aria-selected="true"]')?.focus()
+})
+opens(addOpen, addPop, (at) => {
+  addPop.style.top = `${at.bottom + 6}px`
+  addPop.style.left = `${Math.max(8, Math.min(at.left, innerWidth - 248))}px`
+  addPop.style.width = '240px'
+  addPop.querySelector('.model-item:not(:disabled)')?.focus()
+}, () => {
+  const limits = refLimits()
+  const kinds = kindsOf(limits)
+  if (kinds.length !== 1) return false
+  const full = refRefused(kinds[0], limits)
+  if (full) say(full, true)
+  else openAdd(kinds[0])
+  return true
+})
+$('connect').addEventListener('click', connectPressed)
+$('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
+
+const sentRatio = (t) => (ratiosOf(modelOf(t.model)).includes(t.ratio) ? t.ratio : ratiosOf(modelOf(t.model))[0])
+const graphOf = (t, names) => isPartner(t.model)
+  ? partnerVideoGraph({ model: t.model, prompt: t.prompt, ratio: sentRatio(t), size: t.quality, seconds: t.seconds, sound: t.sound !== false, seed: t.seedUsed, start: names.start, end: names.end, refs: names.refs.map((r) => r.name) })
+  : buildGraph({ model: t.model, where: t.where, fast: !!t.fast, enhance: !!t.enhance, steps: t.steps, sampler: t.sampler, scheduler: t.scheduler, prompt: t.prompt, width: t.w, height: t.hgt, seconds: t.seconds, seed: t.seedUsed, start: names.start, end: names.end, refs: names.refs })
+const MAX_SEED = 2 ** 31
+const specOf = (r) => (r.kind === 'image' ? { kind: r.kind } : { kind: r.kind, length: lengthOf(r), sound: r.kind === 'video' && r.sound })
+const listedRefs = (t) => t.refList ?? Array.from({ length: t.refCount ?? 0 }, () => ({ kind: 'image' }))
+const framesNow = () => (usesRefs() ? { start: null, end: null } : { start: state.start, end: state.start && takesEnd() ? state.end : null })
+function planNow() {
+  const m = modelOf(state.model)
+  const refs = refsNow()
+  const frames = framesNow()
+  const shape = shapeNow()
+  const auto = state.ratio === 'auto' || framedNow()
+  const ratio = auto ? shapeName(shape) : shape
+  const [w, hgt] = isPartner(m.id) ? [Math.round(numberOf(shape) * 1000), 1000] : sizeOf(m.id, shape, state.quality)
+  const fast = fastNow()
+  const set = settingsNow()
+  return {
+    kind: 'video', prompt: state.prompt.trim(), model: m.id, fast, enhance: m.enhance !== null && state.enhance, sound: m.sound !== 'switch' || state.sound,
+    mode: refs.length ? 'refs' : frames.start || frames.end ? 'frames' : 'text', hasStart: !!frames.start, hasEnd: !!frames.end, refCount: refs.length, refList: refs.map(specOf),
+    ratio, auto, quality: state.quality, w, hgt, seconds: state.seconds, seed: state.seed, seedUsed: state.seed === '' ? Math.floor(Math.random() * MAX_SEED) : Number(state.seed) % MAX_SEED,
+    steps: schedulerNow(set) === TUNED ? 0 : state.steps || set.steps, sampler: state.sampler || set.sampler, scheduler: schedulerNow(set)
+  }
+}
+const inputsNow = () => ({ ...framesNow(), refs: refsNow().map((r) => ({ ...r })) })
+
+let priceTurn = 0
+async function drawPrice() {
+  const turn = ++priceTurn
+  const m = modelOf(state.model)
+  const partner = isPartner(m.id)
+  $('where').dataset.partnerModel = partner ? m.name : ''
+  if (state.where === 'local') { $('goPrice').textContent = partner ? '' : words('videoGeneratorFree', '· free'); $('goPrice').title = ''; return }
+  const plan = planNow()
+  const workflow = partner ? graphOf({ ...plan, prompt: plan.prompt || '-' }, { start: plan.hasStart ? 'start.png' : null, end: plan.hasEnd ? 'end.png' : null, refs: plan.refList.map((_, i) => ({ name: `ref-${i + 1}.png` })) }) : {}
+  const est = await (partner ? priceWhole([{ workflow, gpu: 0, hints: { gen: { units: plan.seconds } } }], [workflow.gen.class_type]) : priceRun([{ workflow, gpu: gpuSeconds(plan) }])).catch(() => null)
+  if (turn !== priceTurn) return
+  const known = est && est.hi > 0
+  $('goPrice').textContent = known ? `✦ ${credits(est.lo).toLocaleString()}` : ''
+  $('goPrice').title = known ? `${creditsText(est)} ${dollarsText(est)} ${words('videoGeneratorRoughPrice', 'A rough estimate.')}` : ''
+}
+
+const results = localResults([{ blob: 'video', file: 'file' }])
+const takeDb = takeStore(APP, { stored: results.stored })
+const saveTake = (t) => takeDb.save(t)
+const allTakes = async () => results.fill(await takeDb.all())
+const dropTake = (t) => takeDb.drop(t)
+
+const filesOfTake = (t) => t.files ?? (typeof t.sent === 'number' ? t.sent : 0)
+const STAGES = [
+  { id: 'models', label: () => copy('removeBackgroundGettingModel') },
+  { id: 'send', label: (t) => (listedRefs(t).some((r) => r.kind !== 'image') ? words('videoGeneratorSendingFiles', 'Sending your files') : filesOfTake(t) > 1 ? words('videoGeneratorSendingMany', 'Sending your images') : words('videoGeneratorSending', 'Sending your image')) },
+  { id: 'queue', label: (t) => copy(t.where === 'cloud' ? 'stageWaitingCloud' : 'productSwapWaitingLocal') },
+  { id: 'load', label: (t) => words('videoGeneratorLoading', (v) => `Loading ${v.model}`, { model: shownName(modelOf(t.model)) }) },
+  { id: 'draw', label: () => words('videoGeneratorMaking', 'Making your video') },
+  { id: 'fetch', label: () => copy('stageGettingResult') }
+]
+const labelOf = (x, t) => (typeof x.label === 'function' ? x.label(t) : x.label)
+const stagesOf = (t) => [...startStages(t), ...STAGES.filter((x) => (x.id !== 'models' || t.needs?.length) && (x.id !== 'send' || t.mode !== 'text') && (x.id !== 'load' || !isPartner(t.model)))]
+const begunStage = (t) => (isPartner(t.model) ? 'draw' : 'load')
+const order = (t, id) => stagesOf(t).findIndex((x) => x.id === id)
+const active = runs.active
+const wakes = new Map()
+function move(t, stage, at = Date.now()) {
+  if (order(t, stage) <= order(t, t.stage)) return
+  t.times ??= {}
+  for (const x of stagesOf(t).slice(order(t, t.stage) + 1, order(t, stage))) t.times[x.id] ??= at
+  t.times[stage] = at
+  t.stage = stage
+  t.note = ''
+  t.real = null
+  if (stage !== 'fetch' && stage !== 'models') t.bytes = null
+  saveTake(t).catch(() => {})
+}
+function cloudTimes(t, s) {
+  t.times ??= {}
+  if (s.createdAt && order(t, t.stage) >= order(t, 'queue')) t.times.queue = s.createdAt
+  if (s.startedAt && order(t, t.stage) >= order(t, begunStage(t))) t.times[begunStage(t)] = s.startedAt
+}
+const PLAN_KEYS = ['kind', 'prompt', 'model', 'fast', 'enhance', 'sound', 'mode', 'hasStart', 'hasEnd', 'refCount', 'ratio', 'auto', 'quality', 'w', 'hgt', 'seconds', 'seed', 'seedUsed', 'steps', 'sampler', 'scheduler']
+function retryOf(t) {
+  const kept = t.inputs ?? { start: null, end: null, refs: [] }
+  const sent = (x) => (x ? { ...x, kind: x.kind ?? 'image', ext: (x.name.match(/\.(\w+)$/)?.[1] ?? EXTS[x.kind ?? 'image']).toLowerCase(), pieces: {} } : null)
+  return { plan: { ...Object.fromEntries(PLAN_KEYS.map((key) => [key, t[key]])), refList: listedRefs(t) }, inputs: { start: sent(kept.start), end: sent(kept.end), refs: kept.refs.map(sent) } }
+}
+function cloudOffer(t) {
+  if (!t.prompt || !knownModel(t.model)) return null
+  const ask = retryOf(t)
+  return { restore: async () => ((await again(t)) ? ask : null), run: (same) => startRun('cloud', same), cloud }
+}
+const askNow = () => ({ plan: planNow(), inputs: inputsNow() })
+function fail(t, error, pay, cause) {
+  if (t.stopping) Object.assign(t, { stopped: true, endedAt: Date.now() })
+  Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
+  finish(t)
+}
+const unsaved = new Map()
+async function allShown() {
+  const [stored, owner] = await Promise.all([allTakes().catch(() => []), takeOwner().catch(() => null)])
+  const kept = [...unsaved.values()].filter((t) => !t.owner || t.owner === owner)
+  return [...kept, ...stored.filter((t) => !kept.some((k) => k.id === t.id))]
+}
+async function finish(t) {
+  runs.end(t)
+  wakes.get(t.id)?.()
+  wakes.delete(t.id)
+  try {
+    await saveTake(t)
+    if (t.owner) unsaved.delete(t.id)
+    else unsaved.set(t.id, t)
+  } catch {
+    unsaved.set(t.id, t)
+  }
+  drawBusy()
+  drawHistory()
+}
+
+const cloudLive = cloud.live
+  ? runs.socket((owner, mine) => openLive(async () => {
+      const auth = await runs.auth()
+      return auth.kind === 'account' ? { cloud: auth.cloud, token: auth.headers.Authorization.slice(7) } : null
+    }, (runId, e) => onLive(runId, e, mine())))
+  : null
+const AFTER_SAMPLING = ['frames', 'sound', 'video', 'save']
+function onLive(runId, e, running = [...active.values()]) {
+  const t = running.find((x) => x.runId === runId)
+  if (!t || t.state !== 'waiting') return
+  const passes = passesOf(t.graph)
+  if (e.kind === 'note' && t.stage === 'queue') t.note = e.text
+  if (e.kind === 'start') move(t, begunStage(t))
+  if (e.kind === 'node' && e.node) {
+    move(t, passes.includes(e.node) || AFTER_SAMPLING.includes(e.node) ? 'draw' : begunStage(t))
+    if (e.node === 'write') t.note = words('videoGeneratorWriting', 'writing the prompt')
+    if (AFTER_SAMPLING.includes(e.node)) { t.real = 1; t.note = words('videoGeneratorSaving', 'putting the video together') }
+  }
+  if (e.kind === 'progress' && passes.includes(e.node) && e.max > 1) {
+    move(t, 'draw')
+    t.real = (passes.indexOf(e.node) + e.value / e.max) / passes.length
+    t.note = ''
+  }
+  if (e.kind === 'success') wakes.get(t.id)?.()
+  if (e.kind === 'error') fail(t, readable(e.text) || copy('removeBackgroundRunFailed'), undefined, e.cause)
+  drawLive(t)
+}
+
+async function stopRun(t) {
+  if (!t.runId) return
+  try {
+    if (t.where === 'cloud') {
+      if (bridge) await bridge.cancelRun?.(t.runId)
+      else await cloudApi.request(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    } else {
+      await local('/queue', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delete: [t.runId] }) })
+      await local('/interrupt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt_id: t.runId }) })
+    }
+  } catch {}
+}
+async function stopTake(t) {
+  if (t.state !== 'waiting') return
+  t.stopping = true
+  if (t.inLine) {
+    runs.end(t)
+    await dropTake(t)
+    liveCards.delete(t.id)
+    drawBusy()
+    return drawHistory()
+  }
+  cancelStart(desk, t, active.values())
+  await stopRun(t)
+  if (t.state === 'waiting') fail(t, copy('removeBackgroundStopped'))
+}
+
+function drawBusy() {
+  const panel = document.querySelector('.panel')
+  panel.classList.toggle('busy', active.size > 0)
+  panel.dataset.runs = String(active.size)
+  lockLocal()
+}
+let localStarting = 0
+function lockLocal() {
+  const going = localStarting > 0 || [...active.values()].some((t) => t.where === 'local')
+  for (const id of ['addr', 'connect']) $(id).disabled = going
+}
+
+const keptInputs = (inputs) => ({
+  start: inputs.start ? { blob: inputs.start.blob, name: inputs.start.name } : null,
+  end: inputs.end ? { blob: inputs.end.blob, name: inputs.end.name } : null,
+  refs: inputs.refs.map((r) => ({ blob: r.blob, name: r.name, kind: r.kind, from: r.from, to: r.to, sound: r.sound }))
+})
+async function pieceOf(r) {
+  if (r.kind !== 'video' || assetRef(r.blob) || r.duration - (r.to - r.from) <= 1) return { file: r, start: r.from ?? 0 }
+  const key = `${r.from}-${r.to}`
+  if (!r.pieces[key]) {
+    const cut = await cutPart(r.blob, r.from, r.to).catch(() => null)
+    r.pieces[key] = cut && cut.blob.size < r.blob.size * 0.9 ? { file: { blob: cut.blob, ext: cut.ext }, start: Math.round(cut.offset * 1000) / 1000 } : { file: r, start: r.from }
+  }
+  return r.pieces[key]
+}
+async function sendInputs(take, inputs, runner, job) {
+  const pieces = []
+  for (const r of inputs.refs) pieces.push(await pieceOf(r))
+  const list = [['start', inputs.start], ['end', inputs.end], ...pieces.map((piece, i) => [`ref-${i + 1}`, piece.file])].filter(([, image]) => image)
+  const total = list.reduce((n, [, image]) => n + image.blob.size, 0)
+  let sent = 0
+  const names = {}
+  for (const [key, image] of list) {
+    if (!job.live || take.stopping) return null
+    if (take.where === 'local' && image.blob.size > LOCAL_SEND_BYTES && !assetRef(image.blob)) throw new Error(words('videoGeneratorTooBigLocal', 'That file is too large to send to this computer. Use a shorter part of it.'))
+    take.bytes = runner.live ? { done: sent, total } : null
+    drawLive(take)
+    names[key] = await job.hold(inputValue(image.blob, take.where, () => runner.upload(image.blob, `${APP}-${take.id}-${key}.${image.ext}`)))
+    sent += image.blob.size
+  }
+  return { start: names.start ?? null, end: names.end ?? null, refs: inputs.refs.map((r, i) => ({ ...specOf(r), name: names[`ref-${i + 1}`], start: pieces[i].start })) }
+}
+
+async function start(plan, where, inputs) {
+  const pressed = Date.now()
+  const mine = where === 'local' ? others : era
+  const moved = () => mine !== (where === 'local' ? others : era)
+  let boot = null
+  let opened = null
+  if (where === 'local' && desk) {
+    try {
+      boot = await startPlan(desk, () => runs.localBusy())
+      if (!boot.boot) opened = await openDesk(boot.local)
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (where === 'local' && !desk && !localReady) { connect(); return say(words('videoGeneratorConnectFirst', 'Connecting to your ComfyUI. Press Generate once it says Connected.'), true) }
+  let needs = []
+  if (where === 'local' && !boot?.boot) {
+    try {
+      needs = await checkLocal({ ...plan, where })
+    } catch (err) {
+      return say(err.message, true)
+    }
+  }
+  if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: needs.map((m) => m.name).join(', ') }), true)
+  const fresh = !!boot?.boot && (!!boot.installing || !!boot.setup)
+  const asking = fresh ? filesFor(plan) : needs
+  if (asking.length && !(await askDownload(asking, modelOf(plan.model)))) return say(downloadSkipped(), true)
+  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  if (where === 'cloud' && customSampling(plan)) await readCloudSampling()
+  say(fitSampling(plan, where === 'local' && desk ? opened : sampling[where]))
+  if (moved()) return
+  if (runs.startedSince(pressed)) return showTab('history')
+  const runner = where === 'cloud' ? cloud : here
+  const take = {
+    ...plan, id: `take-${Date.now().toString(36)}`, created: Date.now(), where, inputs: keptInputs(inputs), files: plan.refCount + (plan.hasStart ? 1 : 0) + (plan.hasEnd ? 1 : 0),
+    needs, agreed: asking.length > 0, boot: !!boot?.boot, warm: !!boot?.warm, setup: !!boot?.setup, installing: !!boot?.installing, setupBytes: boot?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+  }
+  take.stage = stagesOf(take)[0].id
+  take.times = { [take.stage]: Date.now() }
+  active.set(take.id, take)
+  try {
+    await saveTake(take)
+  } catch {
+    runs.end(take)
+    drawBusy()
+    return say(words('videoGeneratorNotSaved', 'This run could not be saved, so it was not started. Try again.'), true)
+  }
+  if (moved()) {
+    runs.end(take)
+    await dropTake(take).catch(() => {})
+    drawBusy()
+    return drawHistory()
+  }
+  const job = runs.follow(take)
+  drawBusy()
+  showTab('history')
+  await drawHistory()
+  const next = () => (take.mode === 'text' ? 'queue' : 'send')
+  try {
+    if (!(await runs.turn(take, boot?.ask?.build)) || take.stopping || !job.live) return
+    take.times = { [take.stage]: Date.now() }
+    if (take.boot) {
+      const stopEarly = take.installing && take.agreed ? downloadWhileInstalling(desk, filesFor(take), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
+      const started = await startDesk(desk, {
+        ask: boot.ask,
+        onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
+        onStart: () => { if (take.state === 'waiting') move(take, 'start') }
+      }).finally(stopEarly)
+      if (take.stopping || !job.live) return
+      const swapped = fitSampling(take, await openDesk(started))
+      if (take.stopping || !job.live) return
+      if (swapped) say(swapped)
+      take.needs = await checkLocal(take)
+      if (take.needs.length && !take.agreed && !(await askDownload(take.needs, modelOf(take.model)))) throw new Error(downloadSkipped())
+      if (take.stopping || !job.live) return
+      move(take, take.needs.length ? 'models' : next())
+    }
+    if (take.needs.length) {
+      if (typeof desk.localDownload !== 'function') throw new Error(copy('removeBackgroundUpdateDesktopModel'))
+      await getModels(take, () => !take.stopping && job.live)
+      if (take.stopping || !job.live) return
+      move(take, next())
+    }
+    if (!job.live) return
+    if (where === 'local') take.place = placeNow()
+    let names = { start: null, end: null, refs: [] }
+    if (take.mode !== 'text') {
+      names = await sendInputs(take, inputs, runner, job)
+      if (!names || take.stopping) return
+    }
+    take.graph = graphOf(take, names)
+    move(take, 'queue')
+    const live = where === 'cloud' ? cloudLive?.() : localLive
+    track('run_started', { where: take.where, model: take.model, seconds: take.seconds })
+    take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(NAME, comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
+    if (take.stopping) return stopRun(take)
+    await saveTake(take).catch(() => unsaved.set(take.id, take))
+    if (await job.mine()) watch(take, job)
+  } catch (err) {
+    if (take.stopping || !(await job.mine())) return
+    fail(take, err.message, err.pay)
+    say(err.message, true)
+    if (!desk && (err.blocked || err.off)) showHelp(err)
+  }
+}
+
+const outside = (rule, list) => !!rule && list.some((p) => p?.w > 0 && p?.h > 0 && (Math.min(p.w, p.h) < rule.side || (rule.wide && (rule.strict ? Math.max(p.w / p.h, p.h / p.w) >= rule.wide : Math.max(p.w / p.h, p.h / p.w) > rule.wide))))
+function sizeRule(m, rule) {
+  const values = { model: m.name, side: rule.side, wide: rule.wide }
+  if (!rule.wide) return words('videoGeneratorImageSmall', (v) => `${v.model} takes images at least ${v.side} px on each side. Pick a larger image.`, values)
+  return rule.strict
+    ? words('videoGeneratorImageRuleUnder', (v) => `${v.model} takes images at least ${v.side} px on each side, and less than ${v.wide} times as wide as tall or as tall as wide. Pick another image.`, values)
+    : words('videoGeneratorImageRule', (v) => `${v.model} takes images at least ${v.side} px on each side, and no more than ${v.wide} times as wide as tall or as tall as wide. Pick another image.`, values)
+}
+function limitProblem(m, plan, inputs) {
+  if (m.promptMost && plan.prompt.length > m.promptMost) return words('videoGeneratorPromptLong', (v) => `${v.model} takes a prompt of up to ${v.max} characters. Yours has ${v.now}.`, { model: m.name, max: m.promptMost.toLocaleString(), now: plan.prompt.length.toLocaleString() })
+  if (outside(m.frame, [inputs.start, inputs.end])) return sizeRule(m, m.frame)
+  if (outside(m.ref, inputs.refs.filter((r) => r.kind === 'image'))) return sizeRule(m, m.ref)
+  return ''
+}
+$('go').addEventListener('click', () => startRun())
+async function startRun(where = state.where, retry = null) {
+  const { plan, inputs } = retry ?? askNow()
+  const m = modelOf(plan.model)
+  if (!plan.prompt) return say(words('videoGeneratorWriteFirst', 'Write a prompt first.'), true)
+  const over = limitProblem(m, plan, inputs)
+  if (over) return say(over, true)
+  if (plan.mode === 'refs' && !plan.refList.some((r) => r.kind !== 'audio')) return say(words('videoGeneratorNeedsPicture', 'Add an image or a video too. Audio alone is not enough.'), true)
+  if (where === 'local' && !m.local) return say(cloudOnlyNote(m), true)
+  const held = where === 'local' && !desk
+  if (held) {
+    localStarting += 1
+    lockLocal()
+  }
+  try {
+    await start(plan, where, inputs)
+  } finally {
+    if (held) {
+      localStarting -= 1
+      lockLocal()
+    }
+  }
+}
+
+async function keepRun(t, change) {
+  await takeDb.update(t, (saved) => {
+    if (saved.state !== 'waiting' || saved.runId) return false
+    Object.assign(saved, change)
+    return true
+  })
+  await drawHistory()
+}
+const lateRun = (t) => ({
+  keep: (runId) => keepRun(t, { runId, graph: t.graph, sent: true, ...(t.place ? { place: t.place } : {}) }),
+  fail: (err) => keepRun(t, { state: 'failed', error: err.message, pay: err.pay, failedAt: t.stage }),
+  stop: (runId) => stopRun({ ...t, runId })
+})
+const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
+const writtenOf = (text, node) => (text?.[node] ?? []).find((x) => typeof x === 'string' && x.trim())?.trim() ?? ''
+async function watch(take, job) {
+  if (!take.runId) return
+  job ??= runs.follow(take)
+  if (!job) return
+  drawBusy()
+  const runner = take.where === 'cloud' ? cloud : here
+  let misses = 0
+  while (job.live && take.state === 'waiting') {
+    if (take.where === 'local' && take.stage === 'queue') take.line = await queueLine(local, take.runId, 'video')
+    await nap(take, 2500)
+    if (!job.live || take.state !== 'waiting') break
+    let fetching = false
+    try {
+      const s = await job.hold(runner.status(take.runId))
+      if (s?.startedAt && order(take, take.stage) < order(take, begunStage(take))) move(take, begunStage(take), s.startedAt)
+      if (s) cloudTimes(take, s)
+      const r = await job.hold(runner.poll(take.runId))
+      if (r.state === 'waiting') misses = 0
+      if (r.state === 'failed') { fail(take, r.error, undefined, r.cause); break }
+      if (r.state === 'done') {
+        const file = r.files.find((f) => f.node === OUT_NODE)
+        if (!file) { fail(take, copy('removeBackgroundNoFile')); break }
+        if (take.stage !== 'fetch') misses = 0
+        move(take, 'fetch')
+        fetching = true
+        const video = await job.hold(runner.fetch(file, (done, total) => {
+          take.bytes = { done, total: total || done }
+          drawLive(take)
+        }))
+        Object.assign(take, { state: 'done', video, name: file.filename, file: take.where === 'local' ? localFile(file, video) : null, enhanced: writtenOf(r.text, 'enhanced'), finished: Date.now() })
+        if (take.where === 'cloud') keepInAccount(take.runId)
+      }
+    } catch (err) {
+      if (!job.live) return
+      if (err.step === 'sign_in' || err.blocked || err.off) { fail(take, err.message); break }
+      if ((fetching || take.where === 'local') && ++misses >= FETCH_TRIES) { fail(take, fetching ? fetchFailed(take.where) : localRunLost()); break }
+    }
+  }
+  if (job.live && take.state !== 'waiting' && active.has(take.id)) await finish(take)
+}
+
+async function keepInAccount(runId) {
+  if (bridge) return
+  try {
+    const res = await cloudApi.request(`/jobs/${runId}/assets?limit=10`)
+    for (const a of (await res.json()).assets ?? [])
+      await cloudApi.request(`/assets/${a.id}/tags`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tags: [`app:${APP}`] }) })
+  } catch {}
+}
+
+const mmss = (s) => s < 60 ? `${Math.max(0, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`
+const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`
+const LOCAL_SLOWER = 4
+function expectOf(t) {
+  const load = loadSeconds(t)
+  const draw = makeSeconds(t)
+  if (t.where === 'cloud') return { send: 2 + filesOfTake(t), queue: 5, load, draw, fetch: 4 }
+  return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1, queue: 2, load: load * 2, draw: draw * LOCAL_SLOWER, fetch: 2 }
+}
+function progressOf(t, now = Date.now()) {
+  const stages = stagesOf(t)
+  const since = (now - (t.times?.[t.stage] ?? now)) / 1000
+  const expect = expectOf(t)
+  expect.queue = queueExpect(t, expect.queue, now)
+  const rows = stages.map((x, i) => {
+    const cur = order(t, t.stage)
+    if (i < cur) {
+      const from = t.times?.[x.id], to = t.times?.[stages[i + 1].id]
+      return { ...x, state: 'done', frac: 1, took: from && to && to >= from ? (to - from) / 1000 : null }
+    }
+    if (i > cur) return { ...x, state: 'todo', frac: 0 }
+    if ((x.id === 'fetch' || x.id === 'models' || x.id === 'send') && t.bytes?.total) return { ...x, state: 'on', frac: t.bytes.done / t.bytes.total, detail: [t.note, copy('removeBackgroundBytesOf', { done: kb(t.bytes.done), total: kb(t.bytes.total) })].filter(Boolean).join(' · ') }
+    if ((x.id === 'draw' || x.id === 'setup') && t.real != null) return { ...x, state: 'on', frac: Math.min(t.real, 0.99), detail: t.note }
+    const q = x.id === 'queue' && queueRow(t, expect.queue, now)
+    if (q) return { ...x, ...q }
+    const e = expect[x.id]
+    const frac = since < e ? 0.95 * (since / e) : 0.95 + 0.04 * (1 - Math.exp(-(since - e) / 30))
+    const detail = [t.note, since < e ? copy('removeBackgroundUsually', { time: mmss(e) }) : copy('removeBackgroundSoFar', { time: mmss(since) })].filter(Boolean).join(' · ')
+    return { ...x, state: 'on', frac, estimate: true, detail }
+  })
+  const weights = stages.map((x) => expect[x.id])
+  const all = weights.reduce((a, b) => a + b, 0)
+  return {
+    rows,
+    frac: rows.reduce((n, r, i) => n + r.frac * weights[i], 0) / all,
+    left: rows.reduce((n, r, i) => n + (1 - r.frac) * weights[i], 0),
+    elapsed: (now - t.created) / 1000
+  }
+}
+const stageIds = (t) => stagesOf(t).map((x) => x.id).join()
+const stageList = (t) => h('ol', { class: 'stages', 'data-ids': stageIds(t) }, ...stagesOf(t).map((x) => h('li', { 'data-stage': x.id },
+  h('span', { class: 'dot' }), h('span', {}, labelOf(x, t)), h('span', { class: 'dt' }), h('div', { class: 'bar' }, h('i')))))
+const liveCards = new Map()
+function liveCard(t) {
+  let card = liveCards.get(t.id)
+  if (card) return card
+  const title = t.where === 'cloud' ? words('videoGeneratorLiveCloud', 'Generating on Comfy Cloud') : words('videoGeneratorLiveLocal', 'Generating on your computer')
+  card = h('figure', { class: 'card live' },
+    h('div', { class: 'live-head' }, h('b', {}, title), h('span', { class: 'live-left' }), dsButton({ class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); stopTake(t) } }, copy('stageCancel'))),
+    h('p', { class: 'live-prompt' }, t.prompt),
+    h('div', { class: 'live-total' }, h('i')),
+    h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [shownName(modelOf(t.model)), secondsWord(t.seconds), sizeName(t.quality)].join(' · ')), h('span', { class: 'live-elapsed' })),
+    stageList(t))
+  liveCards.set(t.id, card)
+  drawLive(t)
+  return card
+}
+function drawLive(t) {
+  const card = liveCards.get(t.id)
+  if (!card || t.state !== 'waiting') return
+  const list = card.querySelector('.stages')
+  if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
+  const p = progressOf(t)
+  drawQueueLine(card, t)
+  card.querySelector('.live-total i').style.width = `${(p.frac * 100).toFixed(1)}%`
+  card.querySelector('.live-pct').textContent = `${Math.floor(p.frac * 100)}%`
+  card.querySelector('.live-left').textContent = p.left > 3 ? copy('removeBackgroundAboutLeft', { time: mmss(p.left) }) : copy('removeBackgroundAlmostDone')
+  card.querySelector('.live-elapsed').textContent = copy('removeBackgroundSoFar', { time: mmss(p.elapsed) })
+  for (const r of p.rows) {
+    const li = card.querySelector(`[data-stage="${r.id}"]`)
+    li.className = [r.state, r.estimate ? 'est' : ''].join(' ')
+    li.querySelector('.bar i').style.width = `${(r.frac * 100).toFixed(1)}%`
+    li.querySelector('.dt').textContent = r.state === 'done' ? (r.took == null ? '✓' : `✓ ${mmss(r.took)}`) : r.state === 'on' ? r.detail ?? '' : ''
+  }
+}
+setInterval(() => { for (const t of active.values()) drawLive(t) }, 250)
+
+const urls = new Map()
+const urlOf = (id, blob) => { if (!urls.has(id)) urls.set(id, URL.createObjectURL(blob)); return urls.get(id) }
+const ago = (at) => {
+  const s = Math.round((Date.now() - at) / 1000)
+  return s < 60 ? copy('removeBackgroundJustNow') : s < 3600 ? copy('removeBackgroundMinutesAgo', { n: Math.floor(s / 60) }) : s < 86400 ? copy('removeBackgroundHoursAgo', { n: Math.floor(s / 3600) }) : new Date(at).toLocaleDateString()
+}
+const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48)
+const extOf = (t) => (t.name?.match(/\.(\w+)$/)?.[1] ?? 'mp4').toLowerCase()
+const fileNameOf = (t) => `${slug(t.prompt) || 'video'}-${t.seedUsed ?? t.id}.${extOf(t)}`
+const tool = (name, label, onclick, attrs = {}) => dsButton({ variant: 'textonly', size: 'icon-sm', tooltip: label, 'aria-label': label, onclick, ...attrs }, icon(name))
+
+async function copyPrompt(t, text = t.prompt) {
+  try {
+    await navigator.clipboard.writeText(text)
+    say(words('videoGeneratorPromptCopied', 'Prompt copied.'))
+  } catch {
+    say(words('videoGeneratorCopyFailed', 'Could not copy it here.'), true)
+  }
+}
+function usePrompt(t) {
+  state.prompt = t.prompt
+  $('prompt').value = t.prompt
+  keep(true)
+  say(words('videoGeneratorPromptUsed', 'The prompt is in the box.'))
+}
+const deleteWord = () => copy('deleteResult')
+function deleteButton(act) {
+  let armed = 0
+  const disarm = () => { clearTimeout(armed); armed = 0; delete b.dataset.variant; b.textContent = deleteWord() }
+  const b = dsButton({ size: 'sm', onclick: () => {
+    if (armed) return act()
+    b.dataset.variant = 'destructive'
+    b.textContent = copy('deleteResultConfirm')
+    armed = setTimeout(disarm, 4000)
+  } }, deleteWord())
+  b.addEventListener('focusout', disarm)
+  return b
+}
+function deleteTool(act) {
+  let armed = 0
+  const disarm = () => { clearTimeout(armed); armed = 0; b.dataset.variant = 'textonly'; b.title = deleteWord() }
+  const b = tool('trash', deleteWord(), () => {
+    if (armed) return act()
+    b.dataset.variant = 'destructive'
+    b.title = copy('deleteResultConfirm')
+    armed = setTimeout(disarm, 4000)
+  })
+  b.addEventListener('focusout', disarm)
+  return b
+}
+const fileOfInput = (kept) => keepRef(kept.blob, new File([kept.blob], kept.name, { type: kept.blob.type }))
+async function again(t) {
+  const mine = era
+  setModel(t.model, { fast: t.mode === 'refs' ? state.fast : !!t.fast, enhance: !!t.enhance, quality: t.quality, seconds: t.seconds, sound: t.sound !== false })
+  Object.assign(state, { prompt: t.prompt, ratio: t.auto ? 'auto' : ratiosOf(modelOf(t.model)).includes(t.ratio) ? t.ratio : state.ratio, seed: '', open: null })
+  $('prompt').value = state.prompt
+  const kept = t.inputs ?? { start: null, end: null, refs: [] }
+  clearRefs()
+  clearFrame('start')
+  if (t.mode === 'refs') for (const r of kept.refs) await addRef(fileOfInput(r), r.kind ?? 'image', r, mine)
+  else if (kept.start) {
+    await setFrame('start', fileOfInput(kept.start))
+    if (kept.end && mine === era) await setFrame('end', fileOfInput(kept.end))
+  }
+  if (mine !== era) return false
+  drawModel()
+  const set = settingsNow()
+  Object.assign(state, { steps: t.steps && t.steps !== set.steps ? t.steps : 0, sampler: t.sampler && t.sampler !== set.sampler ? t.sampler : '', scheduler: t.scheduler && t.scheduler !== set.scheduler ? t.scheduler : '' })
+  const reset = drawAdvanced()
+  keep(true)
+  say(reset
+    ? words('videoGeneratorRecreateReset', (v) => `${v.reset} Press Generate.`, { reset })
+    : words('videoGeneratorRecreateReady', 'The settings are back. Press Generate.'))
+  document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
+  return true
+}
+
+const sizeStyle = (t) => `--vid-ratio:${t.w} / ${t.hgt}`
+function videoCard(t, first) {
+  const video = h('video', { src: urlOf(t.id, t.video), controls: '', loop: '', playsinline: '', preload: 'metadata', 'aria-label': t.prompt, ...comfyFileAttr(t.file) })
+  video.muted = true
+  if (first && Date.now() - (t.finished ?? 0) < 60_000) video.autoplay = true
+  const file = h('a', { href: urlOf(t.id, t.video), download: fileNameOf(t), hidden: '' })
+  const foot = h('div', { class: 'gen-foot' },
+    dsButton({ class: 'first', size: 'sm', onclick: () => again(t) }, copy('removeBackgroundRecreate')),
+    whereLabel(t, 'gen-where'),
+    openButton(t),
+    dsButton({ size: 'sm', 'data-track': 'download', onclick: () => file.click() }, copy('download')),
+    deleteButton(() => forget(t)))
+  return h('div', { class: 'cs-view' }, h('figure', { class: 'card vid', style: sizeStyle(t) }, h('div', { class: 'shot' }, video), foot, file))
+}
+const upNext = (t) => [...active.values()].some((x) => x.state === 'waiting' && x.created < t.created)
+const ghost = (t) => upNext(t)
+  ? h('figure', { class: 'card vid ghost queued', style: sizeStyle(t), 'aria-hidden': 'true' }, h('span', { class: 'cs-spin' }))
+  : h('figure', { class: 'card vid ghost', style: sizeStyle(t), 'aria-hidden': 'true' }, h('div', { class: 'wait' }, h('span', { class: 'cs-spin' })))
+const modeWord = (t) => t.mode === 'refs' ? words('videoGeneratorByRefs', 'References') : t.mode === 'frames' ? (t.hasStart && t.hasEnd ? words('videoGeneratorByFrames', 'First and last frame') : t.hasStart ? words('videoGeneratorFirstFrame', 'First frame') : words('videoGeneratorLastFrame', 'Last frame')) : null
+function genHead(t) {
+  const m = modelOf(t.model)
+  const chips = [secondsWord(t.seconds), sizeName(t.quality), t.ratio, modeWord(t), m.sound === 'switch' && t.sound === false ? words('videoGeneratorNoSound', 'No sound') : null].filter(Boolean)
+  const modelChip = h('span', { class: 'gen-chip', title: m.maker }, logoOf(m) ? h('img', { src: logoOf(m), alt: '' }) : null, m.fast && t.fast ? `${shownName(m)} ${words('videoGeneratorTurbo', 'Turbo')}` : shownName(m))
+  return h('div', { class: 'gen-head' },
+    h('p', { class: 'gen-prompt', title: t.prompt }, t.prompt),
+    h('div', { class: 'gen-acts' }, tool('copy', words('videoGeneratorCopyPrompt', 'Copy prompt'), () => copyPrompt(t)), tool('use', words('videoGeneratorUsePrompt', 'Use this prompt'), () => usePrompt(t))),
+    h('div', { class: 'gen-meta' }, modelChip, ...chips.map((c) => h('span', { class: 'gen-chip' }, c)), t.state === 'done' ? null : whereLabel(t), h('span', {}, ago(t.created))))
+}
+const openButton = (t) => t.graph ? dsButton({ size: 'sm', 'data-workflow': '', onclick: openInComfyClick({ graph: t.graph, where: t.where, when: t.created }, say) }, copy('openInComfyButton', {}, 'Open in ComfyUI')) : null
+function makerChip(m) {
+  const logo = logoOf(m)
+  if (!logo) return h('span', { class: 'pic-chip' }, m.maker)
+  const chip = h('span', { class: 'pic-chip logo', title: m.maker }, h('img', { src: logo, alt: m.maker, onerror: () => { chip.className = 'pic-chip'; chip.replaceChildren(m.maker) } }))
+  return chip
+}
+const tileRatio = (t) => (look.layout === 'square' ? '1' : `${t.w} / ${t.hgt}`)
+const modelWord = (t) => { const m = modelOf(t.model); return m.fast && t.fast ? `${shownName(m)} ${words('videoGeneratorTurbo', 'Turbo')}` : shownName(m) }
+const fetchFile = (t) => h('a', { href: urlOf(t.id, t.video), download: fileNameOf(t), hidden: '' })
+function tileMenu(t) {
+  const menu = nativeMenu({ variant: 'textonly', size: 'sm', label: words('videoGeneratorMore', 'More') }, icon('more'))
+  menu.entries = [
+    { value: 'copy-prompt', label: words('videoGeneratorCopyPrompt', 'Copy prompt') },
+    ...(t.enhanced ? [{ value: 'copy-enhanced', label: words('videoGeneratorCopyEnhanced', 'Copy enhanced prompt') }] : [])
+  ]
+  menu.addEventListener('change', (e) => {
+    const picked = e.target.value
+    menu.value = ''
+    if (picked === 'copy-prompt') copyPrompt(t)
+    if (picked === 'copy-enhanced') copyPrompt(t, t.enhanced)
+  })
+  return menu
+}
+function videoTile(t) {
+  const video = h('video', { src: urlOf(t.id, t.video), loop: '', playsinline: '', preload: 'metadata', 'aria-label': t.prompt, ...comfyFileAttr(t.file) })
+  video.muted = true
+  const file = fetchFile(t)
+  const workflow = openButton(t)
+  if (workflow) workflow.hidden = true
+  const card = h('figure', { class: 'card pic', tabindex: '0', style: `--pic-ratio:${tileRatio(t)}`, title: look.layout === 'row' ? '' : t.prompt },
+    h('div', { class: 'shot' }, video),
+    h('div', { class: 'pic-info' }, makerChip(modelOf(t.model)), h('span', { class: 'pic-chip' }, secondsWord(t.seconds))),
+    h('div', { class: 'pic-tools top' },
+      tileMenu(t),
+      deleteTool(() => forget(t)),
+      tool('download', copy('download'), () => file.click(), { 'data-track': 'download' })),
+    h('div', { class: 'pic-tools bottom' }, dsButton({ variant: 'textonly', size: 'sm', tooltip: copy('removeBackgroundRecreate'), onclick: () => again(t) }, icon('again'), h('span', { class: 'pic-word' }, ` ${copy('removeBackgroundRecreate')}`))),
+    workflow, whereLabel(t, 'pic-where'), file)
+  previewOnHover(card, video)
+  card.addEventListener('focusin', () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {}) })
+  card.addEventListener('focusout', (e) => { if (!card.contains(e.relatedTarget)) video.pause() })
+  const inViewer = () => document.body.classList.contains('outputs-modal')
+  card.addEventListener('click', (e) => { if (!inViewer() && !e.target.closest('.ds-button, .ds-menu, a')) view(t) })
+  card.addEventListener('keydown', (e) => { if (!inViewer() && e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); view(t) } })
+  return h('div', { class: 'cs-view' }, card)
+}
+const tileGhost = (t) => upNext(t)
+  ? h('figure', { class: 'card pic ghost queued', style: `--pic-ratio:${tileRatio(t)}`, 'aria-hidden': 'true' }, h('span', { class: 'cs-spin' }))
+  : h('figure', { class: 'card pic ghost', style: `--pic-ratio:${tileRatio(t)}`, 'aria-hidden': 'true' }, h('div', { class: 'wait' }, h('span', { class: 'cs-spin' })))
+function viewVideo(t) {
+  const video = h('video', { src: urlOf(t.id, t.video), controls: '', autoplay: '', loop: '', playsinline: '', 'aria-label': t.prompt })
+  video.muted = true
+  return video
+}
+let viewing = null
+function view(t) {
+  viewing?.close()
+  const details = [
+    [words('videoGeneratorModel', 'Model'), modelWord(t)],
+    [words('videoGeneratorQuality', 'Quality'), sizeName(t.quality)],
+    [words('videoGeneratorRatio', 'Ratio'), t.ratio],
+    [words('videoGeneratorLength', 'Length'), secondsWord(t.seconds)],
+    [words('videoGeneratorSeed', 'Seed'), t.seedUsed == null ? '' : String(t.seedUsed)],
+    [words('videoGeneratorRanOn', 'Ran on'), whereLabel(t)]
+  ]
+  const file = fetchFile(t)
+  const dialog = openDialog({ heading: t.prompt.slice(0, 80), size: 'lg' },
+    h('div', { class: 'view' },
+      h('div', { class: 'shot' }, viewVideo(t)),
+      h('div', { class: 'view-side' },
+        h('p', {}, t.prompt),
+        t.enhanced ? h('div', {}, words('videoGeneratorEnhanced', 'Enhanced prompt'), h('p', {}, t.enhanced)) : null,
+        h('dl', {}, ...details.flatMap(([name, value]) => [h('dt', {}, name), h('dd', {}, value)])),
+        dsButton({ 'data-wide': '', 'data-track': 'download', onclick: () => file.click() }, copy('download')),
+        file)))
+  dialog.node.addEventListener('close', () => { if (viewing === dialog) viewing = null })
+  viewing = dialog
+}
+const sentElsewhere = (t) => t.where === 'local' && !desk && localReady && !!t.runId && !!t.place && t.place !== placeNow()
+function genRow(t, first) {
+  if (t.state === 'waiting') return h('section', { class: 'gen', 'data-take': t.id }, genHead(t), ghost(t),
+    sentElsewhere(t) ? h('p', { class: 'gen-note' }, words('videoGeneratorSentElsewhere', (v) => `This run was sent to the ComfyUI at ${v.address}. Connect to that address to pick it up.`, { address: t.place })) : null)
+  if (t.state === 'failed') {
+    const where = stagesOf(t).find((x) => x.id === t.failedAt)
+    return h('section', { class: 'gen', 'data-take': t.id }, genHead(t),
+      (t.stopped ? stoppedCard({ again: knownModel(t.model) ? async () => { if (await again(t)) $('go').click() } : null, runsShowIn: $('feed') }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))),
+      h('div', { class: 'gen-foot' }, t.stopped ? null : dsButton({ size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), dsButton({ size: 'sm', onclick: () => forget(t) }, deleteWord())))
+  }
+  return h('section', { class: 'gen', 'data-take': t.id }, genHead(t), videoCard(t, first),
+    t.enhanced ? h('p', { class: 'gen-note', title: t.enhanced }, `${words('videoGeneratorEnhanced', 'Enhanced prompt')}: ${t.enhanced.slice(0, 400)}`) : null)
+}
+async function forget(t) {
+  const url = urls.get(t.id)
+  if (url) { URL.revokeObjectURL(url); urls.delete(t.id) }
+  unsaved.delete(t.id)
+  await dropTake(t).catch(() => {})
+  drawHistory()
+}
+let broughtBack = false
+let localStopped = ''
+const triedBack = new Set()
+function connectPressed() {
+  triedBack.clear()
+  return connect()
+}
+function bringLocalBack(t) {
+  if (broughtBack || localReady || (!desk && state.where === 'local')) return
+  const once = `${t.id} ${localUrl()}`
+  if (!desk && triedBack.has(once)) return
+  broughtBack = true
+  if (!desk) {
+    triedBack.add(once)
+    return void connect().catch(() => {}).finally(() => { if (!localReady) broughtBack = false })
+  }
+  startPlan(desk, () => runs.localBusy())
+    .then(async (plan) => {
+      if (!plan.local) return
+      if (!plan.boot) return openDesk(plan.local)
+      localStopped = deskPlace(plan.local)
+      try { await drawHistory() } finally { localStopped = '' }
+    })
+    .catch(() => {})
+    .finally(() => { if (!localReady) broughtBack = false })
+}
+function reopen(t) {
+  const next = reopenAs(t, localReady, { place: localReady ? placeNow() : '', stopped: localStopped })
+  if (next === 'watch') watch(t)
+  else if (next === 'connect') bringLocalBack(t)
+  return next
+}
+const VIEW_KEY = `${APP}:view`
+const LAYOUTS = ['row', 'original', 'square']
+const LAYOUT_NAMES = { row: 'Row', original: 'Original', square: 'Square' }
+const layoutWord = (id) => words(`videoGeneratorLayout${LAYOUT_NAMES[id]}`, LAYOUT_NAMES[id])
+const SIZES = [140, 200, 280]
+const ROW_SIZES = [240, 360, 480]
+const look = { layout: 'original', size: 1 }
+try {
+  const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}')
+  if (LAYOUTS.includes(saved.layout)) look.layout = saved.layout
+  if ([0, 1, 2].includes(saved.size)) look.size = saved.size
+} catch {}
+const keepLook = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify(look)) } catch {} }
+const layoutButtons = LAYOUTS.map((id) => h('button', { type: 'button', 'data-layout': id, onclick: () => setLayout(id) }, icon(id, 20), h('span', {}, layoutWord(id))))
+const sizeSlider = h('input', { type: 'range', class: 'ds-slider', min: '0', max: '2', step: '1', value: String(look.size), 'aria-label': words('videoGeneratorSize', 'Size') })
+const layoutPop = h('div', { class: 'layout-pop', id: 'layoutPop', popover: 'auto' },
+  h('div', { class: 'layout-title' }, words('videoGeneratorLayout', 'Layout')),
+  h('div', { class: 'seg layout-seg', role: 'group', 'aria-label': words('videoGeneratorLayout', 'Layout') }, ...layoutButtons),
+  h('div', { class: 'layout-size' }, h('span', {}, words('videoGeneratorSize', 'Size')),
+    dsButton({ variant: 'textonly', size: 'icon-sm', tooltip: words('videoGeneratorSmaller', 'Smaller'), 'aria-label': words('videoGeneratorSmaller', 'Smaller'), onclick: () => setSize(look.size - 1) }, icon('minus')),
+    sizeSlider,
+    dsButton({ variant: 'textonly', size: 'icon-sm', tooltip: words('videoGeneratorLarger', 'Larger'), 'aria-label': words('videoGeneratorLarger', 'Larger'), onclick: () => setSize(look.size + 1) }, icon('plus'))))
+const layoutOpen = dsButton({ id: 'layoutOpen', size: 'md', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', hidden: '' }, icon('square', 15), ` ${words('videoGeneratorLayout', 'Layout')}`)
+function drawLook() {
+  for (const b of layoutButtons) b.classList.toggle('on', b.dataset.layout === look.layout)
+  $('feed').style.setProperty('--pic-height', `${SIZES[look.size]}px`)
+  $('feed').style.setProperty('--vid-height', `${ROW_SIZES[look.size]}px`)
+}
+function setLayout(id) {
+  look.layout = LAYOUTS.includes(id) ? id : 'original'
+  keepLook()
+  drawLook()
+  drawHistory()
+}
+function setSize(size, fromSlider = false) {
+  look.size = Math.min(2, Math.max(0, Math.round(Number(size)) || 0))
+  if (!fromSlider) sizeSlider.value = look.size
+  keepLook()
+  drawLook()
+}
+const drawLayoutOpen = (has) => { layoutOpen.hidden = $('history').hidden || !has }
+const PAGE = 20
+let shownRows = PAGE
+async function drawHistory() {
+  const takes = (await allShown()).sort((a, b) => b.created - a.created)
+  stage.unfinished(takes)
+  const waiting = []
+  const rows = []
+  for (const stored of takes) {
+    const t = active.get(stored.id) ?? stored
+    if (t.state === 'waiting') {
+      const next = reopen(t)
+      if (next === 'lost' && !active.has(t.id)) { Object.assign(t, { state: 'failed', error: localRunLost(), failedAt: t.stage }); saveTake(t).catch(() => {}) }
+      else if (next === 'closed' && !active.has(t.id) && !runs.sending(t)) { Object.assign(t, { state: 'failed', error: copy('removeBackgroundPageClosed'), failedAt: t.stage }); saveTake(t).catch(() => {}) }
+    }
+    if (!stage.shows(t)) continue
+    if (t.state === 'waiting') waiting.push({ id: t.id, created: t.created, where: t.where, inLine: () => t.inLine ?? false, state: 'waiting', title: t.prompt, thumb: results.thumb(stored), live: liveCard(t) })
+    if (t.state === 'done' && !t.video) continue
+    rows.push(t)
+  }
+  stage.draw(waiting)
+  const feed = $('feed')
+  drawLayoutOpen(rows.length > 0)
+  if (!rows.length) {
+    feed.replaceChildren(h('div', { class: 'empty' }, h('h1', {}, words('videoGeneratorEmptyTitle', 'Your videos show up here')), h('p', {}, words('videoGeneratorEmptyNote', 'Write a prompt, pick a model and press Generate.'))))
+    return
+  }
+  const more = rows.length > shownRows
+    ? h('div', { class: 'feed-more' }, dsButton({ size: 'md', onclick: () => { shownRows += PAGE; drawHistory() } }, words('videoGeneratorShowMore', 'Show more')))
+    : null
+  const shown = rows.slice(0, shownRows)
+  if (look.layout === 'row') {
+    const newest = rows.find((t) => t.state === 'done')
+    feed.replaceChildren(...shown.map((t) => genRow(t, t === newest)), ...(more ? [more] : []))
+    return
+  }
+  const asRow = (t) => t.state === 'failed' || (t.state === 'waiting' && sentElsewhere(t))
+  const months = new Map()
+  for (const t of shown.filter((x) => !asRow(x))) {
+    const month = new Date(t.created).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    months.set(month, [...(months.get(month) ?? []), t.state === 'waiting' ? tileGhost(t) : videoTile(t)])
+  }
+  feed.replaceChildren(...shown.filter(asRow).map((t) => genRow(t, false)), ...[...months].flatMap(([month, tiles]) => [h('div', { class: 'feed-month' }, month), h('div', { class: 'gen-pics flat' }, ...tiles)]), ...(more ? [more] : []))
+}
+document.body.append(layoutPop)
+document.querySelector('.tab-row .tab-actions')?.prepend(layoutOpen)
+sizeSlider.addEventListener('input', (e) => setSize(e.target.value, true))
+let layoutWasOpen = false
+layoutOpen.addEventListener('pointerdown', () => { layoutWasOpen = layoutPop.matches(':popover-open') })
+layoutOpen.addEventListener('click', () => {
+  if (layoutWasOpen) { layoutWasOpen = false; return }
+  layoutPop.showPopover()
+  const at = layoutOpen.getBoundingClientRect()
+  layoutPop.style.top = `${at.bottom + 8}px`
+  layoutPop.style.left = `${Math.max(8, at.right - layoutPop.offsetWidth)}px`
+})
+layoutPop.addEventListener('toggle', (e) => layoutOpen.setAttribute('aria-expanded', String(e.newState === 'open')))
+new MutationObserver(() => drawLayoutOpen(!!$('feed').querySelector('.gen, .gen-pics'))).observe($('history'), { attributes: true, attributeFilter: ['hidden'] })
+drawLook()
+
+let examples = []
+async function readExamples() {
+  examples = (await pageApp())?.examples ?? []
+}
+async function recreate(ex) {
+  const r = ex.remix ?? {}
+  if (knownModel(r.model)) setModel(r.model, { fast: typeof r.fast === 'boolean' ? r.fast : undefined, enhance: typeof r.enhance === 'boolean' ? r.enhance : undefined, quality: r.quality, seconds: Number(r.seconds), sound: typeof r.sound === 'boolean' ? r.sound : undefined })
+  if (typeof r.prompt === 'string') { state.prompt = r.prompt; $('prompt').value = r.prompt }
+  if (r.ratio === 'auto' || ratiosOf(modelOf(state.model)).includes(r.ratio)) state.ratio = r.ratio
+  drawSize()
+  drawPrice()
+  keep(true)
+  showTab('history')
+  say(words('videoGeneratorRecreateReady', 'The settings are back. Press Generate.'))
+}
+const drawExamples = () => showExamples($('examples'), examples, { onUse: recreate })
+
+async function ownerChanged() {
+  results.forget()
+  const was = promptOwner
+  const now = await takeOwner().catch(() => null)
+  const other = isAccount(now) && !!lastAccount && now !== lastAccount
+  if (now && now !== was) say('')
+  if (other || (!!now && !isAccount(now) && was !== now)) era++
+  if (was && now !== was) for (const [id, t] of unsaved) if (!t.owner) unsaved.delete(id)
+  if (other) {
+    others++
+    clearPicked()
+  }
+  if (isAccount(now)) lastAccount = now
+  if (now !== was) viewing?.close()
+  promptOwnerIs(now)
+  if (now !== was) { sampling.cloud = null; cloudSampling = null; if (state.where === 'cloud') readCloudSampling() }
+  for (const u of urls.values()) URL.revokeObjectURL(u)
+  urls.clear()
+  liveCards.clear()
+  drawBusy()
+  await drawHistory()
+}
+const TIPS = {
+  turbo: ['videoGeneratorTurboTip', 'Turbo makes the video in 8 steps instead of 20. Faster and cheaper, a little less detailed.'],
+  enhance: ['videoGeneratorEnhanceTip', 'Rewrites the prompt with model specific prompt enhancer'],
+  clearPrompt: ['videoGeneratorClearTip', 'Clear the prompt']
+}
+function drawCopy() {
+  fillCopy()
+  fillCopy($('how-short').content)
+  for (const [id, [key, english]] of Object.entries(TIPS)) $(id).title = words(key, english)
+  $('go').firstChild.textContent = `${words('videoGeneratorGo', 'Generate')} `
+  drawBusy()
+}
+addEventListener('comfyappscopy', () => { drawCopy(); drawModelMenu(); drawChips(); drawSeconds(); drawRatioMenu(); drawHistory(); drawPrice() })
+drawCopy()
+
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')
+  if (typeof saved.ratio === 'string') state.ratio = saved.ratio
+  state.prompt = ownPrompt()
+  setModel(knownModel(saved.model) ? saved.model : 'pika', { fast: typeof saved.fast === 'boolean' ? saved.fast : undefined, enhance: typeof saved.enhance === 'boolean' ? saved.enhance : undefined, quality: saved.quality, seconds: Number(saved.seconds), sound: typeof saved.sound === 'boolean' ? saved.sound : undefined })
+} catch {
+  state.prompt = ownPrompt()
+  setModel('pika')
+}
+$('prompt').value = state.prompt
+
+startWhere(desk, WHERE_KEY, () => document.querySelector('#where [data-where="local"]').click())
+markLocalOff(desk)
+mountBuildPicker(desk)
+if (state.where === 'cloud') readCloudSampling()
+drawPrice()
+await drawHistory()
+await readExamples()
+drawExamples()
+const asked = examples.find((x) => x.id === new URLSearchParams(location.search).get('example'))
+if (asked) recreate(asked)
+</script>
+</body>
+</html>
