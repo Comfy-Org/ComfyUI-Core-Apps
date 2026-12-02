@@ -184,7 +184,8 @@ async function keepRun(t, key, kit, change) {
 }
 const lateRun = (t, key, kit) => ({
   keep: (got) => keepRun(t, key, kit, (saved) => ({ graphs: { ...(saved.graphs ?? {}), [key]: got.graph }, runs: { ...(saved.runs ?? {}), [key]: got.id } })),
-  fail: (err) => keepRun(t, key, kit, (saved) => ({ state: 'failed', error: err.message, failedAt: saved.stage }))
+  fail: (err) => keepRun(t, key, kit, (saved) => ({ state: 'failed', error: err.message, failedAt: saved.stage })),
+  stop: (got) => kit.stop(got.id)
 })
 
 const KEPT = ['plan', 'firstName', 'lineNames', 'lineSeconds', 'stillNames']
@@ -206,10 +207,11 @@ async function follow(t, stage, job, kit, makeGraph) {
   if (!t.runs[key]) {
     const g = makeGraph()
     const sent = await job.start(key, async () => ({ id: await kit.cloud.run(g, kit.clientId()), graph: g }), lateRun(t, key, kit))
+    if (t.stopping && (await kit.stopSent(t, sent.id))) throw new Error('You stopped it.')
     t.graphs = { ...(t.graphs ?? {}), [key]: sent.graph }
     t.runs[key] = sent.id
     await kit.save(t)
-  }
+  } else if (t.stopping && (await kit.stopSent(t, t.runs[key]))) throw new Error('You stopped it.')
   t.runId = t.runs[key]
   t.pending = !!kit.cloud.status
   kit.drawLive(t)
@@ -240,7 +242,9 @@ async function lengthOf(blob) {
  * Before each step it takes in what another page saved for the same ad, so it follows a run that page started
  * instead of paying for it again, and stops when that page finished the ad. It throws the error that ended a step.
  * `kit` is the page's: `cloud`, `clientId()`, `store`, `save(t)`, `nap(t, ms)`, `drawLive(t)`, `drawHistory()`,
- * `bring(job, file, onProgress)`, `keepInAccount(runId)` and `copy(key, values, english)`.
+ * `bring(job, file, onProgress)`, `keepInAccount(runId)`, `copy(key, values, english)`, `stop(runId)` to cancel a run
+ * that Comfy Cloud started after the ad was stopped, and `stopSent(t, runId)`, which cancels a run that came back
+ * while the ad was being stopped and answers false when Comfy Cloud refused.
  */
 export async function resume(t, job, kit) {
   t.runs ??= {}

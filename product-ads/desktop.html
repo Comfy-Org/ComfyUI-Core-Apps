@@ -170,8 +170,8 @@ import { openInComfyClick } from '/apps/lib/open-in-comfy.js'
 import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
-import { downloadWhileInstalling, localDesk, markLocalOff, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
-import { queueTag } from '/apps/lib/local-queue.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { queueTag, waitsInQueue } from '/apps/lib/local-queue.js'
 import { comboOptions } from '/apps/lib/object-info.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { ownedRuns, takeStore, uploadKey } from '/apps/lib/takes.js'
@@ -191,6 +191,7 @@ import { showLogos } from '/apps/lib/select-logos.js'
 import { keepText } from '/apps/lib/keep.js'
 import { appSamples, sampleFile, sampleValues } from '/apps/lib/samples.js'
 import { showExamples } from '/apps/lib/example-grid.js'
+import { stoppedCard } from '/apps/lib/stopped.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -298,6 +299,7 @@ let localConn = 0
 const localSlot = () => ['local', localConn, desk ? '' : localUrl()].join(' ')
 const fault = (key, values = {}, more = {}) => Object.assign(new Error(copy(key, values)), { words: () => copy(key, values) }, more)
 async function local(path, init = {}) {
+  const { url = localUrl(), ...ask } = init
   if (desk) {
     let got
     try {
@@ -311,12 +313,12 @@ async function local(path, init = {}) {
   }
   let res
   try {
-    res = await fetch(`${localUrl()}${path}`, { ...init, credentials: 'omit' })
+    res = await fetch(`${url}${path}`, { ...ask, credentials: 'omit' })
   } catch {
-    const up = await fetch(`${localUrl()}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
+    const up = await fetch(`${url}/system_stats`, { mode: 'no-cors', credentials: 'omit' }).then(() => true, () => false)
     throw up
-      ? fault('productAdsLocalBlocks', { url: localUrl() }, { blocked: true })
-      : fault('productAdsNothingAt', { url: localUrl() }, { off: true })
+      ? fault('productAdsLocalBlocks', { url }, { blocked: true })
+      : fault('productAdsNothingAt', { url }, { off: true })
   }
   if (res.status === 403) throw failStep(fault('productAdsTurnedAway', {}, { blocked: true }), 403)
   if (!res.ok) throw failStep(fault('productAdsLocalAnswered', { status: res.status, body: (await res.text()).slice(0, 200) }), res.status)
@@ -411,7 +413,8 @@ function onDownload(d) {
 }
 async function getModels(t) {
   for (const m of t.needs) {
-    const r = await desk.localDownload({ url: m.url, folder: m.folder, name: m.name })
+    if (t.stopping) return
+    const r = await desk.localDownload(modelAsk(m, t))
     if (r?.state !== 'done') throw new Error(`${r?.error || copy('productAdsCouldNotDownload', { name: m.label })} ${copy('productAdsDownloadYourself', { file: m.name, folder: m.folder })}`)
   }
   await readLocalFiles()
@@ -1108,6 +1111,7 @@ const cloudOffer = () => ({
   cloud
 })
 function fail(t, error, pay, cause) {
+  if (t.stopping) Object.assign(t, { stopped: true, endedAt: Date.now() })
   Object.assign(t, { state: 'failed', error, pay, cause, failedAt: t.stage })
   finish(t)
 }
@@ -1242,14 +1246,16 @@ async function startRun(where = state.where, same = () => true) {
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
 async function follow(t, stage, job, makeGraph) {
   const key = (t.where === 'local' ? LOCAL_RUNS : RUNS)[stage]
+  if (t.stopping && !t.runs[key] && !runs.sending(t)) throw new Error('You stopped it.')
   const runner = runnerOf(t)
   if (!t.runs[key]) {
     const g = makeGraph()
-    const sent = await job.start(key, async () => ({ id: await runner.run(g, (t.where === 'local' ? localLive : live?.())?.clientId, queueTag('Product Ads', 0)), graph: g }), lateRun(t, key))
+    const sent = await job.start(key, async () => ({ id: await runner.run(g, (t.where === 'local' ? localLive : live?.())?.clientId, queueTag('Product Ads', 0)), graph: g }), lateRun(t, key, localUrl()))
+    if (t.stopping && (await stopSent(t, sent.id))) throw new Error('You stopped it.')
     t.graphs = { ...(t.graphs ?? {}), [key]: sent.graph }
     Object.assign(t, runFields(t, key, sent.id))
     await saveAd(t)
-  }
+  } else if (t.stopping && (await stopSent(t, t.runs[key]))) throw new Error('You stopped it.')
   t.runId = t.runs[key]
   t.pending = t.where === 'cloud' && !!cloud.status
   drawLive(t)
@@ -1279,9 +1285,10 @@ async function keepRun(t, key, change) {
   })
   await drawHistory()
 }
-const lateRun = (t, key) => ({
+const lateRun = (t, key, at) => ({
   keep: (got) => keepRun(t, key, (saved) => ({ graphs: { ...(saved.graphs ?? {}), [key]: got.graph }, ...runFields(saved, key, got.id) })),
-  fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, pay: err.pay, failedAt: saved.stage }))
+  fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, pay: err.pay, failedAt: saved.stage })),
+  stop: (got) => stopRun({ ...t, runId: got.id }, at)
 })
 const fileOf = (r, node) => r.files.find((f) => f.node === node)
 const writtenOf = (r) => [r.text?.show, ...Object.values(r.text ?? {})].flat().find((x) => typeof x === 'string' && x.trim())
@@ -1292,7 +1299,7 @@ async function loadOld() {
   try { oldPage ??= await import('/apps/product-ads/legacy.js') } catch {}
   return oldPage
 }
-const oldKit = { cloud, clientId: () => live?.()?.clientId, store: adStore, save: saveAd, nap, drawLive, drawHistory, bring: (job, f, onProgress) => bring({ where: 'cloud' }, job, f, onProgress), keepInAccount, copy }
+const oldKit = { cloud, clientId: () => live?.()?.clientId, store: adStore, save: saveAd, nap, drawLive, drawHistory, bring: (job, f, onProgress) => bring({ where: 'cloud' }, job, f, onProgress), keepInAccount, copy, stop: (runId) => stopRun({ where: 'cloud', runId }), stopSent }
 
 async function drive(t, job) {
   job ??= runs.follow(t)
@@ -1435,7 +1442,7 @@ function liveCard(t) {
   card = h('figure', { class: 'card live', style: 'margin:0' },
     h('div', { class: 'live-pic' }, h('img', { src: urlOf(`${t.id}p`, t.pic), alt: '' }), h('span', { class: 'tag' }, tagOf(t))),
     h('div', { class: 'live-body' },
-      h('div', { class: 'live-head' }, h('b'), h('span', { class: 'live-left' }), dsButton({ class: 'live-stop', size: 'md', hidden: '', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); leaveLine(t) } }, copy('stageCancel'))),
+      h('div', { class: 'live-head' }, h('b'), h('span', { class: 'live-left' }), dsButton({ class: 'live-stop', size: 'md', onclick: (e) => { e.currentTarget.setAttribute('disabled', ''); e.currentTarget.textContent = copy('stageStopping'); stopAd(active.get(t.id) ?? t) } }, copy('stageCancel'))),
       h('p', { class: 'live-prompt' }, t.v === 3 ? t.direction || (t.own ? 'Your own prompt' : 'A studio ad from your photos') : titleOf(t)),
       h('div', { class: 'live-total' }, h('i')),
       h('div', { class: 'live-meta' }, h('span', { class: 'live-pct' }), h('span', {}, [`${t.length} s`, `${t.shots} ${t.shots === 1 ? 'shot' : 'shots'}`, t.model].filter(Boolean).join(' · ')), h('span', { class: 'live-elapsed' })),
@@ -1453,18 +1460,63 @@ function drawLiveWords(t, card) {
     if (lb) lb.textContent = view.label(t, x)
   }
 }
-async function leaveLine(t) {
-  if (t.state !== 'waiting' || !t.inLine) return
+async function stopRun(t, at) {
+  if (!t.runId) return
+  if (t.where !== 'local') {
+    if (bridge) await bridge.cancelRun?.(t.runId)
+    else await cloudApi.request(`/jobs/${t.runId}/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    return
+  }
+  const post = (path, body) => local(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), url: at })
+  const kept = await post('/queue', { delete: [t.runId] }).then(() => null, (err) => err)
+  await post('/interrupt', { prompt_id: t.runId })
+  if (kept && (await waitsInQueue((path) => local(path, { url: at }), t.runId))) throw kept
+  return !!kept
+}
+function markStopping(t) {
+  return adStore.update(t, (saved) => {
+    if (saved.state !== 'waiting' || !saved.stopping === !t.stopping) return false
+    saved.stopping = t.stopping
+    return true
+  })
+}
+function stopFailed(t, err) {
+  t.stopping = false
+  void markStopping(t)
+  const stop = liveCards.get(t.id)?.querySelector('.live-stop')
+  if (stop) {
+    stop.removeAttribute('disabled')
+    stop.textContent = copy('stageCancel')
+  }
+  say(`Cancel did not go through, so the ad is still being made. ${err.message}`, true)
+  drawHistory()
+  return false
+}
+function stopSent(t, runId) {
+  return stopRun({ ...t, runId }).then((unsure) => !unsure, (err) => stopFailed(t, err))
+}
+async function stopAd(t) {
+  if (t.state !== 'waiting') return
   t.stopping = true
-  runs.end(t)
-  await adStore.drop(t)
-  drawBusy()
-  return drawHistory()
+  if (t.inLine) {
+    runs.end(t)
+    await adStore.drop(t)
+    drawBusy()
+    return drawHistory()
+  }
+  cancelStart(desk, t, active.values())
+  if (runs.sending(t)) return markStopping(t)
+  let unsure
+  try {
+    unsure = await stopRun(t)
+  } catch (err) {
+    return stopFailed(t, err)
+  }
+  if (t.state === 'waiting' && t.stopping && !unsure && !runs.sending(t)) fail(t, 'You stopped it.')
 }
 function drawLive(t) {
   const card = liveCards.get(t.id)
   if (!card || t.state !== 'waiting') return
-  card.querySelector('.live-stop').hidden = !t.inLine
   const list = card.querySelector('.stages')
   if (list.dataset.ids !== stageIds(t)) list.replaceWith(stageList(t))
   const p = progressOf(t)
@@ -1527,7 +1579,7 @@ async function drawHistory() {
       else if (!active.has(t.id)) { Object.assign(t, { state: 'failed', error: t.stage === 'upload' ? 'The page closed before the upload finished.' : 'The page closed before it finished.', failedAt: t.stage }); saveAd(t) }
     }
     if (!stage.shows(t)) continue
-    const run = { id: t.id, created: t.created, where: t.where, why: t.error, inLine: () => t.inLine ?? false, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: titleOf(t), thumb: results.thumb(stored) }
+    const run = { id: t.id, created: t.created, where: t.where, why: t.error, stopped: t.stopped ?? false, endedAt: t.endedAt, inLine: () => t.inLine ?? false, state: t.state === 'waiting' ? 'waiting' : t.state === 'done' ? 'done' : 'failed', title: titleOf(t), thumb: results.thumb(stored) }
     if (run.state === 'waiting') { shown.push({ ...run, live: liveCard(t) }); continue }
     shown.push({ ...run, view: h('div', {}, adCard(t)) })
   }
@@ -1542,7 +1594,7 @@ function adCard(t) {
   } else {
     const view = viewOf(t)
     const where = view.stages.find((x) => x.id === t.failedAt)
-    shot = h('div', { class: 'shot', style: box }, memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${view.label(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
+    shot = h('div', { class: 'shot', style: box }, (t.stopped ? stoppedCard() : null) ?? memoryFail(t, cloudOffer()) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, `Stopped at: ${view.label(t, where)}`) : null, h('p', {}, t.error || 'The run failed.'), payLink(t.pay))), tag)
   }
   const file = t.state === 'done' ? h('a', { href: urlOf(`${t.id}r`, t.result), download: fileName(t), hidden: '' }) : null
   const save = file ? dsButton({ size: 'sm', 'data-track': 'download', onclick: () => file.click() }, 'Download') : null
