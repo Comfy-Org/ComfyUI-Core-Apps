@@ -1,0 +1,340 @@
+{
+  "layouts": [
+    {
+      "nodes": {
+        "load": {
+          "type": "LoadImage",
+          "pos": [20, 230],
+          "size": [360, 420]
+        },
+        "model": {
+          "type": "LoadBackgroundRemovalModel",
+          "pos": [460, 230],
+          "size": [360, 80]
+        },
+        "cut": {
+          "type": "RemoveBackground",
+          "pos": [460, 380],
+          "size": [360, 70]
+        },
+        "inv": {
+          "type": "InvertMask",
+          "pos": [900, 230],
+          "size": [360, 60]
+        },
+        "rgba": {
+          "type": "JoinImageWithAlpha",
+          "pos": [900, 360],
+          "size": [360, 70]
+        },
+        "save": {
+          "type": "SaveImage",
+          "pos": [1340, 230],
+          "size": [400, 420]
+        }
+      },
+      "groups": [
+        {
+          "title": "removeBackgroundLayout1Group1",
+          "box": [0, 0, 400, 680],
+          "color": "#3f789e"
+        },
+        {
+          "title": "removeBackgroundLayout1Group2",
+          "box": [440, 0, 400, 680],
+          "color": "#8A8"
+        },
+        {
+          "title": "removeBackgroundLayout1Group3",
+          "box": [880, 0, 400, 680],
+          "color": "#b58b2a"
+        },
+        {
+          "title": "removeBackgroundLayout1Group4",
+          "box": [1320, 0, 440, 680],
+          "color": "#a1309b"
+        }
+      ],
+      "notes": [
+        {
+          "text": "removeBackgroundLayout1Note1",
+          "box": [20, 80, 360, 80]
+        },
+        {
+          "text": "removeBackgroundLayout1Note2",
+          "box": [460, 80, 360, 80]
+        },
+        {
+          "text": "removeBackgroundLayout1Note3",
+          "box": [900, 80, 360, 80]
+        },
+        {
+          "text": "removeBackgroundLayout1Note4",
+          "box": [1340, 80, 400, 80]
+        }
+      ]
+    },
+    {
+      "nodes": {
+        "load": {
+          "type": "LoadImage",
+          "pos": [20, 200],
+          "size": [360, 420]
+        },
+        "fit": {
+          "type": "ResizeAndPadImage",
+          "pos": [20, 690],
+          "size": [360, 170]
+        },
+        "unet": {
+          "type": "UNETLoader",
+          "pos": [460, 200],
+          "size": [360, 90]
+        },
+        "te": {
+          "type": "CLIPLoader",
+          "pos": [460, 350],
+          "size": [360, 120]
+        },
+        "vae": {
+          "type": "VAELoader",
+          "pos": [460, 530],
+          "size": [360, 70]
+        },
+        "enc": {
+          "type": "TextEncodeFibo2",
+          "pos": [900, 200],
+          "size": [360, 300]
+        },
+        "cut": {
+          "type": "KSampler",
+          "pos": [900, 560],
+          "size": [360, 300]
+        },
+        "matte": {
+          "type": "VAEDecode",
+          "pos": [1340, 200],
+          "size": [360, 60]
+        },
+        "trim": {
+          "type": "ImageCrop",
+          "pos": [1340, 320],
+          "size": [360, 170]
+        },
+        "mask": {
+          "type": "ImageToMask",
+          "pos": [1340, 550],
+          "size": [360, 80]
+        },
+        "inv": {
+          "type": "InvertMask",
+          "pos": [1340, 690],
+          "size": [360, 60]
+        },
+        "rgba": {
+          "type": "JoinImageWithAlpha",
+          "pos": [1340, 810],
+          "size": [360, 70]
+        },
+        "save": {
+          "type": "SaveImage",
+          "pos": [1780, 200],
+          "size": [400, 420]
+        }
+      },
+      "groups": [
+        {
+          "title": "removeBackgroundLayout2Group1",
+          "box": [0, 0, 400, 900],
+          "color": "#3f789e"
+        },
+        {
+          "title": "removeBackgroundLayout2Group2",
+          "box": [440, 0, 400, 900],
+          "color": "#8A8"
+        },
+        {
+          "title": "removeBackgroundLayout2Group3",
+          "box": [880, 0, 400, 900],
+          "color": "#8A8"
+        },
+        {
+          "title": "removeBackgroundLayout2Group4",
+          "box": [1320, 0, 400, 900],
+          "color": "#b58b2a"
+        },
+        {
+          "title": "removeBackgroundLayout2Group5",
+          "box": [1760, 0, 440, 900],
+          "color": "#a1309b"
+        }
+      ],
+      "notes": [
+        {
+          "text": "removeBackgroundLayout2Note1",
+          "box": [20, 80, 360, 70]
+        },
+        {
+          "text": "removeBackgroundLayout2Note2",
+          "box": [460, 80, 360, 70]
+        },
+        {
+          "text": "removeBackgroundLayout2Note3",
+          "box": [900, 80, 360, 70]
+        },
+        {
+          "text": "removeBackgroundLayout2Note4",
+          "box": [1340, 80, 360, 70]
+        },
+        {
+          "text": "removeBackgroundLayout2Note5",
+          "box": [1780, 80, 400, 70]
+        }
+      ]
+    },
+    {
+      "nodes": {
+        "vid": {
+          "type": "LoadVideo",
+          "pos": [20, 200],
+          "size": [360, 420]
+        },
+        "clip": {
+          "type": "Video Slice",
+          "pos": [20, 690],
+          "size": [360, 150]
+        },
+        "parts": {
+          "type": "GetVideoComponents",
+          "pos": [20, 900],
+          "size": [360, 90]
+        },
+        "small": {
+          "type": "ImageScale",
+          "pos": [20, 1050],
+          "size": [360, 160]
+        },
+        "work": {
+          "type": "ImageScaleToMaxDimension",
+          "pos": [460, 200],
+          "size": [360, 120]
+        },
+        "model": {
+          "type": "LoadBackgroundRemovalModel",
+          "pos": [460, 380],
+          "size": [360, 80]
+        },
+        "cut": {
+          "type": "RemoveBackground",
+          "pos": [460, 520],
+          "size": [360, 70]
+        },
+        "matte": {
+          "type": "MaskToImage",
+          "pos": [460, 650],
+          "size": [360, 60]
+        },
+        "whole": {
+          "type": "GetImageSize",
+          "pos": [460, 770],
+          "size": [360, 90]
+        },
+        "full": {
+          "type": "ImageScale",
+          "pos": [460, 920],
+          "size": [360, 160]
+        },
+        "mask": {
+          "type": "ImageToMask",
+          "pos": [460, 1140],
+          "size": [360, 80]
+        },
+        "inv": {
+          "type": "InvertMask",
+          "pos": [900, 200],
+          "size": [360, 60]
+        },
+        "rgba": {
+          "type": "JoinImageWithAlpha",
+          "pos": [900, 320],
+          "size": [360, 70]
+        },
+        "mvid": {
+          "type": "CreateVideo",
+          "pos": [900, 1200],
+          "size": [360, 200]
+        },
+        "msave": {
+          "type": "SaveVideo",
+          "pos": [1340, 950],
+          "size": [400, 260]
+        },
+        "lsave": {
+          "type": "SaveWEBM",
+          "pos": [1340, 690],
+          "size": [400, 200]
+        },
+        "fill": {
+          "type": "EmptyImage",
+          "pos": [900, 450],
+          "size": [360, 160]
+        },
+        "comp": {
+          "type": "ImageCompositeMasked",
+          "pos": [900, 670],
+          "size": [360, 190]
+        },
+        "mk": {
+          "type": "CreateVideo",
+          "pos": [900, 940],
+          "size": [360, 200]
+        },
+        "save": {
+          "type": "SaveVideo",
+          "pos": [1340, 200],
+          "size": [400, 420]
+        }
+      },
+      "groups": [
+        {
+          "title": "removeBackgroundLayout3Group1",
+          "box": [0, 0, 400, 1460],
+          "color": "#3f789e"
+        },
+        {
+          "title": "removeBackgroundLayout3Group2",
+          "box": [440, 0, 400, 1460],
+          "color": "#8A8"
+        },
+        {
+          "title": "removeBackgroundLayout3Group3",
+          "box": [880, 0, 400, 1460],
+          "color": "#b58b2a"
+        },
+        {
+          "title": "removeBackgroundLayout3Group4",
+          "box": [1320, 0, 440, 1460],
+          "color": "#a1309b"
+        }
+      ],
+      "notes": [
+        {
+          "text": "removeBackgroundLayout3Note1",
+          "box": [20, 80, 360, 70]
+        },
+        {
+          "text": "removeBackgroundLayout3Note2",
+          "box": [460, 80, 360, 70]
+        },
+        {
+          "text": "removeBackgroundLayout3Note3",
+          "box": [900, 80, 360, 70]
+        },
+        {
+          "text": "removeBackgroundLayout3Note4",
+          "box": [1340, 80, 400, 70]
+        }
+      ]
+    }
+  ]
+}
