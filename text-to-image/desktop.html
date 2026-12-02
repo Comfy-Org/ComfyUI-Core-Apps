@@ -22,6 +22,18 @@
   .adv-grid > .wide { grid-column: 1 / -1; }
   .adv-grid .label { margin-bottom: 6px; color: var(--muted-foreground); font-size: var(--text-ui); }
   .adv-reset { margin: 12px 0 0; text-align: right; }
+  .lora-stack { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .lora-stack:empty { display: none; }
+  .lora-stack li, .lora-head { display: grid; grid-template-columns: minmax(0, 1fr) 112px 32px; align-items: center; gap: 8px; }
+  .lora-head { margin: 10px 0 -4px; color: var(--muted-foreground); font-size: var(--text-ui); }
+  .lora-strength { display: flex; align-items: center; gap: 2px; }
+  .lora-strength .ds-input { flex: 1; min-width: 0; text-align: center; }
+  .lora-head[hidden] { display: none; }
+  #loraIncluded { margin: 0 0 10px; }
+  .lora-name { overflow: hidden; color: var(--foreground); font-size: var(--text-ui); text-overflow: ellipsis; white-space: nowrap; }
+  .lora-note { margin: 8px 0 0; color: var(--muted-foreground); font-size: var(--text-ui); overflow-wrap: anywhere; }
+  .lora-note:empty { display: none; }
+  .lora-all { margin-top: 8px; }
   .model-face { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
   .model-face > svg { flex: none; margin-left: auto; color: var(--muted-foreground); }
   .model-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -160,6 +172,17 @@
       <input type="text" class="ds-input" id="seed" spellcheck="false" aria-label="Seed" data-copy-label="textToImageSeed" placeholder="Random" data-copy-placeholder="textToImageRandom">
     </div>
 
+    <details class="adv" id="loraBox">
+      <summary><span><span data-copy="textToImageLoras">LoRAs</span><span id="loraCount"></span></span></summary>
+      <p class="lora-note" id="loraIncluded" hidden></p>
+      <select class="ds-select" data-size="md" id="loraFile" aria-label="Add LoRA" data-copy-label="textToImageLoraAdd"></select>
+      <label class="ds-check-label lora-all"><input type="checkbox" class="ds-checkbox" id="loraAll"><span data-copy="textToImageLoraShowAll">Show all LoRAs</span></label>
+      <div class="lora-head" id="loraHead" hidden><span></span><span id="loraStrengthHead">Strength</span><span></span></div>
+      <ul class="lora-stack" id="loraStack"></ul>
+      <p class="lora-note" id="loraNote" role="status"></p>
+      <div class="adv-reset"><button type="button" class="ds-button" data-size="md" id="loraRefresh"><span data-copy="textToImageLoraRefresh">Refresh list</span></button></div>
+    </details>
+
     <details class="adv" id="advBox">
       <summary data-copy="advanced">Advanced</summary>
       <div class="adv-grid">
@@ -201,6 +224,7 @@
           <li data-line="textToImageHowTurbo">Turbo makes an image in fewer steps. It is faster and a little less detailed.</li>
           <li data-line="textToImageHowEnhance">Enhance rewrites your prompt into a full description in the box, so you can edit it before you generate.</li>
           <li data-line="textToImageHowEmpty">You can also leave the prompt empty, and the model makes an image of its own.</li>
+          <li data-line="textToImageHowLoras">Under LoRAs, add LoRA files from Comfy Cloud or your ComfyUI, each with its own strength. Pick ones trained for the model you use.</li>
           <li data-line="textToImageHowSeed">Leave Seed empty for new images each time. Put a number to make the same image again.</li>
         </ul>
       </div>
@@ -222,7 +246,7 @@ import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
 import { memoryFail } from '/apps/lib/gpu-fit.js'
 import { stoppedCard } from '/apps/lib/stopped.js'
-import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
+import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, runBuild, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
 import { comfySeconds, drawQueueLine, queueExpect, queueLine, queueRow, queueTag } from '/apps/lib/local-queue.js'
 import { whereLabel } from '/apps/lib/where.js'
 import { fillCopy, t as copy } from '/apps/lib/copy.js'
@@ -242,6 +266,7 @@ import { openDialog } from '/apps/lib/dialog.js'
 import { takeDrops } from '/apps/lib/media-input.js'
 import { attachRef, inputValue, latestChoice } from '/apps/lib/asset-pick.js'
 import { MODELS, READER_FILES, SAMPLERS, SCHEDULERS, buildGraph, describeGraph, enhanceGraph, sizeOf } from '/apps/text-to-image/models.js'
+import * as modelFile from '/apps/text-to-image/models.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const $ = (id) => document.getElementById(id)
@@ -270,6 +295,7 @@ const ICONS = {
   minus: '<path d="M5 12h14"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
+  chevronUp: '<path d="m18 15-6-6-6 6"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>'
 }
 const icon = (name, size = 14) => {
@@ -543,6 +569,7 @@ async function openDesk(started) {
   localLive?.close()
   localLive = deskLive(started.clientId)
   drawHistory()
+  lorasIfMissing()
 }
 async function connect(tried = []) {
   localStorage.setItem(ADDR_KEY, localUrl())
@@ -563,6 +590,7 @@ async function connect(tried = []) {
     localReady = true
     drawMissing()
     drawHistory()
+    if (state.where === 'local') lorasMoved()
   } catch (err) {
     const next = err.off && KNOWN.includes(localUrl()) && KNOWN.find((u) => u !== localUrl() && !tried.includes(u))
     if (next) { tried = [...tried, localUrl()]; $('addr').value = next; return connect(tried) }
@@ -661,6 +689,7 @@ function setModel(id, { turbo, size } = {}) {
   $('turbo').checked = state.turbo
   drawSize()
   resetAdvanced()
+  drawLoras()
   drawMissing()
   drawPrice()
   keep()
@@ -677,12 +706,13 @@ $('where').addEventListener('click', (e) => {
   $('localBox').hidden = state.where !== 'local' || !!desk
   drawPrice()
   if (state.where === 'local' && !localReady && !desk) connect()
+  placeMoved()
 })
 $('prompt').addEventListener('input', (e) => { state.prompt = e.target.value; undoText = null; keep(true) })
 $('clearPrompt').addEventListener('click', () => { state.prompt = ''; $('prompt').value = ''; keep(true); say('') })
 $('count').addEventListener('change', (e) => { state.count = Number(e.target.value); drawPrice(); keep() })
 $('size').addEventListener('change', (e) => { state.size = e.target.value; drawSize(); drawPrice(); keep() })
-$('turbo').addEventListener('change', (e) => { state.turbo = e.target.checked; resetAdvanced(); drawMissing(); drawPrice(); keep() })
+$('turbo').addEventListener('change', (e) => { state.turbo = e.target.checked; resetAdvanced(); drawLoras(); drawMissing(); drawPrice(); keep() })
 $('seed').addEventListener('input', (e) => { state.seed = e.target.value.replace(/[^\d]/g, '').slice(0, 10) })
 $('seed').addEventListener('change', () => { $('seed').value = state.seed })
 $('steps').addEventListener('change', (e) => { state.steps = whole(e.target.value, 1, 100, settingsNow().steps); $('steps').value = String(state.steps); drawPrice() })
@@ -691,6 +721,214 @@ $('sampler').addEventListener('change', (e) => { state.sampler = e.target.value 
 $('scheduler').addEventListener('change', (e) => { state.scheduler = e.target.value })
 $('advReset').addEventListener('click', resetAdvanced)
 $('connect').addEventListener('click', () => connect())
+
+const lorasReady = typeof modelFile.includedLoras === 'function'
+const includedLoras = lorasReady ? modelFile.includedLoras : () => []
+const loraPicks = new Map()
+const placeNow = () => (state.where === 'cloud' ? 'cloud' : desk ? `local:${runBuild() ?? ''}` : `local:${localUrl()}`)
+const placeOf = (t) => (t.where === 'cloud' ? 'cloud' : desk ? `local:${t.loraBuild ?? t.build ?? ''}` : `local:${t.addr ?? ''}`)
+const loraKey = (model = state.model) => model
+const lorasNow = () => loraPicks.get(loraKey()) ?? []
+const LORA_MIN = 0
+const LORA_MAX = 2
+const LORA_STEP = 0.05
+const LORA_MOST = 3
+const stepStrength = (n, by) => Math.round(Math.min(LORA_MAX, Math.max(LORA_MIN, (Number.isFinite(n) ? n : 1) + by)) * 100) / 100
+const shortName = (name) => name.replace(/\.safetensors$/i, '')
+const strengthOf = (text) => (String(text).trim() === '' ? NaN : Number(String(text).trim().replace(',', '.')))
+const strengthBad = (loras) => loras.find(({ strength }) => !Number.isFinite(strength) || strength < LORA_MIN || strength > LORA_MAX)
+const lorasRun = (model = state.model, turbo = state.turbo) => lorasNow().filter(({ name }) => !includedLoras(model, turbo).includes(name))
+const LORA_FOR = {
+  moss: { bases: ['MOSS Image'], names: /moss/i },
+  h3: { bases: ['MiniMax H3 Image'], names: /minimax[\W_]*h3[\W_]*image/i },
+  qwen: { bases: [], names: /qwen[\W_]*image[\W_]*2\.1/i },
+  krea: { bases: ['Krea 2'], names: /krea[\W_]*2/i },
+  flux: { bases: [], names: /flux[\W_]*3/i },
+  sensenova: { bases: [], names: /sensenova/i },
+  zimage: { bases: ['ZImageTurbo'], names: /z[\W_]*image/i }
+}
+const loraFits = (name, model, bases) => {
+  const rule = LORA_FOR[model]
+  if (!rule) return true
+  const base = bases.get(name)
+  return base ? rule.bases.includes(base) : rule.names.test(name)
+}
+let loraNames = []
+let loraBases = new Map()
+let loraAll = false
+let loraStatus = ''
+let loraListed = null
+let loraTurn = 0
+let loraReading = false
+let deskOn = null
+function drawLoras() {
+  const stack = lorasRun()
+  const included = includedLoras(state.model, state.turbo)
+  $('loraCount').textContent = stack.length ? ` (${stack.length})` : ''
+  $('loraIncluded').hidden = !included.length
+  $('loraIncluded').textContent = included.length ? words('textToImageLoraIncluded', 'Included at strength 1 · {names}', { names: included.map(shortName).join(', ') }) : ''
+  $('loraIncluded').title = included.join(', ')
+  $('loraHead').hidden = !stack.length
+  $('loraStrengthHead').textContent = words('textToImageLoraStrength', 'Strength')
+  const shown = loraAll ? loraNames : loraNames.filter((name) => loraFits(name, state.model, loraBases))
+  const choices = shown.filter((name) => !lorasNow().some((x) => x.name === name) && !included.includes(name))
+  $('loraAll').checked = loraAll
+  $('loraNote').textContent = loraStatus || (loraListed === null ? '' : loraNoteFor(shown))
+  const full = stack.length >= LORA_MOST
+  const first = full ? words('textToImageLoraFull', 'Up to {count} LoRAs', { count: LORA_MOST }) : choices.length ? words('textToImageLoraChoose', 'Choose a LoRA…') : loraNames.length ? words('textToImageLoraAllUsed', 'All LoRAs already in use') : words('textToImageLoraNone', 'No LoRAs listed')
+  $('loraFile').replaceChildren(h('option', { value: '' }, first), ...(full ? [] : choices.map((name) => h('option', { value: name, title: name }, shortName(name)))))
+  $('loraFile').disabled = full || !choices.length
+  $('loraStack').replaceChildren(...stack.map((pickd) => {
+    const strength = h('input', { type: 'text', inputmode: 'decimal', spellcheck: 'false', class: 'ds-input', value: pickd.text ?? String(pickd.strength), title: words('textToImageLoraStrengthTip', 'Strength for the model and the text encoder'), 'aria-label': words('textToImageLoraStrengthFor', 'Strength for {name}', { name: pickd.name }) })
+    strength.addEventListener('input', () => { pickd.text = strength.value; pickd.strength = strengthOf(strength.value) })
+    const nudge = (by) => {
+      pickd.strength = stepStrength(pickd.strength, by)
+      delete pickd.text
+      strength.value = String(pickd.strength)
+    }
+    const down = h('button', { type: 'button', class: 'ds-button', 'data-size': 'icon-sm', 'data-variant': 'textonly', title: words('textToImageLoraLower', 'Lower the strength'), 'aria-label': words('textToImageLoraLowerFor', 'Lower the strength of {name}', { name: pickd.name }) }, icon('chevron', 14))
+    const up = h('button', { type: 'button', class: 'ds-button', 'data-size': 'icon-sm', 'data-variant': 'textonly', title: words('textToImageLoraRaise', 'Raise the strength'), 'aria-label': words('textToImageLoraRaiseFor', 'Raise the strength of {name}', { name: pickd.name }) }, icon('chevronUp', 14))
+    down.addEventListener('click', () => nudge(-LORA_STEP))
+    up.addEventListener('click', () => nudge(LORA_STEP))
+    const remove = h('button', { type: 'button', class: 'ds-button', 'data-size': 'icon-sm', 'data-variant': 'textonly', title: words('textToImageLoraRemove', 'Remove'), 'aria-label': words('textToImageLoraRemoveName', 'Remove {name}', { name: pickd.name }) }, icon('trash', 14))
+    remove.addEventListener('click', () => removeLora(pickd))
+    return h('li', {}, h('span', { class: 'lora-name', title: pickd.name }, shortName(pickd.name)), h('span', { class: 'lora-strength' }, strength, down, up), remove)
+  }))
+}
+function removeLora(pickd) {
+  const at = lorasRun().indexOf(pickd)
+  loraPicks.set(loraKey(), lorasNow().filter((x) => x !== pickd))
+  drawLoras()
+  const rows = $('loraStack').children
+  const next = rows[Math.min(at, rows.length - 1)]?.lastElementChild
+  ;($('loraFile').disabled ? next ?? $('loraRefresh') : $('loraFile')).focus()
+}
+async function cloudLoraNode() {
+  const res = await cloudApi.request('/object_info?include_user_models=true').catch((err) => { if (err?.step === 'sign_in') throw err; return null })
+  const every = res?.ok ? await res.json().catch(() => null) : null
+  if (!every) throw new Error(words('textToImageLoraListFailed', 'Could not read the LoRA list. Try Refresh list.'))
+  return every.LoraLoader
+}
+async function loraFiles(where) {
+  if (where === 'cloud') return comboOptions((await cloudLoraNode())?.input?.required?.lora_name)
+  const info = await (await local('/object_info/LoraLoader')).json().catch(() => null)
+  if (!info) throw new Error(words('textToImageLoraListFailed', 'Could not read the LoRA list. Try Refresh list.'))
+  return comboOptions(info.LoraLoader?.input?.required?.lora_name)
+}
+async function loraList(where) {
+  if (where === 'cloud') return loraFiles('cloud')
+  if (!desk) {
+    if (!localReady) throw new Error(words('textToImageLoraConnect', 'Connect to your ComfyUI first, then refresh the list.'))
+    return loraFiles('local')
+  }
+  if (localReady && deskOn !== null && deskOn === (runBuild() ?? '')) return loraFiles('local')
+  if (runs.localBusy()) throw new Error(words('textToImageLoraBusy', 'The list fills in after the run on this computer ends.'))
+  throw new Error(words('textToImageLoraStart', 'The list fills in once ComfyUI is running on this computer. It starts with your first run.'))
+}
+async function lorasMissing(loras, where) {
+  if (!loras.length) return null
+  const names = await loraFiles(where)
+  return loras.find(({ name }) => !names.includes(name)) ?? null
+}
+const missingLoraText = (lora, where) => where === 'cloud'
+  ? words('textToImageLoraMissingCloud', 'The LoRA “{name}” is not on Comfy Cloud. Remove it or pick another.', { name: lora.name })
+  : words('textToImageLoraMissingLocal', 'The LoRA “{name}” is not in your ComfyUI. Remove it or pick another.', { name: lora.name })
+const LORA_WAIT = 20000
+function inTime(work, ms = LORA_WAIT) {
+  let timer
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error(words('textToImageLoraTimeout', 'Reading the LoRA list took too long. Try again.'))), ms) })
+  return Promise.race([work, late]).finally(() => clearTimeout(timer))
+}
+async function loraRefusal(loras, where, checkFiles) {
+  if (loras.length > LORA_MOST) return words('textToImageLoraTooMany', 'Use up to {count} LoRAs in one run.', { count: LORA_MOST })
+  const weak = strengthBad(loras)
+  if (weak) return words('textToImageLoraStrengthBad', 'Use a LoRA strength between 0 and 2 for {name}.', { name: weak.name })
+  if (!checkFiles || !loras.length) return null
+  const gone = await lorasMissing(loras, where)
+  return gone ? missingLoraText(gone, where) : null
+}
+function loraNoteFor(shown) {
+  const model = modelOf(state.model).name
+  if (!loraNames.length) return state.where === 'cloud' ? words('textToImageLoraCloudNone', 'No LoRAs are available on Comfy Cloud for this account.') : words('textToImageLoraLocalNone', 'Add a LoRA file to models/loras, then refresh the list.')
+  if (loraAll) return words('textToImageLoraPick', 'Choose a LoRA trained for the selected model.')
+  return shown.length
+    ? words('textToImageLoraForModel', 'Showing the LoRAs made for {model}.', { model })
+    : words('textToImageLoraNoneForModel', 'No LoRA here is marked as made for {model}. Tick Show all LoRAs to pick any.', { model })
+}
+async function cloudLoraBases() {
+  const bases = new Map()
+  let after = ''
+  for (let page = 0; page < 10; page++) {
+    const res = await cloudApi.request(`/assets?include_tags=models,loras&limit=500${after ? `&after=${encodeURIComponent(after)}` : ''}`)
+    const body = res.ok ? await res.json().catch(() => null) : null
+    for (const asset of Array.isArray(body?.assets) ? body.assets : []) {
+      const base = asset?.metadata?.base_model
+      if (typeof asset?.loader_path === 'string' && typeof base === 'string') bases.set(asset.loader_path, base)
+    }
+    if (!body?.has_more || typeof body.next_cursor !== 'string' || body.next_cursor === after) break
+    after = body.next_cursor
+  }
+  return bases
+}
+async function readLoras() {
+  const turn = ++loraTurn
+  const where = state.where
+  const place = placeNow()
+  loraListed = null
+  loraNames = []
+  loraReading = true
+  loraStatus = words('textToImageLoraReading', 'Reading the LoRA list…')
+  drawLoras()
+  try {
+    const [names, bases] = await Promise.all([loraList(where), where === 'cloud' ? inTime(cloudLoraBases()).catch(() => new Map()) : Promise.resolve(new Map())])
+    if (turn !== loraTurn) return
+    loraNames = names
+    loraBases = bases
+    loraListed = place
+    loraStatus = ''
+  } catch (err) {
+    if (turn !== loraTurn) return
+    loraStatus = err.message
+  } finally {
+    if (turn === loraTurn) loraReading = false
+  }
+  drawLoras()
+}
+function lorasIfMissing() {
+  if (state.where === 'local' && !loraReading && loraListed !== placeNow() && $('loraBox').open) readLoras()
+}
+function lorasMoved() {
+  ++loraTurn
+  loraReading = false
+  loraListed = null
+  loraNames = []
+  loraBases = new Map()
+  loraStatus = ''
+  drawLoras()
+  if ($('loraBox').open) readLoras()
+}
+let loraPlace = null
+function placeMoved() {
+  const place = placeNow()
+  if (place === loraPlace) return
+  loraPlace = place
+  lorasMoved()
+}
+$('loraBox').hidden = !lorasReady
+$('loraBox').addEventListener('toggle', () => { if ($('loraBox').open && loraListed !== placeNow()) readLoras() })
+$('loraRefresh').addEventListener('click', () => readLoras())
+$('loraAll').addEventListener('change', (e) => { loraAll = e.target.checked; drawLoras() })
+document.addEventListener('change', (e) => { if (e.target.id === 'localBuild') placeMoved() })
+addEventListener('focus', () => setTimeout(placeMoved, 500))
+let placeTimer = null
+new MutationObserver(() => { clearTimeout(placeTimer); placeTimer = setTimeout(placeMoved, 300) }).observe(document.querySelector('.panel'), { childList: true, subtree: true })
+$('loraFile').addEventListener('change', () => {
+  const name = $('loraFile').value
+  if (!name || lorasRun().length >= LORA_MOST) return drawLoras()
+  loraPicks.set(loraKey(), [...lorasNow(), { name, strength: 1 }])
+  drawLoras()
+  $('loraStack').lastElementChild?.querySelector('input')?.focus()
+})
 try {
   const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? '{}')
   if (LAYOUTS.includes(saved.layout)) look.layout = saved.layout
@@ -751,7 +989,9 @@ const modelPop = h('div', { class: 'model-pop', id: 'modelPop', popover: 'auto',
 document.body.append(modelPop)
 function pickModel(id) {
   modelPop.hidePopover()
-  if (id !== state.model) setModel(id)
+  if (id === state.model) return
+  loraPicks.clear()
+  setModel(id)
 }
 function drawModelMenu() {
   const now = modelOf(state.model)
@@ -799,7 +1039,7 @@ opens($('modelOpen'), modelPop, (at) => {
 })
 $('addr').value = localStorage.getItem(ADDR_KEY) || 'http://127.0.0.1:8000'
 
-const graphOf = (t) => buildGraph({ model: t.model, turbo: !!t.turbo, prompt: t.prompt, width: t.w, height: t.hgt, seeds: t.seeds, steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler })
+const graphOf = (t) => buildGraph({ model: t.model, turbo: !!t.turbo, prompt: t.prompt, width: t.w, height: t.hgt, seeds: t.seeds, steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler, loras: t.loras ?? [] })
 const MAX_SEED = 2 ** 31
 function seedsFor(seed, count) {
   const first = seed === '' ? null : Number(seed) % MAX_SEED
@@ -809,7 +1049,8 @@ function planNow() {
   const [w, hgt] = sizeOf(state.model, state.ratio, state.size)
   return {
     kind: 'image', prompt: state.prompt.trim(), model: state.model, turbo: state.turbo, ratio: state.ratio, size: state.size, w, hgt, count: state.count,
-    seed: state.seed, seeds: seedsFor(state.seed, state.count), steps: state.steps, cfg: state.cfg, sampler: state.sampler, scheduler: state.scheduler
+    seed: state.seed, seeds: seedsFor(state.seed, state.count), steps: state.steps, cfg: state.cfg, sampler: state.sampler, scheduler: state.scheduler,
+    loras: lorasReady ? lorasRun().map(({ name, strength }) => ({ name, strength })) : []
   }
 }
 
@@ -863,7 +1104,8 @@ function cloudTimes(t, s) {
 function planOf(t) {
   return {
     kind: 'image', prompt: t.prompt, model: t.model, turbo: !!t.turbo, ratio: t.ratio, size: t.size, w: t.w, hgt: t.hgt, count: t.count ?? 1,
-    seed: t.seed ?? '', seeds: seedsFor(t.seed ?? '', t.count ?? 1), steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler
+    seed: t.seed ?? '', seeds: seedsFor(t.seed ?? '', t.count ?? 1), steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler,
+    loras: structuredClone(t.loras ?? [])
   }
 }
 function cloudOffer(t) {
@@ -885,6 +1127,7 @@ async function finish(t) {
   } else await saveTake(t)
   drawBusy()
   drawHistory()
+  if (t.where === 'local') lorasIfMissing()
 }
 
 const cloudLive = cloud.live
@@ -964,7 +1207,7 @@ async function begin(plan, where, input, release, pressed) {
   if (where === 'local' && desk) {
     try {
       boot = await startPlan(desk, () => runs.localBusy())
-      if (!boot.boot) await openDesk(boot.local)
+      if (!boot.boot) { deskOn = boot.ask?.build ?? runBuild() ?? ''; await openDesk(boot.local) }
     } catch (err) {
       return say(err.message, true)
     }
@@ -980,12 +1223,14 @@ async function begin(plan, where, input, release, pressed) {
   }
   if (needs.length && !desk) return say(copy('productSwapLocalMissing', { names: needs.map((m) => m.name).join(', ') }), true)
   if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  const refused = await loraRefusal(plan.loras ?? [], where, false)
+  if (refused) return say(refused, true)
   say('')
   if (runs.startedSince(pressed)) return showTab('history')
   const runner = where === 'cloud' ? cloud : here
   const take = {
     ...plan, id: `take-${Date.now().toString(36)}`, created: Date.now(), where,
-    needs, boot: !!boot?.boot, warm: !!boot?.warm, setup: !!boot?.setup, installing: !!boot?.installing, setupBytes: boot?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    needs, loraBuild: where === 'local' && desk ? boot?.ask?.build ?? runBuild() : null, boot: !!boot?.boot, warm: !!boot?.warm, setup: !!boot?.setup, installing: !!boot?.installing, setupBytes: boot?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -999,17 +1244,27 @@ async function begin(plan, where, input, release, pressed) {
   try {
     if (!(await runs.turn(take, boot?.ask?.build)) || take.stopping || !job.live) return
     take.times = { [take.stage]: Date.now() }
+    const lorasThere = async () => {
+      if (!take.loras?.length) return true
+      const gone = await inTime(loraRefusal(take.loras, where, true))
+      if (gone) throw new Error(gone)
+      return !take.stopping && job.live
+    }
+    if (!take.boot && !(await lorasThere())) return
     if (take.boot) {
       const stopEarly = take.installing ? downloadWhileInstalling(desk, filesFor(take), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
+      deskOn = null
       const started = await startDesk(desk, {
         ask: boot.ask,
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
         onStart: () => { if (take.state === 'waiting') move(take, 'start') }
       }).finally(stopEarly)
       if (take.stopping || !job.live) return
+      deskOn = take.loraBuild ?? ''
       await openDesk(started)
       if (take.stopping || !job.live) return
       take.needs = await checkLocal(take)
+      if (!(await lorasThere())) return
       move(take, take.needs.length ? 'models' : take.kind === 'describe' ? 'send' : 'queue')
     }
     if (take.needs.length) {
@@ -1357,8 +1612,28 @@ function deleteTool(act) {
   b.addEventListener('focusout', disarm)
   return b
 }
+function goPlaceOf(t) {
+  if (t.where !== state.where) $('where').querySelector(`[data-where="${t.where}"]`)?.click()
+}
+function lorasFrom(t) {
+  if (!t.loras?.length || t.where !== 'local' || placeNow() === placeOf(t)) return ''
+  const id = t.loraBuild ?? t.build
+  const menu = desk && id ? document.getElementById('localBuild') : null
+  const listed = menu ? [...menu.options].find((o) => o.value === id)?.textContent : ''
+  const from = (listed || '').split(' · ')[0] || (desk ? id : t.addr) || ''
+  return from ? words('textToImageRecreateLorasFrom', 'The settings are back. These LoRAs came from {build}; Generate checks they are on the build you run on.', { build: from }) : ''
+}
+function runAgain(t) {
+  again(t)
+  if (!t.loras?.length) return $('go').click()
+  startRun(state.where, planOf(t))
+}
 function again(t) {
   setModel(t.model, { turbo: !!t.turbo, size: t.size })
+  loraPicks.clear()
+  loraPicks.set(loraKey(t.model), structuredClone(t.loras ?? []))
+  if (t.loras?.length) goPlaceOf(t)
+  drawLoras()
   Object.assign(state, { prompt: t.prompt, ratio: RATIOS.some(([r]) => r === t.ratio) ? t.ratio : state.ratio, count: t.count ?? 1, steps: t.steps, cfg: t.cfg, sampler: t.sampler, scheduler: t.scheduler, seed: '' })
   $('prompt').value = state.prompt
   drawRatioMenu()
@@ -1367,7 +1642,7 @@ function again(t) {
   drawAdvanced()
   drawPrice()
   keep(true)
-  say(words('textToImageRecreateReady', 'The settings are back. Press Generate.'))
+  say(lorasFrom(t) || words('textToImageRecreateReady', 'The settings are back. Press Generate.'))
   document.querySelector('.panel').scrollTo({ top: 0, behavior: 'smooth' })
 }
 let viewing = null
@@ -1378,6 +1653,7 @@ function view(t, i) {
     [words('textToImageModel', 'Model'), `${modelOf(t.model).name}${t.turbo ? ' Turbo' : ''}`],
     [words('textToImageRatio', 'Ratio'), t.ratio],
     [words('textToImageSize', 'Size'), `${t.w} × ${t.hgt}`],
+    ...(t.loras?.length ? [[words('textToImageLoras', 'LoRAs'), t.loras.map((x) => `${x.name} · ${x.strength}`).join(', ')]] : []),
     [words('textToImageSeed', 'Seed'), img.seed == null ? '' : String(img.seed)],
     [words('textToImageRanOn', 'Ran on'), copy(t.where === 'cloud' ? 'whereCloud' : 'whereLocal')]
   ]
@@ -1420,7 +1696,7 @@ function picCard(t, i) {
     if (pickd === 'copy-enhanced') copyPrompt(t, t.enhanced)
     if (pickd === 'rename') rename(t, i)
   })
-  const card = h('figure', { class: 'card pic', tabindex: '0', style: `--pic-ratio:${ratioOf(t)}`, title: img.title || (look.layout === 'row' ? '' : t.prompt) },
+  const card = h('figure', { class: 'card pic', tabindex: '0', style: `--pic-ratio:${ratioOf(t)}` },
     h('div', { class: 'shot' }, h('img', { src: urlOf(picKey(t, i), img.blob), alt: titleOf(t, i), loading: 'lazy', decoding: 'async', draggable: 'false', ...comfyFileAttr(file) })),
     h('div', { class: 'pic-info' }, makerChip(m), h('span', { class: 'pic-chip' }, SIZE_NAMES[t.size] ?? `${t.w} × ${t.hgt}`)),
     h('div', { class: 'pic-tools top' }, menu, deleteTool(() => removeImage(t, i)), tool('download', copy('download'), () => save(img.blob, fileNameOf(t, i)), { 'data-track': 'download' })),
@@ -1446,7 +1722,7 @@ function genRow(t) {
   if (t.state === 'failed') {
     const where = stagesOf(t).find((x) => x.id === t.failedAt)
     return h('section', { class: 'gen', 'data-take': t.id }, genHead(t),
-      (t.stopped ? stoppedCard({ again: MODELS[t.model] ? () => { again(t); $('go').click() } : null, runsShowIn: $('feed') }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))),
+      (t.stopped ? stoppedCard({ again: MODELS[t.model] ? () => runAgain(t) : null, runsShowIn: $('feed') }) : null) ?? memoryFail(t, cloudOffer(t)) ?? h('div', { class: 'fail' }, h('div', {}, where ? h('b', {}, copy('removeBackgroundStoppedAt', { stage: labelOf(where, t) })) : null, t.error || copy('removeBackgroundItFailed'), payLink(t.pay))),
       h('div', { class: 'gen-foot' }, t.stopped ? null : dsButton({ size: 'sm', onclick: () => again(t) }, copy('removeBackgroundAgain')), dsButton({ size: 'sm', onclick: () => forget(t) }, deleteWord())))
   }
   return h('section', { class: 'gen', 'data-take': t.id }, genHead(t), h('div', { class: 'gen-pics' }, ...(t.images ?? []).map((_, i) => picCard(t, i))))
@@ -1459,7 +1735,7 @@ let broughtBack = false
 function bringLocalBack() {
   if (broughtBack || localReady || (!desk && state.where === 'local')) return
   broughtBack = true
-  ;(desk ? startPlan(desk, () => runs.localBusy()).then((plan) => (plan.boot ? null : openDesk(plan.local))) : connect()).catch(() => {})
+  ;(desk ? startPlan(desk, () => runs.localBusy()).then((plan) => { if (plan.boot) return null; deskOn = plan.ask?.build ?? runBuild() ?? ''; return openDesk(plan.local) }) : connect()).catch(() => {})
 }
 const PAGE = 30
 let shownRows = PAGE
@@ -1515,6 +1791,8 @@ async function readExamples() {
 async function recreate(ex) {
   const r = ex.remix ?? {}
   if (MODELS[r.model]) setModel(r.model, { turbo: typeof r.turbo === 'boolean' ? r.turbo : undefined, size: r.size })
+  loraPicks.clear()
+  drawLoras()
   if (typeof r.prompt === 'string') { state.prompt = r.prompt; $('prompt').value = r.prompt }
   if (RATIOS.some(([x]) => x === r.ratio)) { state.ratio = r.ratio; drawRatioMenu() }
   drawSize()
@@ -1527,6 +1805,8 @@ const drawExamples = () => showExamples($('examples'), examples, { onUse: recrea
 
 async function ownerChanged() {
   results.forget()
+  if (state.where === 'cloud') loraPicks.clear()
+  lorasMoved()
   undoText = null
   say('')
   viewing?.close()
@@ -1544,6 +1824,7 @@ function drawCopy() {
   for (const [id, [key, english]] of Object.entries(TIPS)) $(id).title = words(key, english)
   for (const b of layoutButtons) b.querySelector('span').textContent = layoutWord(b.dataset.layout)
   drawRatioMenu()
+  drawLoras()
   drawBusy()
 }
 addEventListener('comfyappscopy', () => { drawCopy(); drawHistory(); drawPrice() })

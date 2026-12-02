@@ -334,6 +334,9 @@ export const MODELS = {
 
 export const READER_FILES = [FILES.mossText]
 
+export const includedLoras = (modelId, turbo) =>
+  (MODELS[modelId]?.files({ turbo }) ?? []).filter((f) => f.folder === 'loras').map((f) => f.name)
+
 export function sizeOf(modelId, ratio, size) {
   const spec = MODELS[modelId]
   const side = SIDES[size] ?? SIDES[spec.size]
@@ -413,21 +416,42 @@ const encode = (from, text) => ({
   class_type: 'CLIPTextEncode',
   inputs: { clip: from, text }
 })
+function withLoras(g, model, from, loras = []) {
+  let m = model
+  let c = from
+  loras.forEach(({ name, strength }, i) => {
+    const id = `lora${i + 1}`
+    g[id] = {
+      class_type: 'LoraLoader',
+      inputs: {
+        model: m,
+        clip: c,
+        lora_name: name,
+        strength_model: strength,
+        strength_clip: strength
+      }
+    }
+    m = o(id)
+    c = o(id, 1)
+  })
+  return [m, c]
+}
 const blank = (class_type, width, height) => ({
   class_type,
   inputs: { width, height, batch_size: 1 }
 })
 
 const GRAPHS = {
-  moss(g, { prompt, width, height }) {
+  moss(g, { prompt, width, height, loras }) {
     g.unet = unet(FILES.moss)
     g.clip = clip(FILES.mossText, 'moss_image')
     g.vae = vae(FILES.mossVae)
-    g.positive = encode(o('clip'), prompt)
-    g.negative = encode(o('clip'), MOSS_NEGATIVE)
+    const [model, text] = withLoras(g, o('unet'), o('clip'), loras)
+    g.positive = encode(text, prompt)
+    g.negative = encode(text, MOSS_NEGATIVE)
     g.latent = blank('EmptyFlux2LatentImage', width, height)
     return {
-      model: o('unet'),
+      model,
       positive: o('positive'),
       negative: o('negative'),
       latent: o('latent'),
@@ -435,20 +459,21 @@ const GRAPHS = {
     }
   },
 
-  h3(g, { prompt, width, height }) {
+  h3(g, { prompt, width, height, loras }) {
     g.unet = unet(FILES.h3)
     g.clip = clip(FILES.h3Text, 'minimax')
     g.vae = vae(FILES.h3Vae)
+    const [model, text] = withLoras(g, o('unet'), o('clip'), loras)
     g.positive = {
       class_type: 'MiniMaxH3ImageConditioning',
-      inputs: { clip: o('clip'), vae: o('vae'), prompt, width, height }
+      inputs: { clip: text, vae: o('vae'), prompt, width, height }
     }
     g.negative = {
       class_type: 'ConditioningZeroOut',
       inputs: { conditioning: o('positive') }
     }
     return {
-      model: o('unet'),
+      model,
       positive: o('positive'),
       negative: o('negative'),
       latent: o('positive', 1),
@@ -456,18 +481,19 @@ const GRAPHS = {
     }
   },
 
-  qwen(g, { turbo, prompt, width, height }) {
+  qwen(g, { turbo, prompt, width, height, loras }) {
     g.unet = unet(turbo ? FILES.qwenTurbo : FILES.qwen)
+    g.clip = clip(FILES.qwenText, 'qwen_image')
+    const [model, text] = withLoras(g, o('unet'), o('clip'), loras)
     g.cache = {
       class_type: 'QwenImage21Cache',
-      inputs: { model: o('unet'), device: 'auto', dtype: 'default' }
+      inputs: { model, device: 'auto', dtype: 'default' }
     }
-    g.clip = clip(FILES.qwenText, 'qwen_image')
     g.vae = vae(FILES.qwenVae)
     g.positive = {
       class_type: 'TextEncodeQwenImage21',
       inputs: {
-        clip: o('clip'),
+        clip: text,
         prompt,
         negative_prompt: '',
         resolution: 1024
@@ -484,18 +510,19 @@ const GRAPHS = {
     }
   },
 
-  krea(g, { prompt, width, height }) {
+  krea(g, { prompt, width, height, loras }) {
     g.unet = unet(FILES.krea)
     g.clip = clip(FILES.kreaText, 'krea2')
     g.vae = vae(FILES.kreaVae)
-    g.positive = encode(o('clip'), prompt)
+    const [model, text] = withLoras(g, o('unet'), o('clip'), loras)
+    g.positive = encode(text, prompt)
     g.negative = {
       class_type: 'ConditioningZeroOut',
       inputs: { conditioning: o('positive') }
     }
     g.latent = blank('EmptyLatentImage', width, height)
     return {
-      model: o('unet'),
+      model,
       positive: o('positive'),
       negative: o('negative'),
       latent: o('latent'),
@@ -503,15 +530,16 @@ const GRAPHS = {
     }
   },
 
-  flux(g, { turbo, prompt, width, height }) {
+  flux(g, { turbo, prompt, width, height, loras }) {
     g.unet = unet(turbo ? FILES.fluxTurbo : FILES.flux)
     g.clip = clip(FILES.fluxText, 'flux3')
     g.vae = vae(FILES.fluxVae)
-    g.positive = encode(o('clip'), prompt)
-    g.negative = encode(o('clip'), '')
+    const [model, text] = withLoras(g, o('unet'), o('clip'), loras)
+    g.positive = encode(text, prompt)
+    g.negative = encode(text, '')
     g.latent = blank('EmptyFlux2LatentImage', width, height)
     return {
-      model: o('unet'),
+      model,
       positive: o('positive'),
       negative: o('negative'),
       latent: o('latent'),
@@ -519,7 +547,7 @@ const GRAPHS = {
     }
   },
 
-  sensenova(g, { turbo, prompt, width, height }) {
+  sensenova(g, { turbo, prompt, width, height, loras }) {
     g.ckpt = {
       class_type: 'CheckpointLoaderSimple',
       inputs: { ckpt_name: FILES.sensenova.name }
@@ -534,11 +562,12 @@ const GRAPHS = {
         }
       }
     }
-    g.positive = encode(o('ckpt', 1), prompt)
-    g.negative = encode(o('ckpt', 1), '')
+    const [model, text] = withLoras(g, o(turbo ? 'turbo' : 'ckpt'), o('ckpt', 1), loras)
+    g.positive = encode(text, prompt)
+    g.negative = encode(text, '')
     g.latent = blank('EmptyHiDreamO1LatentImage', width, height)
     return {
-      model: o(turbo ? 'turbo' : 'ckpt'),
+      model,
       positive: o('positive'),
       negative: o('negative'),
       latent: o('latent'),
@@ -546,15 +575,16 @@ const GRAPHS = {
     }
   },
 
-  zimage(g, { prompt, width, height }) {
+  zimage(g, { prompt, width, height, loras }) {
     g.unet = unet(FILES.zimage)
+    g.clip = clip(FILES.zimageText, 'lumina2')
+    const [model, text] = withLoras(g, o('unet'), o('clip'), loras)
     g.shift = {
       class_type: 'ModelSamplingAuraFlow',
-      inputs: { model: o('unet'), shift: 3 }
+      inputs: { model, shift: 3 }
     }
-    g.clip = clip(FILES.zimageText, 'lumina2')
     g.vae = vae(FILES.zimageVae)
-    g.positive = encode(o('clip'), prompt)
+    g.positive = encode(text, prompt)
     g.negative = {
       class_type: 'ConditioningZeroOut',
       inputs: { conditioning: o('positive') }
@@ -580,7 +610,8 @@ export function buildGraph({
   steps,
   cfg,
   sampler,
-  scheduler
+  scheduler,
+  loras = []
 }) {
   const spec = MODELS[model]
   const fast = spec.turbo && Boolean(turbo)
@@ -591,11 +622,13 @@ export function buildGraph({
       set[key] = asked[key]
   }
   const g = {}
+  const included = includedLoras(model, fast)
   const part = GRAPHS[model](g, {
     turbo: fast,
     prompt,
     width,
-    height
+    height,
+    loras: loras.filter(({ name }) => !included.includes(name))
   })
   if (part.sigmas) {
     g.guide = {
