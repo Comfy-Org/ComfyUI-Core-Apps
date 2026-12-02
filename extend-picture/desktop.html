@@ -79,6 +79,8 @@
   .cap .first { margin-left: auto; }
   .written { min-height: 180px; margin: 0; padding: 40px 18px 18px; background: var(--secondary); color: var(--foreground); }
   .written p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ask-files { margin: 8px 0 0; padding-left: 18px; color: var(--muted-foreground); font-size: 12px; overflow-wrap: anywhere; }
+  .ask-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   .ed-dock, .fe-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 12px auto 0; }
   .ed-views .ds-segmented { width: auto; }
   .ed-views, .ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-radius: var(--radius-card); background: var(--card); box-shadow: var(--shadow-popover); }
@@ -144,8 +146,6 @@
           <option value="1" selected>1x</option>
           <option value="1.25">1.25x</option>
           <option value="1.5">1.5x</option>
-          <option value="1.75">1.75x</option>
-          <option value="2">2x</option>
         </select>
       </div>
     </div>
@@ -213,8 +213,8 @@
         <b data-line="howGoodToKnow">Good to know</b>
         <ul>
           <li data-line="extendPictureHowFill">It works best when your picture fills 45% or more of the frame. To go further, use Extend result.</li>
-          <li data-line="extendPictureHowDescribe">When the prompt box is empty, a short description of your picture is written first, so the new area matches. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. MiniMax H3 and Ideogram always get one. Text in the box is sent as written.</li>
-          <li data-line="extendPictureHowIdeogram">Ideogram 4.6 runs on Comfy Cloud only. It makes up to about 4 MP, so a big frame gets smaller.</li>
+          <li data-line="extendPictureHowDescribe">When the prompt box is empty, a short description of your picture is written first, so the new area matches. Qwen and MiniMax H3 get one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram always gets one. Text in the box is sent as written.</li>
+          <li data-line="extendPictureHowIdeogram">Ideogram 4.6 is a partner model: it uses credits on Comfy Cloud and on This computer. It makes up to about 4 MP, so a big frame gets smaller.</li>
           <li data-line="howCreditsOrFree">Comfy Cloud and partner models use credits. Open models on this computer are free.</li>
         </ul>
       </div>
@@ -265,13 +265,14 @@
         <li>Pick a new shape, from 21:9 cinema to 9:16 tall, or Original to keep your picture's shape. Or drag any edge of the frame to add as much as you want on that side.</li>
         <li>Pick a Scale to zoom out. At 1.5x the frame is one and a half times bigger and keeps its shape, so your picture gets smaller inside it. Dragging a corner does the same by hand.</li>
         <li>Drag your picture to where it should sit in the frame. Center puts it in the middle, and Undo steps back.</li>
-        <li><b>Prompt outpainted area</b> is optional. Leave it empty and Extend writes an auto prompt for you: a short description of your picture, so the new area matches it. Qwen gets one on Comfy Cloud, and on This computer when your ComfyUI can write one. MiniMax H3 and Ideogram always get one. Press Describe to see that auto prompt in the box before you extend, and change it if you like. Type a few words, such as "a pier on the left", and press Enhance to rewrite them in the box as a full prompt. Whatever is in the box when you press Extend is sent exactly as written.</li>
+        <li><b>Prompt outpainted area</b> is optional. Leave it empty and Extend writes an auto prompt for you: a short description of your picture, so the new area matches it. Qwen and MiniMax H3 get one on Comfy Cloud, and on This computer when your ComfyUI can write one. Ideogram always gets one. Press Describe to see that auto prompt in the box before you extend, and change it if you like. Type a few words, such as "a pier on the left", and press Enhance to rewrite them in the box as a full prompt. Whatever is in the box when you press Extend is sent exactly as written.</li>
         <li>It works best when your picture fills at least 45% of the new frame. To go further, extend once, press Extend result, and extend again.</li>
-        <li><b>Qwen Image 2.1</b> is the full Qwen Image 2.1 with a LoRA made for extending pictures. The whole frame is painted with your picture as the guide, then your picture is put back on top at full size. A thin strip just inside the edges that meet the new area is blended so no line shows; the rest of your picture keeps every pixel. Resolution sets the size it paints at. Full size keeps your picture at its own resolution, up to about 4 megapixels, so the new area is as sharp as your picture. Downscaled shrinks your picture to about 1.5 megapixels (1 on This computer), paints, then scales the result back up: quicker and cheaper, but it can look a little softer on a big frame. On a result, Outline draws a dashed line where your picture sits.</li>
-        <li><b>MiniMax H3 Image</b> is the open MiniMax H3 Image model with a LoRA made for extending pictures, on Comfy Cloud only. It works the same way as Qwen: the whole frame is painted with your picture as the guide, then your picture is put back on top at full size. It can paint much bigger pictures: Full size keeps your picture at its own resolution up to about 16 megapixels (4096 by 4096), and Downscaled paints at about 4 megapixels and scales the result back up.</li>
-        <li><b>Ideogram 4.6 Precise Edit</b> is a partner model on Comfy Cloud. It gets your picture on a gray canvas with a mask of the new area, paints only that area at your frame's own size, and what it returns is your result. It paints about 4 megapixels at most: when the area to fill is bigger, the frame is made smaller to fit, and the size on the frame shows what you get. Extending one side at a time keeps big pictures at full size. It costs more credits. Quality under Advanced trades detail for credits; High gives the best results.</li>
+        <li><b>Qwen Image 2.1</b> is the full Qwen Image 2.1 with a LoRA made for extending pictures. The whole frame is painted with your picture as the guide, then your picture is put back on top at full size. A thin strip just inside the edges that meet the new area is blended so no line shows; the rest of your picture keeps every pixel. It paints up to about 4 megapixels. On a result, Outline draws a dashed line where your picture sits.</li>
+        <li><b>MiniMax H3 Image</b> is the open MiniMax H3 Image model with a LoRA made for extending pictures, on Comfy Cloud or This computer. It works the same way as Qwen: the whole frame is painted with your picture as the guide, then your picture is put back on top at full size. It paints up to about 16 megapixels. Its painting canvas never has a short side below 1024 pixels, because MiniMax H3 reads your picture at that size or more and a smaller canvas would put the new area out of scale; a smaller result is painted bigger and scaled down.</li>
+        <li><b>Ideogram 4.6 Precise Edit</b> is a partner model, on Comfy Cloud or This computer. It gets your picture on a gray canvas with a mask of the new area, paints only that area at your frame's own size, and what it returns is your result. It paints about 4 megapixels at most: when the area to fill is bigger, the result is made smaller to fit, and the size on the frame shows what you get. Extending one side at a time keeps big pictures at full size. It costs more credits. Quality under Advanced trades detail for credits; High gives the best results.</li>
+        <li><b>Resolution</b> is the size of your result, for every model: 1K, 1.5K, 2K or 4K make the whole result about 1, 2.4, 4.2 or 16.8 megapixels, your picture included, in your frame's shape. The frame shows that size. 1K is picked first. Qwen and Ideogram go up to 2K, MiniMax H3 up to 4K.</li>
         <li><b>Comfy Cloud</b> runs it on a Comfy Cloud GPU and uses credits from your Comfy account.</li>
-        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer, with Qwen Image 2.1, so it takes a few minutes, longer at Full size. In Comfy Desktop, the first run downloads the files for you (about 24 GB, plus the 160 MB LoRA). It is free and nothing leaves your computer. MiniMax H3 and Ideogram do not run on this computer.</li>
+        <li><b>This computer</b> sends the same steps to the ComfyUI running on your computer, with Qwen Image 2.1 or MiniMax H3 Image. Qwen takes a few minutes, longer at Full size. MiniMax H3 is a much bigger model and takes much longer here: a quarter of an hour or more for each picture at 2K, and far longer at 4K. In Comfy Desktop, the first run with each model asks before it downloads that model's files, and shows their size: about 17 GB for Qwen and about 49 GB for MiniMax H3, plus a LoRA of about 160 MB for each, and 7 GB for the model that describes your picture when the prompt box is empty. It is free and nothing leaves your computer. Ideogram runs as a partner node from your ComfyUI: it needs you signed in to your Comfy account, uses your credits, and sends your picture to Ideogram.</li>
         <li>Your ComfyUI blocks requests from websites unless you allow this one. Start it with the line the page shows when it can't connect. In Comfy Desktop, put the same website in Settings, Server-Config, Network, Enable CORS header, then restart.</li>
       </ol>
     </section>
@@ -305,6 +306,7 @@ import { byUser } from '/apps/lib/panel.js'
 import { keepText } from '/apps/lib/keep.js'
 import { t as copy } from '/apps/lib/copy.js'
 import { showExamples } from '/apps/lib/example-grid.js'
+import { openDialog } from '/apps/lib/dialog.js'
 await copyReady()
 const runs = ownedRuns(ownerChanged)
 const APP = 'extend-picture'
@@ -357,12 +359,51 @@ const READ_SAMPLING = {
 const readerNode = () => ({ class_type: 'CLIPLoader', inputs: { clip_name: READER.name, type: READER.type, device: 'default' } })
 const imageInput = (describe) => (describe === 'TextGenerateV2' ? 'images.image1' : 'image')
 const SIZES = ['full', 'fast']
-const SIZE_TIPS = {
-  qwen: { full: ['extendFullSizeTip', "Paints at your picture's own size, up to 4 MP, so nothing is scaled. Sharper, but slower and costs a little more."], fast: ['extendDownscaledTip', 'Paints at about 1.5 MP (1 MP on This computer), then scales up. Quicker and cheaper, but the new area can look softer on big frames.'] },
-  h3: { full: ['extendFullSizeTipH3', "Paints at your picture's own size, up to 16 MP, so nothing is scaled. Sharpest, but slower and costs more."], fast: ['extendDownscaledTipH3', 'Paints at about 4 MP, then scales up. Quicker and cheaper, but the new area can look softer on big frames.'] }
-}
+const SIZE_OPTIONS = { qwen: ['1k', '1.5k', '2k'], h3: ['1k', '1.5k', '2k', '4k'], ideogram: ['1k', '1.5k', '2k'] }
+const K_SIDES = { '1k': 1024, '1.5k': 1536, '2k': 2048, '4k': 4096 }
+const OLD_SIZES = { full: '1k', fast: '1k', original: '1k' }
+const H3_AREA = 4096 * 4096
+const H3_SQUEEZE = 0.96
 const kindOf = (engine, where) => (engine === 'h3' ? 'h3' : where)
-const pixelsOf = (f, where, size) => (size === 'fast' ? RECIPE[where].pixels : clamp(f.w * f.h, RECIPE[where].pixels, RECIPE[where].full))
+function resultFrame(f, engine, size) {
+  if (!f) return f
+  const want = OLD_SIZES[size] ?? size
+  const side = K_SIDES[(SIZE_OPTIONS[engine] ?? []).includes(want) ? want : '1k']
+  const k = side / Math.sqrt(f.w * f.h)
+  const w = Math.max(32, Math.round((f.w * k) / 32) * 32), h = Math.max(32, Math.round((f.h * k) / 32) * 32)
+  const across = f.x <= 0 && f.x + f.ow >= f.w, down = f.y <= 0 && f.y + f.oh >= f.h
+  const ow = across ? w : Math.min(w, Math.round(f.ow * k)), oh = down ? h : Math.min(h, Math.round(f.oh * k))
+  const x = across ? 0 : Math.min(w - ow, Math.round(f.x * k)), y = down ? 0 : Math.min(h - oh, Math.round(f.y * k))
+  return { w, h, ow, oh, x, y, scale: f.scale * k, fit: ow !== f.ow || oh !== f.oh }
+}
+const gcd = (a, b) => (b ? gcd(b, a % b) : a)
+function h3Canvas(f) {
+  const short = Math.min(f.w, f.h), long = Math.max(f.w, f.h)
+  const fitted = short * Math.min(1, Math.sqrt(H3_AREA / (f.w * f.h)))
+  if (fitted >= short && short >= 1024 && short <= 2048) return null
+  const longFor = (s) => {
+    const half = (32 * s) / gcd(32 * s, 2048)
+    const step = s > 2048 ? (32 * half) / gcd(32, half) : 32
+    const want = (long * s) / short
+    const fits = (L) => L >= step && s * L <= H3_AREA && Math.abs(L / want - 1) <= 1 - H3_SQUEEZE
+    const near = Math.round(want / step) * step
+    const under = Math.floor(H3_AREA / s / step) * step
+    return [near, Math.min(near, under)].find(fits) ?? 0
+  }
+  const top = Math.max(1024, fitted > 2048 ? Math.min(4096, Math.ceil(fitted / 256) * 256) : Math.round(fitted / 32) * 32)
+  let best = [0, top]
+  for (let s = top; s >= 1024; s -= s > 2048 ? 256 : 32) {
+    const L = longFor(s)
+    if (L && s * L > best[0]) best = [s * L, s, L]
+    if (s <= 2048 && L) break
+  }
+  const [, s, L = Math.max(32, Math.round((long * s) / short / 32) * 32)] = best
+  return f.w >= f.h ? [L, s] : [s, L]
+}
+const pixelsOf = (f, where, size) => {
+  if (where === 'h3') { const c = h3Canvas(f); return c ? c[0] * c[1] : f.w * f.h }
+  return size === 'fast' ? RECIPE[where].pixels : K_SIDES[size] ? f.w * f.h : clamp(f.w * f.h, RECIPE[where].pixels, RECIPE[where].full)
+}
 const IDEOGRAM = 'IdeogramPreciseEditApi'
 const IDEOGRAM_NAME = 'Ideogram 4.6 Precise Edit'
 const IDEOGRAM_REGION = 3984589
@@ -371,7 +412,7 @@ const IDEOGRAM_DRAW = 25
 const IDEOGRAM_LOOK = (where) => `Look at this picture. Imagine the camera saw more of the scene ${where === 'all around the picture' ? 'on every side' : where.replace(/^at the /, 'past its ').replace(/$/, ' edge' + (where.includes(' and ') || where.includes(',') ? 's' : ''))}. In one sentence of 15 to 35 words, describe what would continue there: background, surfaces, sky or ground, objects, colours and lighting. Do not repeat the main subject unless it carries on past the edge. Output only the sentence.`
 const IDEOGRAM_SAY = (where) => `The flat gray area ${where} is empty canvas. Paint it as a seamless continuation of the same scene, matching its style, lighting, colours and perspective, so the whole frame reads as one picture with no gray left.`
 const LOAD_LOCAL = 12
-const DRAW = { cloud: 7, local: 360, h3: 12 }
+const DRAW = { cloud: 7, local: 360, h3: 12, h3Local: 900 }
 const LOOK = { cloud: 2, local: 25 }
 const MAX_BYTES = 50_000_000
 const MAX_SIDE = 4096
@@ -388,7 +429,7 @@ const TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }
 const TRIGGER = 'Outpaint the image: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged.'
 const H3_TRIGGER = 'Outpaint <Picture 1>: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged.'
 const ASK = `Write the text-to-image prompt that would generate this exact picture. One paragraph of 50 to 90 words. Begin with the medium and style in a few words, such as "Photograph", "Smartphone photo", "Anime illustration", "Oil painting" or "3D render". Then describe the subject, the setting, and what fills every part of the frame from edge to edge, including the background and the areas near the borders. Any flat mid-gray parts, such as corners or a background, are blank space that will be painted to continue the scene: describe the scene as if it filled the whole frame, and don't describe a border, frame or vignette around it. Include materials, colours, lighting, time of day, camera angle and framing. Quote any readable text exactly. Use plain factual language; do not start with 'The image' or 'This picture' and do not give opinions. Output only the prompt.`
-const SCALES = [1, 1.25, 1.5, 1.75, 2]
+const SCALES = [1, 1.25, 1.5]
 const SIDES = ['l', 't', 'r', 'b']
 
 const r32 = (n) => Math.round(n / 32) * 32
@@ -433,6 +474,7 @@ function workExact(f) {
   }
 }
 function workFor(f, where, size) {
+  if (where === 'h3') { const c = h3Canvas(f); return c ? workAt(f, c[0], c[1]) : workExact(f) }
   const px = pixelsOf(f, where, size)
   return where !== 'local' && size !== 'fast' && px === f.w * f.h ? workExact(f) : workOf(f, px)
 }
@@ -488,8 +530,8 @@ function readerGraph({ file, frame: f, prompt, describe, engine }) {
 function ideogramGraph({ file, frame: f, prompt, count, seed, grade }) {
   const z = ideogramSize(f)
   const g = { load: { class_type: 'LoadImage', inputs: { image: file } } }
-  if (z.shrunk) g.small = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: z.sw, height: z.sh, crop: 'disabled' } }
-  g.pad = { class_type: 'ImagePadForOutpaint', inputs: { image: [z.shrunk ? 'small' : 'load', 0], left: z.l, top: z.t, right: z.r, bottom: z.b, feathering: 0 } }
+  if (z.shrunk || f.fit) g.small = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: z.sw, height: z.sh, crop: 'disabled' } }
+  g.pad = { class_type: 'ImagePadForOutpaint', inputs: { image: [z.shrunk || f.fit ? 'small' : 'load', 0], left: z.l, top: z.t, right: z.r, bottom: z.b, feathering: 0 } }
   const where = openWhere(f)
   let words = prompt ? `${IDEOGRAM_SAY(where)} In the new area: ${prompt.replace(/[.\s]+$/, '')}.` : IDEOGRAM_SAY(where)
   if (!prompt) {
@@ -534,6 +576,8 @@ function graph({ where, file, frame: f, prompt, count, seed, describe, size }) {
         vae: { class_type: 'VAELoader', inputs: { vae_name: 'qwen_image_2.1_vae_bf16.safetensors' } }
       }
   g.load = { class_type: 'LoadImage', inputs: { image: file } }
+  const src = f.fit ? ['fit', 0] : ['load', 0]
+  if (f.fit) g.fit = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: f.ow, height: f.oh, crop: 'disabled' } }
   g.small = { class_type: 'ImageScale', inputs: { image: ['load', 0], upscale_method: 'lanczos', width: w.sw, height: w.sh, crop: 'disabled' } }
   g.pad = { class_type: 'ImagePadForOutpaint', inputs: { image: ['small', 0], left: w.l, top: w.t, right: w.r, bottom: w.b, feathering: 0 } }
   const lead = h3 ? H3_TRIGGER : TRIGGER
@@ -569,7 +613,7 @@ function graph({ where, file, frame: f, prompt, count, seed, describe, size }) {
   }
   g.whole = { class_type: 'SolidMask', inputs: { value: 1, width: f.ow, height: f.oh } }
   g.edge = { class_type: 'FeatherMask', inputs: { mask: ['whole', 0], left: w.fade.l, top: w.fade.t, right: w.fade.r, bottom: w.fade.b } }
-  g.put = { class_type: 'ImageCompositeMasked', inputs: { destination: ['size', 0], source: ['load', 0], x: f.x, y: f.y, resize_source: false, mask: ['edge', 0] } }
+  g.put = { class_type: 'ImageCompositeMasked', inputs: { destination: ['size', 0], source: src, x: f.x, y: f.y, resize_source: false, mask: ['edge', 0] } }
   g.save = { class_type: 'SaveImage', inputs: { images: ['put', 0], filename_prefix: `apps/${APP}/picture` } }
   return g
 }
@@ -643,16 +687,27 @@ const cloud = bridge
       fetch: (f, onProgress) => cloudOutput(cloudApi.request, f, onProgress, 'image/png')
     }
 
-const LOCAL = [
+const QWEN_LOCAL = [
   { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: FULL, label: 'Qwen Image 2.1', size: 7256783064, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_int8_convrot.safetensors' },
   { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: 'qwen3vl_8b_int8_convrot.safetensors', label: 'its text encoder', size: 9350798360, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors' },
   { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: 'qwen_image_2.1_vae_bf16.safetensors', label: 'its VAE', size: 675509688, url: 'https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors' },
-  { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: READER.name, label: 'the model that describes your picture', size: READER.size, url: READER.url },
   { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: LORA, label: 'the outpaint LoRA', size: 159436576, url: 'https://huggingface.co/ausboss/Qwen-Image-2.1-Outpaint-LoRA/resolve/main/qwen-image-2.1-outpaint-v2.safetensors' }
 ]
+const H3_LOCAL = [
+  { folder: 'diffusion_models', node: 'UNETLoader', field: 'unet_name', name: H3.unet, label: 'MiniMax H3 Image', size: 20979314802, url: `https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/diffusion_models/${H3.unet}` },
+  { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: H3.clip, label: 'its text encoder', size: 27141342152, url: `https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/text_encoders/${H3.clip}` },
+  { folder: 'vae', node: 'VAELoader', field: 'vae_name', name: H3.vae, label: 'its VAE', size: 1168505312, url: `https://huggingface.co/Comfy-Org/MiniMax-H3-Image/resolve/main/vae/${H3.vae}` },
+  { folder: 'loras', node: 'LoraLoaderModelOnly', field: 'lora_name', name: H3.lora, label: 'the outpaint LoRA', size: 155110480, url: `https://huggingface.co/ausboss/MiniMax-H3-Image-Outpaint-LoRA/resolve/main/${H3.lora}` }
+]
+const READ_LOCAL = { folder: 'text_encoders', node: 'CLIPLoader', field: 'clip_name', name: READER.name, label: 'the model that describes your picture', size: READER.size, url: READER.url }
+const LOCAL = [...QWEN_LOCAL, ...H3_LOCAL, READ_LOCAL]
+const LOCAL_NODES = { h3: ['MiniMaxH3ImageConditioning'], ideogram: [IDEOGRAM] }
+const LOCAL_HAS = { [IDEOGRAM]: 'ideogram-4.6' }
+const LOCAL_SINCE = { h3: 'v0.45', ideogram: 'v0.46.1' }
 const ADDR_KEY = `${APP}:comfyui`
 const localUrl = () => $('addr').value.trim().replace(/\/+$/, '')
 let localFiles = {}
+let localNodes = {}
 let localDescribe = null
 let localReady = false
 let localLive = null
@@ -695,8 +750,9 @@ const here = {
     const got = await (await local('/upload/image', init)).json()
     return got.subfolder ? `${got.subfolder}/${got.name}` : got.name
   },
-  async run(g, clientId, tag) {
-    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: tag }) })
+  async run(g, clientId, tag, opts) {
+    const extra = opts?.partner ? { ...tag, ...(await runs.auth()).extra } : tag
+    const res = await local('/prompt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: g, client_id: clientId, extra_data: extra }) })
     const body = await res.json()
     const bad = Object.values(body.node_errors ?? {})[0]
     if (bad) throw failStep(new Error(`Your ComfyUI would not run it: ${bad.errors?.[0]?.details || bad.errors?.[0]?.message}`), 'rejected')
@@ -730,22 +786,34 @@ function showHelp(err) {
   )
 }
 const KNOWN = ['http://127.0.0.1:8000', 'http://127.0.0.1:8188']
-const readsPicture = (t) => isText(t) || (t.engine !== 'ideogram' && !t.prompt)
-const localFor = (t) => LOCAL.filter((m) => m.name !== READER.name || readsPicture(t))
+const readsPicture = (t) => isText(t) || !t.prompt
+const localFor = (t) => [...(isText(t) || t.engine === 'ideogram' ? [] : t.engine === 'h3' ? H3_LOCAL : QWEN_LOCAL), ...(readsPicture(t) ? [READ_LOCAL] : [])]
 function missingModels(t) {
   return localFor(t).filter((m) => (m.name !== READER.name || localDescribe) && !(localFiles[m.node] ?? []).includes(m.name))
 }
+const tooOld = (engine) => (LOCAL_NODES[engine] ?? []).some((n) => localNodes[n] !== 'ok')
+const noPartner = (engine) => engine === 'ideogram' && LOCAL_NODES.ideogram.some((n) => localNodes[n] === 'missing')
+const OLD = (engine, connected = false) => copy(noPartner(engine) ? 'extendNoPartnerNode' : connected ? 'extendConnectedTooOld' : desk ? 'extendDesktopTooOld' : 'extendComfyTooOld', { model: MODEL_INFO[engine].name, version: LOCAL_SINCE[engine] })
 async function readLocalFiles() {
-  localFiles = {}
-  for (const m of LOCAL) {
-    const info = await (await local(`/object_info/${m.node}`)).json()
-    localFiles[m.node] = comboOptions(info[m.node]?.input?.required?.[m.field])
+  const files = {}
+  const nodes = {}
+  let describe = null
+  for (const n of [...new Set(Object.values(LOCAL_NODES).flat())]) {
+    const info = (await (await local(`/object_info/${n}`)).json())[n]
+    nodes[n] = !info ? 'missing' : !LOCAL_HAS[n] || JSON.stringify(info).includes(LOCAL_HAS[n]) ? 'ok' : 'old'
   }
-  localDescribe = null
+  for (const m of LOCAL) {
+    if (files[m.node]) continue
+    const info = await (await local(`/object_info/${m.node}`)).json()
+    files[m.node] = comboOptions(info[m.node]?.input?.required?.[m.field])
+  }
   for (const node of ['TextGenerateV2', 'TextGenerate']) {
     const info = await local(`/object_info/${node}`).then((r) => r.json(), () => ({}))
-    if (info?.[node]) { localDescribe = node; break }
+    if (info?.[node]) { describe = node; break }
   }
+  localFiles = files
+  localNodes = nodes
+  localDescribe = describe
 }
 const describeNode = (where) => (where === 'cloud' ? 'TextGenerateV2' : localDescribe)
 function onDownload(d) {
@@ -758,6 +826,25 @@ function onDownload(d) {
   const now = t.needs.find((m) => (t.got[m.name]?.done ?? 0) < (t.got[m.name]?.total ?? m.size))
   t.note = now ? `downloading ${now.label}` : ''
   drawLive(t)
+}
+const gigabytes = (files) => copy('gigabytes', { n: (files.reduce((n, m) => n + m.size, 0) / 1e9).toFixed(1) })
+let openAsk = null
+async function askDownload(files, engine) {
+  const key = files.map((m) => m.name).join('|')
+  if (openAsk?.key === key) return openAsk.answer
+  while (openAsk) await openAsk.answer
+  const answer = new Promise((done) => {
+    let yes = false
+    const win = openDialog({ heading: copy('extendDownloadTitle', { size: gigabytes(files) }), size: 'sm' },
+      h('p', {}, copy('extendDownloadNote', { model: MODEL_INFO[engine].name })),
+      h('ul', { class: 'ask-files' }, ...files.map((m) => h('li', {}, `${m.name} · ${gigabytes([m])}`))),
+      h('div', { class: 'ask-actions' },
+        dsButton({ variant: 'secondary', size: 'md', onclick: () => win.close() }, copy('extendDownloadNo')),
+        dsButton({ variant: 'primary', size: 'md', onclick: () => { yes = true; win.close() } }, copy('extendDownloadGo'))))
+    win.node.addEventListener('close', () => { openAsk = null; done(yes) }, { once: true })
+  })
+  openAsk = { key, answer }
+  return answer
 }
 async function getModels(t) {
   for (const m of t.needs) {
@@ -791,8 +878,11 @@ async function connect(tried = []) {
     $('conn').className = 'conn ok'
     $('conn').textContent = `Connected: ComfyUI ${stats.system?.comfyui_version ?? ''}${gpu ? ` on ${gpu}` : ''}`
     localReady = true
-    const missing = missingModels({ prompt: $('prompt').value.trim() })
-    if (missing.length) {
+    const missing = missingModels({ prompt: $('prompt').value.trim(), engine: engineFor('local') })
+    if (tooOld(engineFor('local'))) {
+      $('conn').className = 'conn bad'
+      $('conn').textContent = OLD(engineFor('local'), true)
+    } else if (missing.length) {
       $('conn').className = 'conn bad'
       $('conn').textContent = `Connected, but your ComfyUI is missing ${missing.map((m) => m.name).join(' and ')}.`
       $('help').hidden = false
@@ -816,7 +906,9 @@ const MODEL_KEY = `${APP}:model`
 const GRADE_KEY = `${APP}:ideogram-quality`
 const GRADES = ['low', 'medium', 'high']
 const SIZE_KEY = `${APP}:size`
-const state = { where: 'cloud', chip: '16:9', scale: 1, count: 1, model: MODELS.includes(localStorage.getItem(MODEL_KEY)) ? localStorage.getItem(MODEL_KEY) : 'qwen', grade: GRADES.includes(localStorage.getItem(GRADE_KEY)) ? localStorage.getItem(GRADE_KEY) : 'high', size: SIZES.includes(localStorage.getItem(SIZE_KEY)) ? localStorage.getItem(SIZE_KEY) : 'full' }
+const SIZE_KEYS = { qwen: SIZE_KEY, h3: `${APP}:h3-size`, ideogram: `${APP}:ideogram-size` }
+const savedSize = (model) => { const v = localStorage.getItem(SIZE_KEYS[model]); const s = OLD_SIZES[v] ?? v; return SIZE_OPTIONS[model].includes(s) ? s : '1k' }
+const state = { where: 'cloud', chip: '16:9', scale: 1, count: 1, model: MODELS.includes(localStorage.getItem(MODEL_KEY)) ? localStorage.getItem(MODEL_KEY) : 'qwen', grade: GRADES.includes(localStorage.getItem(GRADE_KEY)) ? localStorage.getItem(GRADE_KEY) : 'high', sizes: { qwen: savedSize('qwen'), h3: savedSize('h3'), ideogram: savedSize('ideogram') } }
 let picture = null
 let pads = { l: 0, t: 0, r: 0, b: 0 }
 const frameNow = () => (picture ? frameOf(picture.w, picture.h, pads) : null)
@@ -828,8 +920,9 @@ function legacyOf() {
   const far = (k) => Math.abs(Math.log(SHAPES[k][0] / SHAPES[k][1] / ar))
   return { shape: Object.keys(SHAPES).reduce((best, k) => (far(k) < far(best) ? k : best)), fx, fy }
 }
-const engineFor = (where) => (where === 'cloud' ? state.model : 'qwen')
+const engineFor = () => state.model
 const modelNow = () => engineFor(state.where)
+const sizeNow = () => state.sizes[modelNow()]
 const kindNow = () => kindOf(modelNow(), state.where)
 function pick(seg, key, value) {
   for (const b of $(seg).children) {
@@ -874,12 +967,10 @@ const modelPop = h('div', { class: 'model-pop', id: 'modelPop', popover: 'auto',
 document.body.append(modelPop)
 function drawModelMenu() {
   const now = MODEL_INFO[modelNow()]
-  const off = state.where !== 'cloud'
   $('modelFace').replaceChildren(modelLogo(now), h('span', { class: 'model-name' }, now.name), icon('chevron', 16))
   modelPop.replaceChildren(...MODELS.map((id) => MODEL_INFO[id]).map((m) => {
-    const locked = off && m.id !== 'qwen'
-    return h('button', { type: 'button', class: 'model-item', role: 'option', 'aria-selected': String(m.id === now.id), ...(locked ? { disabled: '' } : {}), onclick: () => { modelPop.hidePopover(); if (m.id !== state.model) setModel(m.id) } },
-      modelLogo(m), h('span', { class: 'model-name' }, m.name), h('span', { class: 'model-maker' }, locked ? copy('cloudOnly') : m.maker), h('span', { class: 'model-check' }, m.id === now.id ? icon('check', 16) : null))
+    return h('button', { type: 'button', class: 'model-item', role: 'option', 'aria-selected': String(m.id === now.id), onclick: () => { modelPop.hidePopover(); if (m.id !== state.model) setModel(m.id) } },
+      modelLogo(m), h('span', { class: 'model-name' }, m.name), h('span', { class: 'model-maker' }, m.maker), h('span', { class: 'model-check' }, m.id === now.id ? icon('check', 16) : null))
   }))
 }
 function ratioShape(a, b) {
@@ -911,7 +1002,9 @@ function drawRatioMenu() {
     ...Object.keys(SHAPES).map((value) => item(value, ratioShape(...SHAPES[value]), value, ratioWord(value)))
   )
 }
-function placePop(pop, at, width) {
+function placePop(pop, at, least) {
+  pop.style.width = 'max-content'
+  const width = Math.min(Math.max(least, Math.ceil(pop.getBoundingClientRect().width)), innerWidth - 16)
   pop.style.width = `${width}px`
   pop.style.left = `${Math.max(8, Math.min(at.left, innerWidth - width - 8))}px`
   pop.style.maxHeight = ''
@@ -927,17 +1020,26 @@ opens($('ratioOpen'), ratioPop, (at) => placePop(ratioPop, at, Math.max(at.width
 opens($('modelOpen'), modelPop, (at) => placePop(modelPop, at, Math.max(at.width, 300)))
 function drawModel() {
   $('where').dataset.partnerModel = modelNow() === 'ideogram' ? 'Ideogram 4.6 Precise Edit' : ''
+  $('where').dataset.localPartner = modelNow() === 'ideogram' ? '1' : ''
   drawModelMenu()
   $(`grade-${state.grade}`).checked = true
-  $(`size-${state.size}`).checked = true
+  drawSizes()
   $('more').hidden = modelNow() !== 'ideogram'
-  $('sizeBox').hidden = modelNow() === 'ideogram'
-  const tips = SIZE_TIPS[modelNow() === 'h3' ? 'h3' : 'qwen']
-  for (const r of $('size').querySelectorAll('input')) r.closest('label').title = copy(tips[r.value][0], {}, tips[r.value][1])
+}
+function drawSizes() {
+  const m = modelNow()
+  const values = SIZE_OPTIONS[m]
+  const group = $('size')
+  if ([...group.querySelectorAll('input')].map((r) => r.value).join() !== values.join())
+    group.replaceChildren(...values.map((v) => h('label', { class: 'ds-segment' }, h('input', { type: 'radio', name: 'size', id: `size-${v}`, value: v }), h('span', {}, copy('extendSizeK', { n: v.slice(0, -1) })))))
+  $(`size-${sizeNow()}`).checked = true
 }
 function setSize(size) {
-  state.size = SIZES.includes(size) ? size : 'full'
-  localStorage.setItem(SIZE_KEY, state.size)
+  const m = modelNow()
+  const s = OLD_SIZES[size] ?? size
+  if (!SIZE_OPTIONS[m].includes(s)) return
+  state.sizes[m] = s
+  localStorage.setItem(SIZE_KEYS[m], s)
   drawPicture()
 }
 function setModel(model) {
@@ -1179,7 +1281,7 @@ async function setPicture(file) {
   past.length = future.length = 0
   if (state.chip === 'custom') state.chip = '16:9'
   pads = shaped(state.chip)
-  say(p.scaled ? `This picture is big, so it is scaled to ${p.w} × ${p.h}.` : '')
+  say('')
   drawPicture()
   showTab('history')
   openStage()
@@ -1214,13 +1316,14 @@ function paintEmpty(ctx, W, H, k) {
   for (let d = -H; d < W; d += 22 * k) { ctx.moveTo(d, H); ctx.lineTo(d + H, 0) }
   ctx.stroke()
 }
-function verdict(f, where = state.where, engine = engineFor(where), size = state.size) {
+function verdict(f, where = state.where, engine = engineFor(where), size = sizeNow()) {
   const fill = (f.ow * f.oh) / (f.w * f.h), pct = Math.round(fill * 100)
   if (f.w * f.h < MIN_GROW * f.ow * f.oh) return { level: 'bad', text: copy('extendFillsAlready') }
   if (f.w / f.h > MAX_RATIO || f.h / f.w > MAX_RATIO) return { level: 'bad', text: copy('extendTooThin', { ratio: MAX_RATIO }) }
   if (pct < MIN_FILL * 100) return { level: 'bad', text: copy('extendTooFar', { pct }) }
-  const z = engine === 'ideogram' ? ideogramSize(f) : null
-  const w = z ? workAt(f, z.W, z.H) : workFor(f, kindOf(engine, where), size)
+  const r = resultFrame(f, engine, size)
+  const z = engine === 'ideogram' ? ideogramSize(r) : null
+  const w = z ? workAt(r, z.W, z.H) : workFor(r, kindOf(engine, where), size)
   const open = { l: f.x > 0, t: f.y > 0, r: f.x + f.ow < f.w, b: f.y + f.oh < f.h }
   const thin = SIDES.find((s) => open[s] && w[s] < MIN_BAND)
   if (thin) return { level: 'bad', text: { l: copy('extendThinLeft'), t: copy('extendThinTop'), r: copy('extendThinRight'), b: copy('extendThinBottom') }[thin] }
@@ -1272,25 +1375,33 @@ function frameView(host) {
   views.push(v)
   return v
 }
+function resultOf(f) {
+  const r = resultFrame(f, modelNow(), sizeNow())
+  const z = modelNow() === 'ideogram' ? ideogramSize(r) : null
+  if (z?.shrunk) return { w: z.W, h: z.H, pads: { l: z.l, t: z.t, r: z.r, b: z.b } }
+  return { w: r.w, h: r.h, pads: { l: r.x, t: r.y, r: r.w - r.x - r.ow, b: r.h - r.y - r.oh } }
+}
 function drawLabels(v) {
   if (!picture) return
-  const f = frameNow()
+  const out = resultOf(frameNow())
   const fw = picture.w + pads.l + pads.r, fh = picture.h + pads.t + pads.b
   const box = v.fr.getBoundingClientRect()
   for (const n of v.labels) {
     const s = n.dataset.side, wide = s === 'l' || s === 'r'
     const shownPx = wide ? (box.width * pads[s]) / fw : (box.height * pads[s]) / fh
     n.hidden = shownPx < (wide ? 64 : 24)
-    n.textContent = `+${Math.round(pads[s] * f.scale)} px`
+    n.textContent = `+${out.pads[s]} px`
     n.style[wide ? 'width' : 'height'] = `${((pads[s] / (wide ? fw : fh)) * 100).toFixed(4)}%`
   }
+  v.size.hidden = false
+  v.size.hidden = v.size.offsetWidth > box.width - 16
 }
 function drawEditor() {
   if (!picture) return
   const f = frameNow()
   const fw = picture.w + pads.l + pads.r, fh = picture.h + pads.t + pads.b
   const pct = (a, b) => `${((a / b) * 100).toFixed(4)}%`
-  const z = modelNow() === 'ideogram' ? ideogramSize(f) : null
+  const out = resultOf(f)
   const movable = pads.l + pads.r > 0 || pads.t + pads.b > 0
   for (const v of views) {
     v.fr.style.setProperty('--ar', String(fw / fh))
@@ -1308,8 +1419,8 @@ function drawEditor() {
       }
     }
     v.fr.classList.toggle('still', !movable)
-    v.size.textContent = z?.shrunk ? `${f.w} × ${f.h} → ${z.W} × ${z.H}` : `${f.w} × ${f.h}`
-    v.size.title = z?.shrunk ? copy('extendIdeogramShrunk') : copy('extendResultSize')
+    v.size.textContent = `${out.w} × ${out.h}`
+    v.size.title = copy('extendResultSize')
     drawLabels(v)
   }
   const said = verdict(f)
@@ -1318,6 +1429,7 @@ function drawEditor() {
   note.className = `fe-note ${said.level}`
   const can = { center: Math.abs(pads.l - pads.r) >= 2 || Math.abs(pads.t - pads.b) >= 2, undo: past.length > 0, redo: future.length > 0, reset: movable }
   for (const b of frameTools) b.toggleAttribute('disabled', !can[b.dataset.act])
+  drawSizes()
 }
 function grab(e, kind, v) {
   if (!picture || e.button) return
@@ -1458,15 +1570,16 @@ async function drawPrice() {
   const turn = ++priceTurn
   if (estimateTest) $('goPrice').hidden = false
   $('goPrice').title = ''
-  if (state.where === 'local') { $('goPrice').textContent = '· free'; return }
+  if (state.where === 'local' && modelNow() !== 'ideogram') { $('goPrice').textContent = '· free'; return }
   const f = frameNow()
   if (!f) { $('goPrice').textContent = ''; return }
   const paid = modelNow() === 'ideogram'
   const kind = kindNow()
+  const r = resultFrame(f, modelNow(), sizeNow())
   const workflow = paid
-    ? ideogramGraph({ file: '', frame: f, prompt: '', count: state.count, seed: 0, grade: state.grade })
-    : graph({ where: kind, file: '', frame: f, prompt: $('prompt').value.trim(), count: state.count, seed: 0, describe: $('prompt').value.trim() ? null : describeNode('cloud'), size: state.size })
-  const est = await priceRun([{ workflow, gpu: paid ? ($('prompt').value.trim() ? 3 : 10) : gpuOf(state.count, f, state.size, kind) }]).catch(() => null)
+    ? ideogramGraph({ file: '', frame: r, prompt: '', count: state.count, seed: 0, grade: state.grade })
+    : graph({ where: kind, file: '', frame: r, prompt: $('prompt').value.trim(), count: state.count, seed: 0, describe: $('prompt').value.trim() ? null : describeNode('cloud'), size: sizeNow() })
+  const est = await priceRun([{ workflow, gpu: paid ? (state.where === 'local' ? 0 : $('prompt').value.trim() ? 3 : 10) : gpuOf(state.count, r, sizeNow(), kind) }]).catch(() => null)
   if (turn !== priceTurn) return
   $('goPrice').textContent = est ? `✦ ${credits(est.hi).toLocaleString()}` : ''
   $('goPrice').title = est ? `${creditsText(est)} ${dollarsText(est)}` : ''
@@ -1545,12 +1658,12 @@ function cloudOffer(t) {
   if (!t.input) return null
   if (isText(t)) return { restore: () => { if (t.kind === 'enhance') setPrompt(t.prompt); return true }, run: () => writePrompt(t.kind, 'cloud', t), cloud }
   const ask = retryOf(t)
-  return { restore: () => again({ ...t, engine: null, grade: null }), run: () => startRun('cloud', engineFor('local'), ask), cloud }
+  return { restore: () => again({ ...t, engine: null, grade: null }), run: () => startRun('cloud', t.engine ?? 'qwen', ask), cloud }
 }
 function askNow() {
   if (!picture) return null
   return {
-    settings: { ...legacyOf(), chip: state.chip, scale: scaleOf(pads), pads: { ...pads }, prompt: $('prompt').value.trim(), frame: frameNow(), count: state.count, grade: state.grade, size: state.size, src: { w: picture.w, h: picture.h } },
+    settings: { ...legacyOf(), chip: state.chip, scale: scaleOf(pads), pads: { ...pads }, prompt: $('prompt').value.trim(), frame: frameNow(), count: state.count, grade: state.grade, size: sizeNow(), src: { w: picture.w, h: picture.h } },
     picture,
     inExt: picture.ext
   }
@@ -1659,15 +1772,21 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
   if (where === 'local' && desk) {
     try {
       plan = await startPlan(desk, () => runs.localBusy())
-      if (!plan.boot && !localReady) await openDesk(plan.local)
+      if (!plan.boot) await (localReady ? readLocalFiles() : openDesk(plan.local))
+      if (!plan.boot && tooOld(engine)) throw new Error(OLD(engine))
     } catch (err) {
       return say(err.message, true)
     }
   }
   if (where === 'local' && !desk && !localReady) { connect(); return say('Connecting to your ComfyUI. Press Extend once it says Connected.', true) }
+  if (where === 'local' && !desk && tooOld(engine)) return say(OLD(engine), true)
   const needs = where !== 'local' || plan?.boot ? [] : missingModels({ ...ask.settings, engine })
   if (needs.length && !desk) return say(`Your ComfyUI is missing ${needs.map((m) => m.name).join(' and ')}.`, true)
-  if (where === 'cloud' && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  const fresh = !!plan?.boot && (plan.installing || plan.setup) && !LOCAL_NODES[engine]
+  const asking = fresh ? localFor({ ...ask.settings, engine }) : needs
+  if (asking.length && !(await askDownload(asking, engine))) return say(copy('extendDownloadSkipped'), true)
+  if ((where === 'cloud' || engine === 'ideogram') && !(await cloud.signedIn())) { const on = await signInToRun(cloud, say); if (!on) return }
+  if (where === 'local' && engine === 'ideogram' && (await runs.auth().catch(() => null))?.kind !== 'account') return say(copy('extendSignInLocalPartner', { model: IDEOGRAM_NAME }), true)
   say('')
   const runner = where === 'cloud' ? cloud : here
   const input = ask.input ?? (await sendable(ask.picture, ask.settings.frame))
@@ -1675,7 +1794,7 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
   const take = {
     id: `take-${Date.now().toString(36)}`, created: Date.now(), where, engine, ...ask.settings, seed: Math.floor(Math.random() * 2 ** 31),
     model: engine === 'ideogram' ? IDEOGRAM_NAME : RECIPE[kindOf(engine, where)].name, input, inExt: input.type === 'image/png' ? 'png' : ask.inExt,
-    needs, boot: !!plan?.boot, warm: !!plan?.warm, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
+    needs, agreed: asking.length > 0, boot: !!plan?.boot, warm: !!plan?.warm, setup: !!plan?.setup, installing: !!plan?.installing, setupBytes: plan?.setupBytes ?? 0, state: 'waiting', addr: where === 'local' ? localUrl() : null
   }
   take.stage = stagesOf(take)[0].id
   take.times = { [take.stage]: Date.now() }
@@ -1689,7 +1808,7 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
     if (!(await runs.turn(take, plan?.ask?.build)) || take.stopping || !job.live) return
     take.times = { [take.stage]: Date.now() }
     if (take.boot) {
-      const stopEarly = take.installing ? downloadWhileInstalling(desk, localFor(take), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
+      const stopEarly = take.installing && take.agreed && !LOCAL_NODES[take.engine] ? downloadWhileInstalling(desk, localFor(take), (note) => { if (take.stage !== 'setup') return; take.note = note; drawLive(take) }, () => !take.stopping && job.live) : () => {}
       const started = await startDesk(desk, {
         ask: plan.ask,
         onSetup: ({ frac, note }) => { if (take.stage !== 'setup') return; take.real = frac; take.note = note; drawLive(take) },
@@ -1698,7 +1817,10 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
       if (take.stopping || !job.live) return
       await openDesk(started)
       if (take.stopping || !job.live) return
+      if (tooOld(take.engine)) throw new Error(OLD(take.engine))
       take.needs = missingModels(take)
+      if (take.needs.length && !take.agreed && !(await askDownload(take.needs, take.engine))) { take.stopping = true; say(copy('extendDownloadSkipped'), true); return fail(take, copy('extendDownloadSkipped')) }
+      if (take.stopping || !job.live) return
       move(take, take.needs.length ? 'models' : 'send')
     }
     if (take.needs.length) {
@@ -1711,14 +1833,15 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
     const file = await job.hold(inputValue(take.input, where, () => runner.upload(take.input, `${APP}-${take.id}.${take.inExt}`)))
     if (take.stopping) return
     if (take.engine !== 'ideogram') take.describes = !!describeNode(take.where) && !take.prompt
+    const result = resultFrame(take.frame, take.engine, take.size)
     const g = take.engine === 'ideogram'
-      ? ideogramGraph({ file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed, grade: take.grade })
-      : graph({ where: kindOf(take.engine, take.where), file, frame: take.frame, prompt: take.prompt, count: take.count, seed: take.seed, describe: take.prompt ? null : describeNode(take.where), size: take.size ?? 'fast' })
+      ? ideogramGraph({ file, frame: result, prompt: take.prompt, count: take.count, seed: take.seed, grade: take.grade })
+      : graph({ where: kindOf(take.engine, take.where), file, frame: result, prompt: take.prompt, count: take.count, seed: take.seed, describe: take.prompt ? null : describeNode(take.where), size: take.size ?? 'fast' })
     move(take, 'queue')
     const live = take.where === 'cloud' ? cloudLive?.() : localLive
     take.graph = g
     track('run_started', { where: take.where, model: take.engine })
-    take.runId = await job.start('run', () => runner.run(g, live?.clientId, queueTag('Extend the Picture', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
+    take.runId = await job.start('run', () => runner.run(g, live?.clientId, queueTag('Extend the Picture', comfySeconds(stagesOf(take), expectOf(take))), { partner: take.where === 'local' && take.engine === 'ideogram' }), lateRun(take))
     if (take.stopping) return stopRun(take)
     await saveTake(take)
     if (await job.mine()) watch(take, job)
@@ -1808,7 +1931,7 @@ const kb = (n) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3
 function expectOf(t) {
   const onCloud = t.where === 'cloud'
   const kind = kindOf(t.engine, t.where)
-  const drawSecs = isText(t) ? (onCloud ? 6 : 30) : t.engine === 'ideogram' ? IDEOGRAM_DRAW * t.count : DRAW[kind] * drawShare(t.frame, kind, t.size ?? 'fast') * (onCloud ? 1 + 0.5 * (t.count - 1) : t.count)
+  const drawSecs = isText(t) ? (onCloud ? 6 : 30) : t.engine === 'ideogram' ? IDEOGRAM_DRAW * t.count : DRAW[kind === 'h3' && !onCloud ? 'h3Local' : kind] * drawShare(resultFrame(t.frame, t.engine, t.size), kind, t.size ?? 'fast') * (onCloud ? 1 + 0.5 * (t.count - 1) : t.count)
   return { ...startExpect(t), models: (t.needs ?? []).reduce((n, m) => n + m.size, 0) / 2e7, send: 1.5, queue: onCloud ? 6 : 2, load: onCloud ? 8 : LOAD_LOCAL, look: LOOK[t.where], draw: drawSecs, save: onCloud ? 2 : 4, fetch: 2 * t.count }
 }
 function progressOf(t, now = Date.now()) {
@@ -2034,7 +2157,7 @@ function restore(t, lay) {
   $('prompt').value = t.prompt ?? ''
   if (t.engine) setModel(t.engine)
   if (GRADES.includes(t.grade)) setGrade(t.grade)
-  if (SIZES.includes(t.size)) setSize(t.size)
+  if (t.engine && t.size) setSize(t.size)
   setCount(t.count ?? 1)
   const f = t.frame
   pads = lay?.pads ?? { l: f.x, t: f.y, r: f.w - f.x - f.ow, b: f.h - f.y - f.oh }
