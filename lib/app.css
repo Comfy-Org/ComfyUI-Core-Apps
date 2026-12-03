@@ -98,7 +98,7 @@ a { color: inherit; text-decoration: none; }
   background: var(--foreground); color: var(--on-primary); font-weight: 600;
 }
 
-body.in-desktop { --page-gap: 8px; --radius-panel: var(--radius-shell); }
+body.in-desktop, .in-desktop body { --page-gap: 8px; --radius-panel: var(--radius-shell); }
 
 .wrap {
   display: grid; grid-template-columns: var(--panel-width) 1fr; grid-template-rows: minmax(0, 1fr); gap: var(--page-gap);
@@ -112,8 +112,8 @@ body.in-desktop { --page-gap: 8px; --radius-panel: var(--radius-shell); }
   align-self: start; position: sticky; top: var(--page-pad);
   height: calc(100vh - var(--draft-bar, 0px) - 2 * var(--page-pad)); overflow-y: auto; scrollbar-width: thin;
 }
-body.in-desktop .wrap { padding: 0; }
-body.in-desktop .panel { top: 0; height: 100vh; }
+:is(body.in-desktop, .in-desktop body) .wrap { padding: 0; }
+:is(body.in-desktop, .in-desktop body) .panel { top: 0; height: 100vh; }
 
 .hero { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; flex: none; }
 .hero > img, .hero > video { display: none; }
@@ -155,6 +155,7 @@ body.in-desktop .panel { top: 0; height: 100vh; }
 .seg button.on { background: var(--accent); color: var(--foreground); }
 .seg button:disabled { opacity: 0.5; cursor: not-allowed; }
 .where-home { display: none; }
+.panel > :has(#where) { display: none; }
 fieldset:has(> .ds-segmented) { min-width: 0; margin: 0; padding: 0; border: 0; }
 fieldset:has(> .ds-segmented) > legend { padding: 0; }
 .adv summary {
@@ -378,7 +379,7 @@ body:has(.panel.busy) .memory-fail-offer { display: none; }
   font-size: var(--text-body); line-height: 1.5;
   transition: transform 0.24s var(--ease-out-expo), opacity 0.24s var(--ease-out-expo);
 }
-body.in-desktop .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: calc(100vh - 64px); }
+:is(body.in-desktop, .in-desktop body) .how-sheet { width: min(380px, calc(100vw - 16px)); max-height: calc(100vh - 64px); }
 .how-sheet[data-open="false"] {
   transform: translateY(-8px); opacity: 0; pointer-events: none; visibility: hidden;
   transition: transform 0.18s var(--ease-out-expo), opacity 0.18s var(--ease-out-expo), visibility 0s 0.18s;
