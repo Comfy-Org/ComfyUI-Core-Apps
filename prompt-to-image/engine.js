@@ -2,7 +2,7 @@ import { localDesk } from '../lib/apps-build.js'
 import { instanceDesk } from './local-instances.js'
 import { comboOptions } from '../lib/object-info.js'
 import { readMessage } from '../lib/live.js'
-import { failStep, reportRunFailures } from '../lib/track.js'
+import { failStep, reportRunFailures, runFinished, track } from '../lib/track.js'
 import { visionReference } from './canvas.js'
 import { maxReferences, chooseVisionWriter, moodWorkflow, readMood } from './mood.js'
 import { cloudConnection } from './cloud.js'
@@ -220,13 +220,18 @@ export async function render(options, controls) {
   }
   signal.throwIfAborted()
   const graph = workflow({ ...options, source, editReferences, mask, filenames })
-  const { output, runId } = await executeGraph(client, graph, 'save', controls)
-  const file = output.images?.[0]
-  if (!file) throw new Error('ComfyUI finished without returning an image.')
-  status('Retrieving image…')
-  const blob = await client.image(file, runId)
-  signal.throwIfAborted()
-  return { blob, graph }
+  runStarted(client, options.model)
+  return executeGraph(client, graph, controls, {
+    output: 'save',
+    use: async (output, runId) => {
+      const file = output.images?.[0]
+      if (!file) throw new Error('ComfyUI finished without returning an image.')
+      status('Retrieving image…')
+      const blob = await client.image(file, runId)
+      signal.throwIfAborted()
+      return { blob, graph }
+    },
+  })
 }
 
 export class ModelSetupCancelled extends Error {
@@ -338,16 +343,21 @@ export async function suggestVariations(options, controls) {
     controls.signal.throwIfAborted()
     files.push(await uploadImage(client, blob))
   }
+  runStarted(client, 'describe')
   for (let attempt = 0; ; attempt++) {
     const graph = moodWorkflow(filename, files, options)
-    const { output } = await executeGraph(client, graph, 'text', {
-      ...controls,
-      status: (phase, fraction) => controls.status(writer.label + ' · ' + phase, fraction),
-    })
     try {
-      const result = readMood(output.text, options.count, options.direction, options.imageModel,
-        options.guidance, options.negativePrompt, options.previousPrompts)
-      return { ...result, writer: writer.label }
+      return await executeGraph(client, graph, {
+        ...controls,
+        status: (phase, fraction) => controls.status(writer.label + ' · ' + phase, fraction),
+      }, {
+        output: 'text',
+        use: (output) => ({
+          ...readMood(output.text, options.count, options.direction, options.imageModel,
+            options.guidance, options.negativePrompt, options.previousPrompts),
+          writer: writer.label,
+        }),
+      })
     } catch (error) {
       if (!error.retryRewrite || attempt || client.cloud) throw error
       controls.status('Rewriting the mood prompts with visible details…')
@@ -359,14 +369,17 @@ export async function expandPrompt(options, controls) {
   const { client, writer, filename } = await prepareWriter(options, controls, false)
   const { status } = controls
   let retry
+  runStarted(client, 'enhance')
   for (;;) {
     const graph = writerWorkflow(writer, filename, { ...options, retry })
-    const { output } = await executeGraph(client, graph, 'text', {
-      ...controls,
-      status: (phase, fraction) => status(writer.label + ' · ' + phase, fraction),
-    })
     try {
-      return { ...rewrittenPrompts(output.text, writer, options), writer: writer.label }
+      return await executeGraph(client, graph, {
+        ...controls,
+        status: (phase, fraction) => status(writer.label + ' · ' + phase, fraction),
+      }, {
+        output: 'text',
+        use: (output) => ({ ...rewrittenPrompts(output.text, writer, options), writer: writer.label }),
+      })
     } catch (error) {
       if (!error.retryRewrite || retry || client.cloud) throw error
       retry = error.message
@@ -375,15 +388,24 @@ export async function expandPrompt(options, controls) {
   }
 }
 
-async function executeGraph(client, graph, outputNode, { signal, status, accepted }) {
+const whereOf = (client) => (client.cloud ? 'cloud' : 'local')
+
+const runStarted = (client, model) => track('run_started', { where: whereOf(client), model })
+
+async function executeGraph(client, graph, { signal, status, accepted }, { output: outputNode, use }) {
   const { desktop, json, request } = client
   const writing = outputNode === 'text'
   const stepNode = writing ? 'write' : 'sample'
   let runId, failure, node
+  let state = 'failed'
+  let cancelled = false
   let live = false
   function onEvent(id, event) {
     if (!runId || id !== runId || signal.aborted) return
-    if (event.kind === 'error') failure = event.text || 'The run stopped.'
+    if (event.kind === 'error') {
+      failure = event.text || 'The run stopped.'
+      cancelled = event.cause === 'cancelled'
+    }
     if (event.kind === 'start' || (event.kind === 'node' && event.node)) {
       node = event.node
       live = true
@@ -442,7 +464,9 @@ async function executeGraph(client, graph, outputNode, { signal, status, accepte
         if (outputs) {
           signal.throwIfAborted()
           if (!outputs[outputNode]) throw new Error('Comfy Cloud finished without the requested output.')
-          return { output: outputs[outputNode], runId }
+          const made = await use(outputs[outputNode], runId)
+          state = 'done'
+          return made
         }
         await pause(1500, signal)
         continue
@@ -451,7 +475,7 @@ async function executeGraph(client, graph, outputNode, { signal, status, accepte
       const output = history?.outputs?.[outputNode]
       if (output) {
         signal.throwIfAborted()
-        return { output, runId }
+        return await use(output, runId)
       }
       if (history?.status?.completed || history?.status?.status_str === 'error') {
         const message = history.status.messages?.find(([kind]) => kind === 'execution_error')?.[1]
@@ -475,7 +499,11 @@ async function executeGraph(client, graph, outputNode, { signal, status, accepte
       await pause(900, signal)
     }
     throw new Error('Timed out waiting for ComfyUI. Check the queue in Desktop.')
+  } catch (error) {
+    cancelled ||= error.cancelled === true
+    throw error
   } finally {
+    runFinished({ where: whereOf(client), runId, state, stopped: signal.aborted || cancelled })
     unsubscribe?.()
     stream?.close()
   }

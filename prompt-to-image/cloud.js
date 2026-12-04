@@ -213,7 +213,7 @@ export async function cloudConnection(status, signal) {
         }
       }
       const run = await cloudRunState(request, id)
-      if (run.state === 'failed') throw new Error(run.error)
+      if (run.state === 'failed') throw Object.assign(new Error(run.error), { cancelled: run.cause === 'cancelled' })
       return run.state === 'done' ? run.outputs : null
     },
     async cancel(id) {

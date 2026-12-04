@@ -287,7 +287,7 @@ import { stoppedCard } from '/apps/lib/stopped.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceRun, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick, withBuildMenu } from '/apps/lib/open-in-comfy.js'
-import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
+import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, runFinished, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
@@ -1145,7 +1145,7 @@ async function writePrompt(kind, where = state.where, retry = null) {
     take.graph = g
     track('run_started', { where, model: kind })
     take.runId = await job.start('run', () => runner.run(g, live?.clientId, queueTag('Extend the Picture', comfySeconds(stagesOf(take), expectOf(take)))), lateRun(take))
-    if (take.stopping) return stopRun(take)
+    if (take.stopping) { runFinished(take); return stopRun(take) }
     await saveTake(take)
     if (await job.mine()) watch(take, job)
   } catch (err) {
@@ -1676,6 +1676,7 @@ function fail(t, error, pay, cause) {
 }
 async function finish(t) {
   runs.end(t)
+  runFinished(t)
   wakes.get(t.id)?.()
   if (isText(t)) liveCards.delete(t.id)
   if (isText(t) && t.state === 'failed' && !t.stopped) say(t.error || 'It failed.', true)
@@ -1843,7 +1844,7 @@ async function startRun(where = state.where, engine = engineFor(where), retry = 
     take.graph = g
     track('run_started', { where: take.where, model: take.engine })
     take.runId = await job.start('run', () => runner.run(g, live?.clientId, queueTag('Extend the Picture', comfySeconds(stagesOf(take), expectOf(take))), { partner: take.where === 'local' && take.engine === 'ideogram' }), lateRun(take))
-    if (take.stopping) return stopRun(take)
+    if (take.stopping) { runFinished(take); return stopRun(take) }
     await saveTake(take)
     if (await job.mine()) watch(take, job)
   } catch (err) {
@@ -1865,7 +1866,7 @@ async function keepRun(t, change) {
 const lateRun = (t) => ({
   keep: (runId) => keepRun(t, { runId, graph: t.graph }),
   fail: (err) => keepRun(t, { state: 'failed', error: err.message, pay: err.pay, failedAt: t.stage }),
-  stop: (runId) => stopRun({ ...t, runId })
+  stop: (runId) => { runFinished({ ...t, runId }); return stopRun({ ...t, runId }) }
 })
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
 async function watch(take, job) {

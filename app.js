@@ -17,7 +17,7 @@ import { evaluatePrice, onAuthChange } from './lib/hub-session.js'
 import { t } from './lib/copy.js'
 import { payLink } from './lib/credits.js'
 import { blockWords, reportBlock, watchCloud } from './lib/cloud-check.js'
-import { runFailed, track } from './lib/track.js'
+import { runFailed, runFinished, track } from './lib/track.js'
 import * as coverPlayer from './lib/covers.js'
 
 const FORMAT = 1
@@ -2129,6 +2129,7 @@ async function renderApp(app, exampleId) {
           error: message(err).replace(/\.?$/, '.')
         }).catch(() => {})
         await store.setPending(null).catch(() => {})
+        runFinished({ where: 'cloud', runId: p.allRuns?.[0], state: 'failed' })
       })
       keepAll(p)
       throw err
@@ -2326,6 +2327,7 @@ async function renderApp(app, exampleId) {
         throw new Error(t('resultsNotSaved'), { cause: err })
       }
       await store.setPending(null)
+      runFinished({ where: 'cloud', runId: p.allRuns?.[0], state: 'done' })
       return made
     })
     const secs = Math.round((Date.now() - p.began) / 1000)

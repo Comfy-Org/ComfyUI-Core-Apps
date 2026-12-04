@@ -190,7 +190,7 @@ import { stoppedCard } from '/apps/lib/stopped.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick, withBuildMenu } from '/apps/lib/open-in-comfy.js'
-import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
+import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, runFinished, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
@@ -1153,6 +1153,7 @@ function fail(t, error, pay, cause) {
 }
 async function finish(t) {
   runs.end(t)
+  runFinished(t)
   wakes.get(t.id)?.()
   await saveTake(t)
   drawBusy()
@@ -1339,7 +1340,7 @@ async function startRun(where = state.where) {
     const live = where === 'cloud' ? cloudLive?.() : localLive
     track('run_started', { where: take.where, model: take.model, seconds: take.secs })
     take.runId = await job.start('run', () => runner.run(take.graph, live?.clientId, queueTag(appName(), 0), { model: take.model }), lateRun(take))
-    if (take.stopping) return stopRun(take)
+    if (take.stopping) { runFinished(take); return stopRun(take) }
     if (where === 'cloud' && !cloud.live) move(take, (SAMPLING[model] ?? SAMPLING.seedance).stage)
     await saveTake(take)
     if (await job.mine()) watch(take, job)
@@ -1362,7 +1363,7 @@ async function keepRun(t, change) {
 const lateRun = (t) => ({
   keep: (runId) => keepRun(t, { runId, graph: t.graph, place: t.place }),
   fail: (err) => keepRun(t, { state: 'failed', error: err.message, pay: err.pay, failedAt: t.stage }),
-  stop: (runId) => stopRun({ ...t, runId })
+  stop: (runId) => { runFinished({ ...t, runId }); return stopRun({ ...t, runId }) }
 })
 const nap = (t, ms) => new Promise((ok) => { const timer = setTimeout(ok, ms); wakes.set(t.id, () => { clearTimeout(timer); ok() }) })
 async function watch(take, job) {

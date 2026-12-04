@@ -168,7 +168,7 @@ import { holdInputs, memoryFail } from '/apps/lib/gpu-fit.js'
 import { openLive, readMessage } from '/apps/lib/live.js'
 import { priceWhole, credits, creditsText, dollarsText } from '/apps/lib/estimate.js'
 import { openInComfyClick, withBuildMenu } from '/apps/lib/open-in-comfy.js'
-import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, track } from '/apps/lib/track.js'
+import { cloudPrompt, deskRun, failStep, pageApp, reportRunFailures, runFinished, track } from '/apps/lib/track.js'
 import { payLink } from '/apps/lib/credits.js'
 import { cloudClient } from '/apps/lib/cloud-client.js'
 import { cancelStart, downloadWhileInstalling, localDesk, markLocalOff, modelAsk, mountBuildPicker, startDesk, startExpect, startPlan, startStages, startWhere } from '/apps/lib/apps-build.js'
@@ -1119,6 +1119,7 @@ function fail(t, error, pay, cause) {
 async function finish(t) {
   runs.end(t)
   dropWords(`live ${t.id}`)
+  runFinished(t)
   wakes.get(t.id)?.()
   await saveAd(t)
   drawBusy()
@@ -1249,15 +1250,16 @@ async function follow(t, stage, job, makeGraph) {
   const key = (t.where === 'local' ? LOCAL_RUNS : RUNS)[stage]
   if (t.stopping && !t.runs[key] && !runs.sending(t)) throw new Error('You stopped it.')
   const runner = runnerOf(t)
+  t.runId = t.runs[key]
   if (!t.runs[key]) {
     const g = makeGraph()
-    const sent = await job.start(key, async () => ({ id: await runner.run(g, (t.where === 'local' ? localLive : live?.())?.clientId, queueTag('Product Ads', 0)), graph: g }), lateRun(t, key, localUrl()))
+    const sent = await job.start(key, async () => ({ id: await runner.run(g, (t.where === 'local' ? localLive : live?.())?.clientId, queueTag('Product Ads', 0, key === 'write')), graph: g }), lateRun(t, key, localUrl()))
+    t.runId = sent.id
     if (t.stopping && (await stopSent(t, sent.id))) throw new Error('You stopped it.')
     t.graphs = { ...(t.graphs ?? {}), [key]: sent.graph }
     Object.assign(t, runFields(t, key, sent.id))
     await saveAd(t)
   } else if (t.stopping && (await stopSent(t, t.runs[key]))) throw new Error('You stopped it.')
-  t.runId = t.runs[key]
   t.pending = t.where === 'cloud' && !!cloud.status
   drawLive(t)
   let misses = 0
@@ -1289,7 +1291,7 @@ async function keepRun(t, key, change) {
 const lateRun = (t, key, at) => ({
   keep: (got) => keepRun(t, key, (saved) => ({ graphs: { ...(saved.graphs ?? {}), [key]: got.graph }, ...runFields(saved, key, got.id) })),
   fail: (err) => keepRun(t, key, (saved) => ({ state: 'failed', error: err.message, pay: err.pay, failedAt: saved.stage })),
-  stop: (got) => stopRun({ ...t, runId: got.id }, at)
+  stop: (got) => { runFinished({ ...t, runId: got.id }); return stopRun({ ...t, runId: got.id }, at) }
 })
 const fileOf = (r, node) => r.files.find((f) => f.node === node)
 const writtenOf = (r) => [r.text?.show, ...Object.values(r.text ?? {})].flat().find((x) => typeof x === 'string' && x.trim())
