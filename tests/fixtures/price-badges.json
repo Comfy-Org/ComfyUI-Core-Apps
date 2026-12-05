@@ -1,0 +1,45 @@
+{
+  "source": "ComfyUI v0.47.2, comfy_api_nodes/nodes_bria.py and nodes_bytedance.py (price_badge of each node, as /object_info serves it). Fetched 2026-12-04 from raw.githubusercontent.com/comfyanonymous/ComfyUI/v0.47.2.",
+  "badges": {
+    "BriaRemoveVideoBackground": {
+      "expr": "{\"type\":\"usd\",\"usd\":0.05,\"format\":{\"suffix\":\"/second\"}}"
+    },
+    "BriaTransparentVideoBackground": {
+      "expr": "{\"type\":\"usd\",\"usd\":0.05,\"format\":{\"suffix\":\"/second\"}}"
+    },
+    "BriaVideoGreenScreen": {
+      "expr": "{\"type\":\"usd\",\"usd\":0.05,\"format\":{\"suffix\":\"/second\"}}"
+    },
+    "ByteDance2ReferenceNodeV2": {
+      "depends_on": {
+        "widgets": [
+          {
+            "name": "model",
+            "type": "COMFY_DYNAMICCOMBO_V3"
+          },
+          {
+            "name": "model.resolution",
+            "type": "COMBO"
+          },
+          {
+            "name": "model.ratio",
+            "type": "COMBO"
+          },
+          {
+            "name": "model.duration",
+            "type": "INT"
+          },
+          {
+            "name": "model.task_type",
+            "type": "COMBO"
+          }
+        ],
+        "inputs": [],
+        "input_groups": [
+          "model.reference_videos"
+        ]
+      },
+      "expr": "\n(\n  $m := widgets.model;\n  $res := $lookup(widgets, \"model.resolution\");\n  $ratio := $lookup(widgets, \"model.ratio\");\n  $dur := $lookup(widgets, \"model.duration\");\n  $auto := $lookup(widgets, \"model.task_type\") = \"edit\";\n  $hasVideo := $exists(inputGroups) and $lookup(inputGroups, \"model.reference_videos\") > 0;\n  $ready := $type($m) = \"string\" and $type($res) = \"string\" and ($auto or $type($dur) = \"number\");\n  $ready ? (\n    $contains($m, \"2.5\") ? (\n      $is480 := $res = \"480p\";\n      $is1080 := $res = \"1080p\";\n      $is4k := $res = \"4k\";\n      $perFrame := $ratio = \"1:1\"  ? ($is480 ? 400      : $is1080 ? 2025      : $is4k ? 8100      : 900) :\n                   $ratio = \"4:3\"  ? ($is480 ? 411.25   : $is1080 ? 2028      : $is4k ? 8100.6289 : 905.6719) :\n                   $ratio = \"3:4\"  ? ($is480 ? 411.25   : $is1080 ? 2028      : $is4k ? 8100.6289 : 905.6719) :\n                   $ratio = \"21:9\" ? ($is480 ? 418.5    : $is1080 ? 2037.9648 : $is4k ? 8100.2227 : 904.3945) :\n                                     ($is480 ? 400.3125 : $is1080 ? 2025      : $is4k ? 8100      : 900);\n      $price := $contains($m, \"flash\") ? ($hasVideo ? 0.006149 : 0.01001) :\n                $is4k   ? ($hasVideo ? 0.004147 : 0.006721) :\n                $is1080 ? ($hasVideo ? 0.01001 : 0.016731) :\n                          ($hasVideo ? 0.009152 : 0.015301);\n      $costFor := function($d) { $floor($perFrame * (24 * $d + 1)) / 1000 * $price };\n      $lo := $costFor($auto ? 4 : $dur);\n      $hi := $costFor(($auto ? 30 : $dur) + ($hasVideo ? 30 : 0));\n      $lo = $hi\n        ? {\"type\": \"usd\", \"usd\": $lo, \"format\": {\"approximate\": true}}\n        : {\"type\": \"range_usd\", \"min_usd\": $lo, \"max_usd\": $hi, \"format\": {\"approximate\": true}}\n    ) : (\n      $rate := $res = \"4k\"    ? 195200 :\n               $res = \"1080p\" ? 48800 :\n               $res = \"720p\"  ? 21600 : 10044;\n      $noVideoPrice := $res = \"4k\"    ? 0.00572 :\n                       $res = \"1080p\" ? 0.011011 :\n                       $contains($m, \"mini\") ? 0.005005 :\n                       $contains($m, \"fast\") ? 0.008008 : 0.01001;\n      $videoPrice := $res = \"4k\"    ? 0.003432 :\n                     $res = \"1080p\" ? 0.006721 :\n                     $contains($m, \"mini\") ? 0.003003 :\n                     $contains($m, \"fast\") ? 0.004719 : 0.006149;\n      $hasVideo\n        ? {\"type\": \"range_usd\",\n           \"min_usd\": $ceil($dur * 5 / 3) * $rate * $videoPrice / 1000,\n           \"max_usd\": (15 + $dur) * $rate * $videoPrice / 1000,\n           \"format\": {\"approximate\": true}}\n        : {\"type\": \"usd\", \"usd\": $dur * $rate * $noVideoPrice / 1000,\n           \"format\": {\"approximate\": true}}\n    )\n  ) : undefined\n)\n"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "source": "Real-site test round of 2026-12-04 in Comfy Desktop, page version e6fe2b1514ca (the pages of this repository at 809d908). Each charge is the drop in the Comfy Cloud balance across one run, read 31 s after it settled with nothing else running. area and id name the check in that round.",
+  "runs": [
+    { "area": "real-rb", "id": "run-bria", "what": "Bria remove background, see-through, 1.0 s of video", "shown": "about 13 credits $0.06 for 1.0 s of video", "cents": 12.6598 },
+    { "area": "real-ev", "id": "run-ev-seedance", "what": "Seedance 2.5 480p, add 4 s to a clip, 5.0 s kept", "shown": "about 176 credits $0.83", "cents": 100.2831 },
+    { "area": "real-rb", "id": "run-video", "what": "BiRefNet, 1.0 s of video", "shown": "about 5 credits $0.02 for 1.0 s of video", "cents": 0.9751 },
+    { "area": "real-rb", "id": "run-birefnet", "what": "BiRefNet picture 1600 x 904", "shown": "about 2 credits $0.01", "cents": 0.2198 },
+    { "area": "real-rb", "id": "run-rmbg", "what": "RMBG 3.0 picture 1600 x 904", "shown": "about 4 credits $0.02", "cents": 1.19 },
+    { "area": "real-hdr", "id": "run-picture", "what": "SDR to HDR picture 1344 x 768", "shown": "about 2 credits $0.01", "cents": 0.9105 },
+    { "area": "real-hdr", "id": "run-video", "what": "SDR to HDR 1.0 s of 1280 x 720 video", "shown": "about 2 credits $0.01", "cents": 0.5577 },
+    { "area": "real-hdr", "id": "run-prores", "what": "SDR to HDR 1.0 s with ProRes", "shown": "about 3 credits $0.01", "cents": 0.7297 },
+    { "area": "real-ev", "id": "run-ev-pika", "what": "Extend Video, Pika H3 Flex 480p, add 4 s", "shown": "about 16 credits $0.08", "cents": 4.7148 },
+    { "area": "real-ev", "id": "run-ev-silent", "what": "Extend Video, MiniMax H3 Turbo 480p, add 4 s, no sound track", "shown": "about 20 credits $0.09", "cents": 5.483 },
+    { "area": "real-ep", "id": "run-qwen", "what": "Extend Picture, Qwen 1K 9:16", "shown": "about 3 credits $0.02", "cents": 1.4377 },
+    { "area": "real-ep", "id": "run-ideogram", "what": "Extend Picture, Ideogram 1K 9:16", "shown": "about 70 to 185 credits $0.33 to $0.88", "cents": 36.6674 },
+    { "area": "real-vg-runs", "id": "text-run", "what": "Video Generator, Pika H3 Flex 480p 5 s, text only", "shown": "about 7 credits $0.04", "cents": 2.5429 },
+    { "area": "real-vg-runs", "id": "frame-run", "what": "Video Generator, Pika H3 Flex 480p 5 s from a first frame", "shown": "about 7 credits $0.04", "cents": 3.3818 },
+    { "area": "real-vg-runs", "id": "refs-run", "what": "Video Generator, MiniMax H3 480p 5 s, one picture and one video reference", "shown": "about 55 credits $0.26", "cents": 32.5112 }
+  ]
+}

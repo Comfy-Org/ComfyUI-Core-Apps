@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [
+      "node",
+      "vitest/globals"
+    ],
+    "lib": [
+      "es2023",
+      "dom"
+    ],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "support/**/*.ts",
+    "unit/**/*.ts",
+    "vitest.config.ts"
+  ]
+}
