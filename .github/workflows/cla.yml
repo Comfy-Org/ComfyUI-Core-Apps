@@ -36,12 +36,35 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
           BASE_ALLOWLIST: action@github.com,actions-user,ampagent,claude,comfy-pr-bot,GitHub Action,github-actions,github-actions[bot],Glary Bot,Glary-Bot,*[bot]
         run: |
-          if ! commit_authors=$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/commits" --paginate \
-            --jq '.[] | (.author.login // .commit.author.name // empty), (.committer.login // .commit.committer.name // empty)'); then
+          # Only the PR author signs; they vouch for the other commit identities,
+          # which are added to the allowlist. That exemption is only safe when the
+          # CLA Assistant will actually check the PR author, so:
+          #  - "checked" mirrors the action's one-identity-per-commit rule
+          #    (author user, else committer user, else author name, else committer name).
+          #  - If the PR author is not one of those identities, exempt no one, so
+          #    every commit identity must sign (the action's default behaviour).
+          #  - Never add an entry containing ',' or '*', or one that trims to the PR
+          #    author: the action splits the allowlist on ',', trims each entry and
+          #    treats '*' as a wildcard, so such a git name could exempt the PR author.
+          if ! commits=$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/commits" --paginate \
+            --jq '.[] | {
+              checked: (.author.login // .committer.login // .commit.author.name // .commit.committer.name // ""),
+              all: [.author.login, .commit.author.name, .committer.login, .commit.committer.name]
+            } | @json'); then
             echo "Failed to fetch pull request commits" >&2
             exit 1
           fi
-          others=$(printf '%s\n' "$commit_authors" | sort -u | grep -vix "${PR_AUTHOR}" | paste -sd, -)
+          author_lc=$(printf '%s' "$PR_AUTHOR" | tr '[:upper:]' '[:lower:]')
+          if ! printf '%s\n' "$commits" | jq -e --arg a "$author_lc" -s \
+            'any(.[]; (.checked | ascii_downcase) == $a)' > /dev/null; then
+            echo "PR author ${PR_AUTHOR} is not a checked commit identity; every commit identity must sign the CLA."
+            echo "allowlist=${BASE_ALLOWLIST}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          others=$(printf '%s\n' "$commits" | jq -r --arg a "$author_lc" -s '
+            [.[].all[] | strings | gsub("^\\s+|\\s+$"; "")
+              | select(. != "" and (ascii_downcase != $a) and (test("[,*\\n]") | not))]
+            | unique | join(",")')
           if [ -n "$others" ]; then
             echo "allowlist=${BASE_ALLOWLIST},${others}" >> "$GITHUB_OUTPUT"
           else
