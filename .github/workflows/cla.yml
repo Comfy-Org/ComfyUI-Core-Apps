@@ -6,7 +6,7 @@ on:
   merge_group:
     types: [checks_requested]
   pull_request_target:
-    types: [opened, synchronize, closed]
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   actions: write
